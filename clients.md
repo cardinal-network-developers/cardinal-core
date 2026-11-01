@@ -1,0 +1,53 @@
+# Clients
+
+There is one Cardinal for every platform, and a thin window for each. A window
+is native to its platform: its fonts, colors, controls and keys are the
+platform's own, so it never surprises anyone who uses that platform. What it
+*does* is the same everywhere, and this is where that is written down. The
+interface it speaks is in [apps.md](spec/apps.md#the-local-interface), and what a
+person should experience in [experience.md](experience.md).
+
+**The rule.** A window draws what the service says and sends what the person
+asked for. If a window has to decide what something means, that decision belongs
+in the service, so that every client behaves the same.
+
+**The layout.** People on the left, and a conversation beside them, holding its
+messages and its calls. Files, your devices and adding someone are places in the
+same list. On a phone these are pages. Simple, clean and completely unsurprising.
+
+## The same words everywhere
+
+| Where | Words |
+|---|---|
+| a trusted contact | Trusted |
+| a contact reached through a host | Through always-on devices only |
+| a message | Waiting for *name*, Sent, Read |
+| a call | Ringing, Is calling you, then the time |
+| no way to call | You reach *name* through always-on devices only, so calls are off. You can change that in About *name*. |
+
+These are held to the list of words a person never sees.
+
+## Scenarios
+
+Every client passes each of these, driven as a person would drive it, and judged
+by what the service holds rather than by what the window shows.
+
+| Scenario | Linux | Android | Windows |
+|---|---|---|---|
+| A device with no owner opens on setup | window | window | logic |
+| Nothing is saved before the words are proved | window | window | logic |
+| Wrong words save nothing, and the right ones finish | window | service | logic |
+| An invitation connects two people | window | window | logic |
+| A message arrives with nobody asking | window | window | logic |
+| Opening a conversation marks only it read | window | | |
+| The other person sees that it was read | window | window | logic |
+| A typed message reaches the other person | window | window | logic |
+| How someone is reached is kept by the service | window | | logic |
+| Refusing asks first, hides them, and can be undone | window | | logic |
+| A call rings, is answered, and carries sound both ways | window | window | logic |
+| Hanging up ends it on both sides | window | window | logic |
+| The window survives the service going away | window | | |
+
+*window* means driven through the real window, *logic* through everything but the
+window, *service* against the service directly. Windows has only *logic* because
+the window needs a Windows machine to run.
