@@ -55,6 +55,9 @@ event it misses, or two that arrive as one, lose nothing.
 
 | Request | Answers |
 |---|---|
+| `setup-begin` | makes an identity, and gives its 24 words and which two to ask for back; nothing is saved |
+| `setup-finish` `name` `answers` | saves it, if the two words match |
+| `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs |
 | `status`, `devices` | this device, the person's devices, sync, copies |
 | `conversations` | each contact, most recent first: the last message, and how many are unread |
 | `messages` `who` | a conversation, oldest first |
