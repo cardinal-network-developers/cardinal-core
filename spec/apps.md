@@ -81,7 +81,9 @@ A message of the person's has a `state`, and it says only what is known:
   for them. A notice alone does not count, since nothing acknowledges it. A
   message from another of the person's devices is `sent` here, since that
   device is keeping count of it.
-- `read`: their read marker has passed it.
+- `read`: the entry that wrote their read marker descends from it, so it covers
+  what the device writing it had seen. What arrives beside a marker is not read,
+  and deleting a message does not undo one.
 
 ### The person grants spaces
 

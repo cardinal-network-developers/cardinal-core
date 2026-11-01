@@ -150,9 +150,13 @@ choice.
 A signal on the ephemeral service is one message on its own stream, the record
 `{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer` or
 3 `end`. The call id is 16 random bytes. `end` also answers a `ring` from
-someone who is busy or does not want the call. A device takes a signal only
-from a member of the space it names, and ignores one for a call it does not
-know of.
+someone who is busy or does not want the call, and an `answer` to a call that has
+ended. A device takes a signal only from a member of the space it names, and
+ignores one for a call it does not know of.
+
+Once a call is live, only the device on it can end it. While it is ringing, an
+`end` from any of a person's devices ends it, and the caller tells their other
+devices. A call that is only ringing gives way to one the person makes.
 
 ## Group
 
