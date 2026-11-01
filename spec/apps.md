@@ -66,6 +66,13 @@ event it misses, or two that arrive as one, lose nothing.
 | `contact` `who` `setting` | how this person regards someone |
 | `invite`, `accept` | makes or uses an invitation |
 | `files` `path` | a folder of the person's files, folders first |
+| `call` | the call under way: who, and `calling`, `ringing` or `live` |
+| `call-start` `who`, `call-answer`, `call-end` | rings, takes or ends a call |
+| `call-media` | turns a connection into a call's audio, in both directions |
+
+On a `call-media` connection each frame is a line, `{"audio": hex}`, and the
+service carries it without looking at it. The client chooses the codec and
+handles loss and order.
 
 A message of the person's has a `state`, and it says only what is known:
 

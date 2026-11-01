@@ -147,6 +147,13 @@ the real-time priority class. With more than about six participants, one
 participant's device forwards media for the rest. Codecs are an application
 choice.
 
+A signal on the ephemeral service is one message on its own stream, the record
+`{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer` or
+3 `end`. The call id is 16 random bytes. `end` also answers a `ring` from
+someone who is busy or does not want the call. A device takes a signal only
+from a member of the space it names, and ignores one for a call it does not
+know of.
+
 ## Group
 
 A group space is a relationship space with any number of members and the full
