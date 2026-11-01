@@ -34,6 +34,44 @@ An application never holds or sees:
 - any space it was not granted, including the account space;
 - which other applications exist.
 
+### The local interface
+
+Until applications are sandboxed and grants exist, a person's own client uses
+a plain interface to the service: one JSON request per line, and one JSON reply
+per line, over a channel only that person can open. On Linux this is a socket
+of mode 0600. Any language can speak it, so a client needs no library.
+
+A client draws what the service says and sends what the person asked for. If a
+client has to decide what something means, that decision belongs in the
+service, so that every client behaves the same.
+
+`hello` returns `api`, a number that rises when the interface changes in a way
+a client must know of, and the service's version.
+
+`watch` turns a connection into a stream of events,
+`{"event": "changed", "seq": n}`, sent once at the start and whenever something
+changed. An event carries nothing else. The client asks for what it shows, so an
+event it misses, or two that arrive as one, lose nothing.
+
+| Request | Answers |
+|---|---|
+| `status`, `devices` | this device, the person's devices, sync, copies |
+| `conversations` | each contact, most recent first: the last message, and how many are unread |
+| `messages` `who` | a conversation, oldest first |
+| `say` `who` `text` | writes a message |
+| `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
+| `contact` `who` `setting` | how this person regards someone |
+| `invite`, `accept` | makes or uses an invitation |
+| `files` `path` | a folder of the person's files, folders first |
+
+A message of the person's has a `state`, and it says only what is known:
+
+- `waiting`: this device has written it and nothing says it got anywhere.
+- `sent`: it reached one of their devices, or a host that holds it for them, or
+  a device of theirs is connected. A message from another of the person's
+  devices is `sent` here, since that device is keeping count of it.
+- `read`: their read marker has passed it.
+
 ### The person grants spaces
 
 An application asks the service for a space. The **service**, not the
