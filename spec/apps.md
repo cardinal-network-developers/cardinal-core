@@ -67,9 +67,10 @@ event it misses, or two that arrive as one, lose nothing.
 A message of the person's has a `state`, and it says only what is known:
 
 - `waiting`: this device has written it and nothing says it got anywhere.
-- `sent`: it reached one of their devices, or a host that holds it for them, or
-  a device of theirs is connected. A message from another of the person's
-  devices is `sent` here, since that device is keeping count of it.
+- `sent`: a reconcile with one of their devices went through, or a host took it
+  for them. A notice alone does not count, since nothing acknowledges it. A
+  message from another of the person's devices is `sent` here, since that
+  device is keeping count of it.
 - `read`: their read marker has passed it.
 
 ### The person grants spaces
