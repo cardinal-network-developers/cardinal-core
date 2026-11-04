@@ -29,6 +29,7 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | a message's actions | Reply, Copy, Edit, Delete for both of you, and the reactions 👍 ❤️ 😂 😮 😢 🙏 |
 | a reply | Replying to *name*: the start of what it answers; Replying to a message that was deleted |
 | a changed message | Edited, between the time and how far it got |
+| a file with a message | its name and size, Save; Attach a file; Sending with your message: *names*; Saved *name* |
 | an invitation's address | Where they can reach this device. Left empty, your always-on device answers, or this one on this network if you have none. |
 
 These are held to the list of words a person never sees.
@@ -52,6 +53,7 @@ by what the service holds rather than by what the window shows.
 | Renaming someone is kept by the service, and they are told nothing | window | window | logic |
 | Refusing asks first, hides them, and can be undone | window | | logic |
 | A reaction, a reply, an edit and a delete reach the other person | window | window | logic |
+| A file goes with a message, and is saved whole | window | | |
 | A call rings, is answered, and carries sound both ways | window | window | logic |
 | Hanging up ends it on both sides | window | window | logic |
 | The window survives the service going away | window | | |
