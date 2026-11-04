@@ -21,6 +21,7 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 |---|---|
 | a trusted contact | Trusted |
 | a contact reached through a host | Through always-on devices only |
+| how someone is reached right now | Connected directly, Connected through an always-on device, Not connected right now |
 | a message | Waiting for *name*, Sent, Read |
 | a call | Ringing, Is calling you, then the time |
 | no way to call | You reach *name* through always-on devices only, so calls are off. You can change that in About *name*. |
