@@ -31,8 +31,17 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | a changed message | Edited, between the time and how far it got |
 | a file with a message | its name and size, Save; Attach a file; Sending with your message: *names*; Saved *name* |
 | an invitation's address | Where they can reach this device. Left empty, your always-on device answers, or this one on this network if you have none. |
+| how long an invitation lasts | It works once, and stops working after 30 days. |
+| an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 
 These are held to the list of words a person never sees.
+
+A QR code holds the invitation's text exactly
+([contact.md](spec/contact.md#invitations)). It is drawn dark on light whatever
+the theme, with a light border four squares wide, and only when asked for: an
+invitation is a house key, and a screen can be seen from across a room. A phone
+connects as soon as it reads one, since scanning is the asking. A `cardinal:`
+link opened from elsewhere only fills in the field.
 
 ## Scenarios
 
@@ -45,6 +54,9 @@ by what the service holds rather than by what the window shows.
 | Nothing is saved before the words are proved | window | window | logic |
 | Wrong words save nothing, and the right ones finish | window | service | logic |
 | An invitation connects two people | window | window | logic |
+| An invitation's QR code reads back whole | window | window | logic |
+| An invitation read off a QR code connects two people | window | | logic |
+| A `cardinal:` link fills in the field, and connects nobody by itself | | window | |
 | A message arrives with nobody asking | window | window | logic |
 | Opening a conversation marks only it read | window | | |
 | The other person sees that it was read | window | window | logic |
