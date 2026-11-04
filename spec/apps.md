@@ -60,8 +60,9 @@ event it misses, or two that arrive as one, lose nothing.
 | `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs |
 | `status`, `devices` | this device, the person's devices, sync, copies |
 | `conversations` | each contact, most recent first: the last message, and how many are unread |
-| `messages` `who` | a conversation, oldest first: each message with what it answers, whether it was edited, and its reactions |
-| `say` `who` `text`, and `reply_to` | writes a message, in reply to another if given |
+| `messages` `who` | a conversation, oldest first: each message with what it answers, whether it was edited, its reactions, and the name, type and size of each file with it |
+| `say` `who` `text`, and `reply_to`, `attach` | writes a message, in reply to another if given, with the files at the paths in `attach` |
+| `save-attachment` `who` `id` `index` `to` | saves a file that came with a message at the path `to`, fetching what is not here |
 | `edit-message` `who` `id` `text`, `delete-message` `who` `id` | changes or takes back a message of this person's own |
 | `react` `who` `id` `text` | sets this person's reaction to a message, or takes it away with empty text |
 | `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
