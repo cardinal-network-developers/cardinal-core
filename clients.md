@@ -25,6 +25,7 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | a call | Ringing, Is calling you, then the time |
 | no way to call | You reach *name* through always-on devices only, so calls are off. You can change that in About *name*. |
 | what someone is called | What you call them, Rename |
+| an invitation's address | Where they can reach this device. Left empty, your always-on device answers, or this one on this network if you have none. |
 
 These are held to the list of words a person never sees.
 
