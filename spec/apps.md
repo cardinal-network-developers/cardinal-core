@@ -63,7 +63,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `messages` `who` | a conversation, oldest first |
 | `say` `who` `text` | writes a message |
 | `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
-| `contact` `who` `setting` | how this person regards someone |
+| `contact` `who` `setting`, or `who` `name` | how this person regards someone, or what they call them |
 | `invite`, `accept` | makes or uses an invitation |
 | `files` `path` | a folder of the person's files, folders first |
 | `call` | the call under way: who, and `calling`, `ringing` or `live` |

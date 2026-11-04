@@ -24,6 +24,7 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | a message | Waiting for *name*, Sent, Read |
 | a call | Ringing, Is calling you, then the time |
 | no way to call | You reach *name* through always-on devices only, so calls are off. You can change that in About *name*. |
+| what someone is called | What you call them, Rename |
 
 These are held to the list of words a person never sees.
 
@@ -43,6 +44,7 @@ by what the service holds rather than by what the window shows.
 | The other person sees that it was read | window | window | logic |
 | A typed message reaches the other person | window | window | logic |
 | How someone is reached is kept by the service | window | | logic |
+| Renaming someone is kept by the service, and they are told nothing | window | window | logic |
 | Refusing asks first, hides them, and can be undone | window | | logic |
 | A call rings, is answered, and carries sound both ways | window | window | logic |
 | Hanging up ends it on both sides | window | window | logic |
