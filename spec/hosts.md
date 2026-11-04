@@ -168,7 +168,8 @@ other's address at the same moment. A host does that.
   own rate limits. Anything but a yes within a second is a no.
 - The host replies with the static key and observed address of each owner
   device that agreed, or that is present if the requester is one of them, and
-  then sends the requester's address to those it named. A device says nothing
+  then sends the requester's address to those it named, in a second `incoming`
+  that now has field 2. A device says nothing
   of whether another is online until that device has agreed. Local addresses
   reported in `present` are passed between devices of the same identity, and to
   a requester whose observed address equals that owner device's, since they are
@@ -189,8 +190,12 @@ an owner's device at a third party.
 
 | Op | Request | Reply | Who |
 |---|---|---|---|
-| 1 | relay: `{0: 1, 1: token}` or `{0: 1, 2: signing key of the device to reach}` | `{0: 1, 1: channel (u32)}` | token holder, or owner device |
+| 1 | relay: `{0: 1, 1: token, 2: signing key of the device to reach}` or `{0: 1, 2: signing key of the device to reach}` | `{0: 1, 1: channel (u32)}` | token holder, or owner device |
 | 2 | relayed: `{0: 2, 1: channel, 2: static X25519 key of the peer}` | (none) | sent by the host to the owner device |
+
+A token holder may name only a device that agreed to it in `answer` within the
+last minute. Any other is refused as one that is not there, so a relay tells a
+holder no more than rendezvous does.
 
 Once a channel is assigned, each side sends **relayed packets** (link type 5)
 to the host's address: `5, 0, 0, 0, channel (u32), inner packet`. The host
