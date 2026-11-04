@@ -67,6 +67,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
 | `contact` `who` `setting`, or `who` `name` | how this person regards someone, or what they call them |
 | `invite`, `accept` | makes or uses an invitation |
+| `invitations`, `cancel-invitation` `id` | the invitations this person made, and whether each can still be used; cancels one on every device |
 | `files` `path` | a folder of the person's files, folders first |
 | `call` | the call under way: who, and `calling`, `ringing` or `live` |
 | `call-start` `who`, `call-answer`, `call-end` | rings, takes or ends a call |
