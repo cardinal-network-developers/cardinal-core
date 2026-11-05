@@ -24,6 +24,8 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | how someone is reached right now | Connected directly, Connected through an always-on device, Not connected right now |
 | a message | Waiting for *name*, Sent, Read |
 | a call | Ringing, Is calling you, then the time |
+| a call's sound | Mute, Unmute; on a phone, Speaker, Speaker off |
+| sound that cannot be used | Cardinal cannot use this computer's microphone, so they cannot hear you. Cardinal cannot use this computer's speakers, so you cannot hear them. No sound is coming from your microphone. Check that it is on and not muted. |
 | no way to call | You reach *name* through always-on devices only, so calls are off. You can change that in About *name*. |
 | what someone is called | What you call them, Rename |
 | a message's actions | Reply, Copy, Edit, Delete for both of you, and the reactions 👍 ❤️ 😂 😮 😢 🙏 |
@@ -35,6 +37,11 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 
 These are held to the list of words a person never sees.
+
+A call rings wherever the person is. On a phone it rings as a phone call does,
+with the screen off or another app open: it turns the screen on and shows over
+the lock screen, until answered or declined. The window shows over the lock
+screen only while there is a call. Held to the ear, the screen goes dark.
 
 A QR code holds the invitation's text exactly
 ([contact.md](spec/contact.md#invitations)). It is drawn dark on light whatever
@@ -67,6 +74,9 @@ by what the service holds rather than by what the window shows.
 | A reaction, a reply, an edit and a delete reach the other person | window | window | logic |
 | A file goes with a message, and is saved whole | window | window | logic |
 | A call rings, is answered, and carries sound both ways | window | window | logic |
+| A call carries sound through the window's own microphone code | window | | |
+| A call rings a phone whose screen is off, over its lock screen | | window | |
+| A ring is declined from the notification | | window | |
 | Hanging up ends it on both sides | window | window | logic |
 | The window survives the service going away | window | | |
 
