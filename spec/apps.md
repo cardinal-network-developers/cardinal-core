@@ -79,6 +79,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `call` | the call under way: who, and `calling`, `ringing` or `live` |
 | `call-start` `who`, `call-answer`, `call-end` | rings, takes or ends a call |
 | `call-media` | turns a connection into a call's audio, in both directions |
+| `network-changed`, and `why` | the device's network changed: every session is asked for an answer at once, and people are looked for again, through hosts where needed. Said by whatever sees the change, since a phone asleep runs no timers of its own |
 
 On a `call-media` connection each frame is a line, `{"audio": hex}`, and the
 service carries it without looking at it. The client chooses the codec and
