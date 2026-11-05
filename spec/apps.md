@@ -66,10 +66,15 @@ event it misses, or two that arrive as one, lose nothing.
 | `edit-message` `who` `id` `text`, `delete-message` `who` `id` | changes or takes back a message of this person's own |
 | `react` `who` `id` `text` | sets this person's reaction to a message, or takes it away with empty text |
 | `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
-| `contact` `who` `setting`, or `who` `name` | how this person regards someone, or what they call them |
+| `contact` `who` `setting`, `who` `name`, or `who` `category` | how this person regards someone, what they call them, or where they are listed |
 | `invite`, `accept` | makes or uses an invitation |
 | `invitations`, `cancel-invitation` `id` | the invitations this person made, and whether each can still be used; cancels one on every device |
-| `files` `path` | a folder of the person's files, folders first |
+| `files` `path` | a folder of the [one folder](profiles.md#one-folder-for-everything-guidance), folders first: the person's files, a category, or a shared folder, whose entries say `who` |
+| `mkdir` `path`, `move` `from` `to`, `remove` `path` | makes a folder, moves or renames, or removes, anywhere in the one folder; a move between spaces copies |
+| `copy` `from` `to` | copies a file or folder into the folder `to`, between spaces too |
+| `put` `from` `to` | copies a file from this device's disk into the folder `to` |
+| `save` `path` `to` | writes a file to the path `to` on this device's disk, fetching what is not here |
+| `share` `who` `paths`, and `text` | puts files of the one folder in the folder shared with `who`, and with `text` sends them in a message too |
 | `call` | the call under way: who, and `calling`, `ringing` or `live` |
 | `call-start` `who`, `call-answer`, `call-end` | rings, takes or ends a call |
 | `call-media` | turns a connection into a call's audio, in both directions |

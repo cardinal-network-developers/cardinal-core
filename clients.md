@@ -32,11 +32,23 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | a reply | Replying to *name*: the start of what it answers; Replying to a message that was deleted |
 | a changed message | Edited, between the time and how far it got |
 | a file with a message | its name and size, Save; Attach a file; Sending with your message: *names*; Saved *name* |
+| the Cardinal folder | Files: Your Cardinal folder, the same on every device you own; People: A folder for each person you know, shared with them; Shared with *name*: you both see what is here |
+| what to do with a file | Open, Show in folder, Save as…, Save to my files, Share with…, Rename, Delete; Add files, New folder |
+| sharing a file | Share *name*, Search people, A message, if you like, Share; Shared with *name* |
+| deleting a file | Delete *name*? It goes from all your devices. It goes for *name* too. |
+| a file kept | Saved to your files; Added *name*; Added *n* files |
 | an invitation's address | Where they can reach this device. Left empty, your always-on device answers, or this one on this network if you have none. |
 | how long an invitation lasts | It works once, and stops working after 30 days. |
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 
 These are held to the list of words a person never sees.
+
+Files are the [one folder](spec/profiles.md#one-folder-for-everything-guidance):
+the person's own files, and People with a folder for each person, shared with
+them. A file opens in whatever the platform opens such files with. Save to my
+files keeps a copy in the person's own files, and Share with puts one in the
+folder shared with someone, with a message only if one is written. Pictures
+that come with a message are shown in the conversation.
 
 A call rings wherever the person is. On a phone it rings as a phone call does,
 with the screen off or another app open: it turns the screen on and shows over
@@ -73,6 +85,13 @@ by what the service holds rather than by what the window shows.
 | Refusing asks first, hides them, and can be undone | window | | logic |
 | A reaction, a reply, an edit and a delete reach the other person | window | window | logic |
 | A file goes with a message, and is saved whole | window | window | logic |
+| A file in a shared folder opens, fetched from the other person | window | window | logic |
+| Save to my files keeps a copy | window | window | logic |
+| Add files puts a file where the other person sees it | window | window | logic |
+| Share with sends a file with a message | window | window | logic |
+| Rename, delete and a new folder | window | | logic |
+| Delete asks first | window | window | |
+| A picture in a conversation is shown | window | window | logic |
 | A call rings, is answered, and carries sound both ways | window | window | logic |
 | A call carries sound through the window's own microphone code | window | | |
 | A call rings a phone whose screen is off, over its lock screen | | window | |

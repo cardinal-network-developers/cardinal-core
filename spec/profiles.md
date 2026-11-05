@@ -40,7 +40,7 @@ with anyone else.
 
 | Kind | Name | Fields |
 |---|---|---|
-| 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool) |
+| 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent) |
 | 2 | space | 1: space id; 2: local name |
 | 3 | host | 1: grant (signed object bytes) |
 | 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
@@ -115,6 +115,26 @@ Git repositories work unchanged. Git's objects are content-addressed and
 never conflict. Concurrent changes to a branch's ref file become ordinary
 conflict copies, which git users already know how to resolve.
 
+### One folder for everything (guidance)
+
+A person's spaces appear under one folder: on a desktop a folder in their
+home, on a phone the application's own storage, and one day perhaps the home
+itself. Nothing about it depends on how a platform presents files.
+
+- Its root is the person's files space.
+- Beside the files space's own entries, the root holds a folder for each
+  category of relationship ([Account](#account), contact field 9): `People`,
+  and later others such as `Groups`. A category folder exists while some
+  contact is listed in it.
+- In a category folder, each relationship's [shared folder](#shared-folder)
+  appears under the contact's petname, and follows it when the petname
+  changes. Renaming the folder renames the contact. Two contacts with one
+  petname appear as `name` and `name (2)`. Refused contacts do not appear.
+- An entry of the files space whose name is a category's appears as
+  `name (2)`, as two nodes with one name do.
+- A file moved from one space to another is copied and then removed, since
+  each space keys and stores its own content ([blobs.md](blobs.md)).
+
 ## Relationship
 
 A relationship space is a friendship, a business relationship, or any other
@@ -126,7 +146,7 @@ pair. It is created by [contact.md](contact.md).
 | 2 | message | 1: text; 2: attachments: list of `{1: name, 2: blob reference, 3: media type}`; 3: in reply to (node id); 15: author-owned = 1 |
 | 3 | reaction | 1: text, such as an emoji; 15: author-owned = 1. Created under a message. |
 | 4 | read marker | 1: id of the last message read; 15: author-owned = 1. One per member. |
-| 5 | folder, 6 file, 7 link | as in the files profile, for shared files |
+| 5 | folder, 6 file, 7 link | as in the files profile, for the [shared folder](#shared-folder) |
 | 8 | introduction | 1: introducer identity; 2: introduced identity; 3: suggested name; 4: note; 5: invitation ([contact.md](contact.md#introductions)) |
 | 9 | reach | see [Reach](#reach) |
 
@@ -137,6 +157,23 @@ always shows a reply after the message it answers.
 Editing a message is a `set` on its text. Deleting it is a `delete`. Both
 remain in the history, which is honest about what was said: the members
 already saw it.
+
+### Shared folder
+
+The folders, files and links under the space root are the relationship's
+shared folder. Either member may add, change, move or remove anything in it,
+with the rules of a files space.
+
+A file sent with a message is put in the shared folder too: the entry that
+creates the message also creates a file node under the root with the
+attachment's name and blob reference, so its content is stored once. What
+later happens to it in the folder leaves the message as it was. A file can be
+shared without a message, by creating the file node alone.
+
+A device whose retention is full keeps every chunk the shared folder and the
+attachments reference, as soon as they arrive; one on demand fetches a file
+when it is opened, except images small enough to show, which it keeps as
+they arrive so that a conversation can show them.
 
 ### Calls (guidance)
 
