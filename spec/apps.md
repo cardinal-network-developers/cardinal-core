@@ -87,7 +87,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `write` `from` `path` | makes the file at `path` hold what the file `from` on this device's disk holds: a new version, or a new file |
 | `share` `who` `paths`, and `text` | puts files of the one folder in the folder shared with `who`, and with `text` sends them in a message too |
 | `call` | the call under way: who, and `calling`, `ringing` or `live` |
-| `call-start` `who`, `call-answer`, `call-end` | rings, takes or ends a call |
+| `call-start` `who` or `group`, `call-answer`, `call-end` | rings, takes or ends a call; in a group, ending is leaving it |
 | `call-media` | turns a connection into a call's audio, in both directions |
 | `network-changed`, and `why` | the device's network changed: every session is asked for an answer at once, and people are looked for again, through hosts where needed. Said by whatever sees the change, since a phone asleep runs no timers of its own |
 
@@ -97,7 +97,9 @@ say `from`, who wrote each, and for this person's own how many of the
 others have read it.
 
 On a `call-media` connection each frame is a line, `{"audio": hex}`, and the
-service carries it without looking at it. The client chooses the codec and
+service carries it without looking at it. In a group call each frame that
+comes has `from` too, the voice it is, which the client decodes and mixes
+apart from the others'. The client chooses the codec and
 handles loss and order.
 
 A message of the person's has a `state`, and it says only what is known:

@@ -181,13 +181,30 @@ they arrive so that a conversation can show them.
 A call needs no new mechanism. One device sends a `ring` on the space's
 ephemeral service to the other members' online devices. Media then flows over
 link datagram channels labeled `first16(BLAKE3(space id || call id))`, in
-the real-time priority class. With more than about six participants, one
-participant's device forwards media for the rest. Codecs are an application
-choice.
+the real-time priority class. Codecs are an application choice.
 
 A signal on the ephemeral service is one message on its own stream, the record
-`{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer` or
-3 `end`. The call id is 16 random bytes. `end` also answers a `ring` from
+`{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer`,
+3 `end` or 4 `join`.
+
+A call in a group has no centre, so that no device carries everyone's
+traffic and members who do not know each other can still talk:
+
+- A device that is rung passes the `ring` on to the member devices it has
+  sessions with, other than the one that rang it, once per call.
+- A device that takes the call sends `join` on each of its sessions with
+  members. A device on the call answers a `join` it had not had on that
+  session with its own, and from then on the session is one of the call's
+  **links**. `end` on a link is that device leaving; the call goes on for the
+  rest.
+- Each frame on a link is `origin (8) || number (4, big-endian) || the
+  application's frame`, where the origin is `first8(BLAKE3(device signing
+  key))`. A device passes a frame it has not seen to its other links, so it
+  reaches everyone on the call through whoever is linked to both.
+- A device passes on the frames of at most six voices at once, those that
+  began speaking first of those heard in the last half second, so traffic
+  stays flat however large the group. Software therefore sends no frames
+  while its person is silent. The call id is 16 random bytes. `end` also answers a `ring` from
 someone who is busy or does not want the call, and an `answer` to a call that has
 ended. A device takes a signal only from a member of the space it names, and
 ignores one for a call it does not know of.
