@@ -74,6 +74,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `copy` `from` `to` | copies a file or folder into the folder `to`, between spaces too |
 | `put` `from` `to` | copies a file from this device's disk into the folder `to` |
 | `save` `path` `to` | writes a file to the path `to` on this device's disk, fetching what is not here |
+| `write` `from` `path` | makes the file at `path` hold what the file `from` on this device's disk holds: a new version, or a new file |
 | `share` `who` `paths`, and `text` | puts files of the one folder in the folder shared with `who`, and with `text` sends them in a message too |
 | `call` | the call under way: who, and `calling`, `ringing` or `live` |
 | `call-start` `who`, `call-answer`, `call-end` | rings, takes or ends a call |
