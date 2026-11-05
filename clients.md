@@ -114,9 +114,10 @@ by what the service holds rather than by what the window shows.
 | The window survives the service going away | window | | |
 | A group is made, offered, joined and talked in | window | window | logic |
 | A message in a group says who wrote it | window | window | logic |
-| An introduction, said yes to on both sides, connects two people | window | window | logic |
-| How two people met is shown | window | | logic |
-| A group call carries every voice | window | | logic |
+| An introduction waits above the list, and saying yes reaches the other side | window | window | logic |
+| An introduction, said yes to on both sides, connects two people | service | | logic |
+| How two people met is kept | service | | logic |
+| A group call carries every voice, each decoded apart and mixed | | | logic |
 
 *window* means driven through the real window, *logic* through everything but the
 window, *service* against the service directly. Windows has only *logic* because
