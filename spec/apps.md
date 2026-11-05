@@ -86,13 +86,13 @@ event it misses, or two that arrive as one, lose nothing.
 | `save` `path` `to` | writes a file to the path `to` on this device's disk, fetching what is not here |
 | `write` `from` `path` | makes the file at `path` hold what the file `from` on this device's disk holds: a new version, or a new file |
 | `share` `who` `paths`, and `text` | puts files of the one folder in the folder shared with `who`, and with `text` sends them in a message too |
-| `call` | the call under way: who, and `calling`, `ringing` or `live` |
+| `call` | the call under way: who, and `calling`, `ringing` or `live`; in a group, `people`, how many this device can tell are on it |
 | `call-start` `who` or `group`, `call-answer`, `call-end` | rings, takes or ends a call; in a group, ending is leaving it |
 | `call-media` | turns a connection into a call's audio, in both directions |
 | `network-changed`, and `why` | the device's network changed: every session is asked for an answer at once, and people are looked for again, through hosts where needed. Said by whatever sees the change, since a phone asleep runs no timers of its own |
 
-`messages`, `say`, `mark-read`, `react`, `edit-message` and `delete-message`
-take `group` instead of `who` for a group's conversation, and its messages
+`messages`, `say`, `mark-read`, `react`, `edit-message`, `delete-message` and
+`save-attachment` take `group` instead of `who` for a group's conversation, and its messages
 say `from`, who wrote each, and for this person's own how many of the
 others have read it.
 

@@ -14,6 +14,9 @@ in the service, so that every client behaves the same.
 **The layout.** People on the left, and a conversation beside them, holding its
 messages and its calls. Files, your devices and adding someone are places in the
 same list. On a phone these are pages. Simple, clean and completely unsurprising.
+Groups are listed with people, most recent first, each with how many are in it.
+A group someone added the person to, and an introduction waiting for them, are
+shown above them all until answered.
 
 ## The same words everywhere
 
@@ -40,6 +43,11 @@ same list. On a phone these are pages. Simple, clean and completely unsurprising
 | an invitation's address | Where they can reach this device. Left empty, your always-on device answers, or this one on this network if you have none. |
 | how long an invitation lasts | It works once, and stops working after 30 days. |
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
+| a group | New group, Name, Who is in it, Make group; *n* people; Members, Add people, Remove from group, Leave group |
+| a group offered | *name* added you to *group*. Join, No thanks |
+| an introduction | *name* would like you to meet *name*. Meet, No thanks; *name* introduced you to *name*, who said yes. Connect, No thanks; Introduce to…; Ask to meet |
+| how two people met | You used their invitation, They used your invitation, *name* introduced you, *name* introduced you in *group* |
+| a group call | Call everyone; *n* on the call; Leave call |
 
 These are held to the list of words a person never sees.
 
@@ -54,6 +62,11 @@ A call rings wherever the person is. On a phone it rings as a phone call does,
 with the screen off or another app open: it turns the screen on and shows over
 the lock screen, until answered or declined. The window shows over the lock
 screen only while there is a call. Held to the ear, the screen goes dark.
+
+A message in a group says who wrote it, by what the person calls them if they
+know them, and by the name the group gives them if not. In a group call the
+window decodes each voice apart and mixes them, and sends nothing while its
+person is silent, so that a large group stays light.
 
 A QR code holds the invitation's text exactly
 ([contact.md](spec/contact.md#invitations)). It is drawn dark on light whatever
@@ -99,6 +112,11 @@ by what the service holds rather than by what the window shows.
 | A ring is declined from the notification | | window | |
 | Hanging up ends it on both sides | window | window | logic |
 | The window survives the service going away | window | | |
+| A group is made, offered, joined and talked in | window | window | logic |
+| A message in a group says who wrote it | window | window | logic |
+| An introduction, said yes to on both sides, connects two people | window | window | logic |
+| How two people met is shown | window | | logic |
+| A group call carries every voice | window | | logic |
 
 *window* means driven through the real window, *logic* through everything but the
 window, *service* against the service directly. Windows has only *logic* because
