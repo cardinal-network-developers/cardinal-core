@@ -92,6 +92,7 @@ by what the service holds rather than by what the window shows.
 | Rename, delete and a new folder | window | | logic |
 | Delete asks first | window | window | |
 | A picture in a conversation is shown | window | window | logic |
+| The phone's own Files app reads, writes and renames in the Cardinal folder | | window | |
 | A call rings, is answered, and carries sound both ways | window | window | logic |
 | A call carries sound through the window's own microphone code | window | | |
 | A call rings a phone whose screen is off, over its lock screen | | window | |
