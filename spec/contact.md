@@ -190,6 +190,12 @@ Ana and Ben both know Carol. Carol introduces them:
 4. Ana's software shows: "Carol introduced you to Ben." If Ana accepts, her
    device uses the invitation.
 
+Either can say no instead, which sets the node's field 7 for Carol to see.
+Ana can also ask first: a node of hers in her space with Carol, naming Ben
+and the group they share, asks Carol to make the introduction, and Carol's
+device answers it with Ben's invitation once he says yes, which Ana's
+device then uses, since she asked ([profiles.md](profiles.md#group)).
+
 Because the invitation is bound to Ana's identity, neither Carol nor anyone
 else who sees it can use it. Both people consented, and both know who
 vouched. If an introducer repeatedly introduces people who turn out to be
@@ -237,6 +243,9 @@ reflected in the cryptography.
   to other ordinary people. Either side can choose **through hosts only** when
   sending or answering one, which makes a contact instead. Someone who comes in
   by a [front door](#front-door) starts as a contact.
+- **How they met is remembered**: whose invitation, sent how, or who
+  introduced them and in which group. If an introducer or a channel proves
+  unreliable, everyone who came through it can be found.
 - **No introductions** can be set on any identity, whatever else it is: nothing
   reaches this person through them. They cannot introduce anyone, they do not
   [help two devices meet](hosts.md#help-from-a-persons-own-devices), and an

@@ -40,7 +40,7 @@ with anyone else.
 
 | Kind | Name | Fields |
 |---|---|---|
-| 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent) |
+| 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}` |
 | 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to |
 | 3 | host | 1: grant (signed object bytes) |
 | 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
@@ -49,7 +49,7 @@ with anyone else.
 | 7 | placement | under a space node: 1: device key; 2: retention policy; 3: where the device shows the space, such as a folder path; 4: light holder ([state.md](state.md#light-holders)) |
 | 8 | storage label | under a host node: 1: label; 2: space id; 3: 0 entries, 1 chunks |
 | 9 | token | under a host node: 1: token; 2: space id; 3: revoked (bool) |
-| 10 | invitation | 1: invitation record; 2: cancelled (bool) |
+| 10 | invitation | 1: invitation record; 2: cancelled (bool); 10: met, as a contact's, for whoever uses it: one made for an introduction says so |
 | 11 | invitation use | under an invitation node: 1: identity id that used it |
 | 12 | member seen | 1: identity id; 2: the name it gave itself; 3: the space it was seen in; 4: accept introductions from (bool, true if absent); 5: refused (bool) |
 
@@ -147,7 +147,7 @@ pair. It is created by [contact.md](contact.md).
 | 3 | reaction | 1: text, such as an emoji; 15: author-owned = 1. Created under a message. |
 | 4 | read marker | 1: id of the last message read; 15: author-owned = 1. One per member. |
 | 5 | folder, 6 file, 7 link | as in the files profile, for the [shared folder](#shared-folder) |
-| 8 | introduction | 1: introducer identity; 2: introduced identity; 3: suggested name; 4: note; 5: invitation ([contact.md](contact.md#introductions)) |
+| 8 | introduction | 1: introducer identity; 2: introduced identity; 3: suggested name; 4: note; 5: invitation ([contact.md](contact.md#introductions)); 6: the group it comes through; 7: declined (bool). Made by someone other than the introducer, it asks the introducer to make it |
 | 9 | reach | see [Reach](#reach) |
 | 10 | offer | 1: id of a space the author added the other member to; 2: its name, as the author gives it; 3: its profile |
 

@@ -73,7 +73,11 @@ event it misses, or two that arrive as one, lose nothing.
 | `group-members` `group` | who is in a group, by what this person calls them, and each one's role |
 | `group-set` `group`, and `name`, `introductions`; `group-member` `group` `who`, and `shown`, `introduce` | an admin renames a group or says whether it introduces its members, or changes what one member is shown as and whether they are introduced |
 | `contact` `who` `setting`, `who` `name`, or `who` `category` | how this person regards someone, what they call them, or where they are listed |
-| `invite`, `accept` | makes or uses an invitation |
+| `invite`, `accept`, and `via` | makes or uses an invitation; `via` says how it came, such as a QR code, to remember how the two met |
+| `introductions` | the introductions waiting for this person: someone would like them to meet someone, or has introduced them to someone who said yes |
+| `introduce` `who` `to`, and `note` | introduces one contact to another |
+| `introduction-accept` `id`, `introduction-decline` `id` | says yes or no to an introduction |
+| `group-connect` `group` `who`, and `note` | asks an admin of a group to introduce this person to a member of it |
 | `invitations`, `cancel-invitation` `id` | the invitations this person made, and whether each can still be used; cancels one on every device |
 | `files` `path` | a folder of the [one folder](profiles.md#one-folder-for-everything-guidance), folders first: the person's files, a category, or a shared folder, whose entries say `who` |
 | `mkdir` `path`, `move` `from` `to`, `remove` `path` | makes a folder, moves or renames, or removes, anywhere in the one folder; a move between spaces copies |
