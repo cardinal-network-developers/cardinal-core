@@ -66,6 +66,12 @@ event it misses, or two that arrive as one, lose nothing.
 | `edit-message` `who` `id` `text`, `delete-message` `who` `id` | changes or takes back a message of this person's own |
 | `react` `who` `id` `text` | sets this person's reaction to a message, or takes it away with empty text |
 | `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
+| `groups` | the [groups](profiles.md#group) this person is in, most recent first, as `conversations` gives contacts, and those offered to them, by whom |
+| `group-create` `name` `people` | makes a group with contacts, each offered it in the relationship space with them |
+| `group-join` `group`, `group-decline` `group`, `group-leave` `group` | joins a group offered to this person, says no to it, or leaves one |
+| `group-add` `group` `people`, and `shown`; `group-remove` `group` `who` | an admin adds contacts, with the name the others see for one, or takes someone out, with a new key for the rest |
+| `group-members` `group` | who is in a group, by what this person calls them, and each one's role |
+| `group-set` `group`, and `name`, `introductions`; `group-member` `group` `who`, and `shown`, `introduce` | an admin renames a group or says whether it introduces its members, or changes what one member is shown as and whether they are introduced |
 | `contact` `who` `setting`, `who` `name`, or `who` `category` | how this person regards someone, what they call them, or where they are listed |
 | `invite`, `accept` | makes or uses an invitation |
 | `invitations`, `cancel-invitation` `id` | the invitations this person made, and whether each can still be used; cancels one on every device |
@@ -80,6 +86,11 @@ event it misses, or two that arrive as one, lose nothing.
 | `call-start` `who`, `call-answer`, `call-end` | rings, takes or ends a call |
 | `call-media` | turns a connection into a call's audio, in both directions |
 | `network-changed`, and `why` | the device's network changed: every session is asked for an answer at once, and people are looked for again, through hosts where needed. Said by whatever sees the change, since a phone asleep runs no timers of its own |
+
+`messages`, `say`, `mark-read`, `react`, `edit-message` and `delete-message`
+take `group` instead of `who` for a group's conversation, and its messages
+say `from`, who wrote each, and for this person's own how many of the
+others have read it.
 
 On a `call-media` connection each frame is a line, `{"audio": hex}`, and the
 service carries it without looking at it. The client chooses the codec and

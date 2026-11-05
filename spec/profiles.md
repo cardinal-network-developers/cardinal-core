@@ -41,7 +41,7 @@ with anyone else.
 | Kind | Name | Fields |
 |---|---|---|
 | 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent) |
-| 2 | space | 1: space id; 2: local name |
+| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to |
 | 3 | host | 1: grant (signed object bytes) |
 | 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
 | 5 | secret | 1: purpose (text); 2: value (bytes). Holds the discovery secret and similar. |
