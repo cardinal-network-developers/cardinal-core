@@ -1244,8 +1244,8 @@ these open before they were closed, and a test now attacks each one.
 
 **Cost.** A signature is 64 bytes on frames of about 80, which nearly doubles
 what a voice costs on the wire. TESLA (Perrig et al., 2000), or signing batches, would cost less but
-adds delay; for calls the signature is checked only when a frame is new and
-did not come straight from its device, so the computing is small. A device
+adds delay; for calls a signature is checked only when a frame is new, so the
+computing is small. A device
 that carries a call uses its uplink for others while plugged in. And a device
 cannot tell whether its network is metered on every system: Linux takes none to
 be, so a laptop on a phone's hotspot helps until its software says otherwise.
