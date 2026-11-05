@@ -251,7 +251,9 @@ member node: software ignores the others.
   an offer node ([spaces.md](spaces.md#holding-a-space)). Their software shows
   "Ana added you to Garden club"; joining writes their reach node, or a read
   marker if they have no host, which is the first entry of theirs. Declining
-  writes nothing there.
+  writes nothing there. Their devices fetch the group from the adder's, and give
+  nothing of it to anyone until it opens and shows them both as members: an
+  offer can name any space at all.
 - **Removing someone** is `remove_member` in an entry that rotates, wrapped for
   everyone who stays.
 - **Introductions.** Two members of a group have been introduced by it, unless
