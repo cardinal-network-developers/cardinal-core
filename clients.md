@@ -66,7 +66,14 @@ screen only while there is a call. Held to the ear, the screen goes dark.
 A message in a group says who wrote it, by what the person calls them if they
 know them, and by the name the group gives them if not. In a group call the
 window decodes each voice apart and mixes them, and sends nothing while its
-person is silent, so that a large group stays light.
+person is silent, so that a large group stays light. Calling a group with a
+call going on joins that call.
+
+Where the platform knows it, the window tells the service whether the device is
+plugged in and whether its network is metered, when it starts and whenever
+either changes, so that the device [helps others](spec/hosts.md#devices-that-help)
+only when it costs its person nothing they would notice. A phone does this from
+its background service, since nobody may have opened the window.
 
 A QR code holds the invitation's text exactly
 ([contact.md](spec/contact.md#invitations)). It is drawn dark on light whatever
@@ -118,6 +125,11 @@ by what the service holds rather than by what the window shows.
 | An introduction, said yes to on both sides, connects two people | service | | logic |
 | How two people met is kept | service | | logic |
 | A group call carries every voice, each decoded apart and mixed | | | logic |
+| A plugged-in device carries a group call its person is not on | service | | |
+| A group where everyone knows everyone settles into a tree | service | | |
+| Someone who left a group call joins it again | service | | |
+| A link is made again when a device's network comes back | service | | |
+| The window says whether the device is plugged in and metered | | window | logic |
 
 *window* means driven through the real window, *logic* through everything but the
 window, *service* against the service directly. Windows has only *logic* because

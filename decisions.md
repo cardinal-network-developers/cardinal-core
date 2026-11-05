@@ -1193,3 +1193,53 @@ and become mutuals. Trust by default will sometimes be misplaced, and a person
 has to say so when it is. Being moved down can be noticed if someone watches for
 it.
 
+---
+
+### D51. Calls go where they are quickest, carried by whoever can help
+
+**Choice.** A group call's sound settles into a tree for each voice, held twice
+over, by what each device sees for itself: a link that brings a voice a device
+already has from two others is told to stop, and one that says it has frames a
+device lacks is asked to start again (Plumtree: Leitão, Pereira and Rodrigues,
+"Epidemic Broadcast Trees", SRDS 2007). Frames are signed by the device
+whose voice they are. A device that is plugged in and not on a metered network
+helps others: it relays for its person's devices and carries its groups' calls,
+whether or not its person is on them. Nothing else about a device decides that.
+Links are made again whenever a session comes back, and calling a group with a
+call going on joins that call.
+
+**Replaces.** Passing every frame on every link; frames whose voice was only
+claimed; links made once, when a device answered; a call that a person who left
+could not get back into; and the sense that always-on devices are a kind with
+duties of their own.
+
+**Why.** Passing everything everywhere is robust and costs the square of the
+group: ten people who all know each other would each send every voice to eight
+others. Picking links by latency alone can split the call into islands. The
+answer in the literature is to start with everything, let duplicates show which
+links are not needed, and keep those as spares that can be called back. That
+needs no coordination and no map of the group, and the tree it leaves follows
+the quickest paths, since a link is kept because its frames came first. Keeping
+two links per voice instead of one means a link that goes loses no sound while
+the tree heals.
+
+Carrying by condition and not by kind follows from what a device can give: any
+device that is plugged in with a good connection to several people should take
+part in routing. Always-on devices matter because others can reach them, through a
+forwarded port or a public address, not because they do anything a device that
+happens to be on cannot. A phone on its charger at home helps as much as a
+server. So a member who knows two people who do not know each other bridges
+them as long as one of their devices is plugged in, even when they do not pick
+up.
+
+Signing matters once a call includes people who do not know each other, or
+someone added under another name: without it, anyone on the call could speak
+as anyone else.
+
+**Cost.** A signature is 64 bytes on frames of about 80, which nearly doubles
+what a voice costs on the wire. TESLA (Perrig et al., 2000), or signing batches, would cost less but
+adds delay; for calls the signature is checked only when a frame is new and
+did not come straight from its device, so the computing is small. A device
+that carries a call uses its uplink for others while plugged in. And a device
+cannot tell whether its network is metered on every system: Linux takes none to
+be, so a laptop on a phone's hotspot helps until its software says otherwise.

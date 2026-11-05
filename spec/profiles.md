@@ -185,33 +185,85 @@ the real-time priority class. Codecs are an application choice.
 
 A signal on the ephemeral service is one message on its own stream, the record
 `{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer`,
-3 `end` or 4 `join`.
+3 `end`, 4 `join` or 5 `ongoing`. In a group, `ring` has `4:` the identity
+of whoever called, `join` has `3:` 1 when the device only carries the call,
+and `ongoing` has `3:` 1 when two or more are on the call it names.
+
+The call id is 16 random bytes. `end` also answers a `ring` from someone who
+is busy or does not want the call, and an `answer` to a call that has ended. A
+device takes a signal only from a member of the space it names, or from one of
+its own person's devices about a group, and ignores one for a call it does not
+know of, unless it is a `ring` or a `join` for a call it would carry.
 
 A call in a group has no centre, so that no device carries everyone's
 traffic and members who do not know each other can still talk:
 
-- A device that is rung passes the `ring` on to the member devices it has
-  sessions with, other than the one that rang it, once per call.
-- A device that takes the call sends `join` on each of its sessions with
-  members. A device on the call answers a `join` it had not had on that
-  session with its own, and from then on the session is one of the call's
-  **links**. `end` on a link is that device leaving; the call goes on for the
-  rest.
-- Each frame on a link is `origin (8) || number (4, big-endian) || the
-  application's frame`, where the origin is `first8(BLAKE3(device signing
-  key))`. A device passes a frame it has not seen to its other links, so it
-  reaches everyone on the call through whoever is linked to both.
-- A device passes on the frames of at most six voices at once, those that
-  began speaking first of those heard in the last half second, so traffic
-  stays flat however large the group. Software therefore sends no frames
-  while its person is silent.
-- Every five seconds a device on the call sends a frame with nothing after
-  its number: it is passed on as any other and heard by no one, and says the
-  device is still there. Anyone heard from in the last twelve seconds is on
-  the call, and one that sent `end` on a link has left. The call id is 16 random bytes. `end` also answers a `ring` from
-someone who is busy or does not want the call, and an `answer` to a call that has
-ended. A device takes a signal only from a member of the space it names, and
-ignores one for a call it does not know of.
+- **Ringing.** A device that is rung passes the `ring` on to the member devices
+  it has sessions with, other than the one that rang it, once per call. A
+  device rings for a call once, however many members pass it on, and not at
+  all for one its own person made.
+- **Links.** A device on the call sends `join` on each of its sessions with
+  members' devices, its own person's other devices among them. A device on the
+  call answers a `join` it had not had on that session with its own, and from
+  then on the session is one of the call's **links**. `end` on a link is that
+  device leaving; the call goes on for the rest. A device on the call asks
+  again, every few seconds, any member device it has a session with and no
+  link to, so a link that went, or a session that is new, is linked within
+  seconds. Those on a call with a device are in use
+  ([sync.md](sync.md#neighbours)), so one that lost its sessions looks for
+  them again. A device ringing for a call stops when another of its person's
+  devices sends it a `join` for that call.
+- **Frames.** Each frame on a link is `voice (8) || number (4, big-endian) ||
+  signature (64) || the application's frame`. The voice is
+  `first8(BLAKE3(device signing key))`, and the signature is that key's, over
+  `"cardinal call frame v1" || call id || voice || number || the application's
+  frame`. A device checks a frame it has not seen against the devices of the
+  group's members, as their logs say, before doing anything with it, so nobody
+  can speak as someone else. One that comes from the device whose voice it is
+  needs no check, since the session says who sent it. A frame that fails goes
+  nowhere, and one more than 500 behind the newest of its voice is old. Since
+  a device passes on only what it checked, one whose signature fails against a
+  key the receiver holds was made up by the device that sent it, and that link
+  is let go.
+- **Passing frames on.** A device passes a frame it has not seen to its other
+  links, except those that asked not to have that voice. It takes each voice
+  from two links, those it came on first. A link that brings a voice a device
+  already takes from two is told `prune`, and sends it no more. To a link that
+  pruned a voice, a device says now and then how far it has it, in a `have`,
+  and a device more than ten frames behind a `have` asks for the voice on that
+  link again with `graft`. So each voice settles into a tree along the quickest
+  paths, held twice over, that heals when a link goes, decided by each device
+  from what it sees itself ([Plumtree](https://asc.di.fct.unl.pt/~jleitao/pdf/srds07-leitao.pdf)).
+  These words are datagrams on a second channel, labeled
+  `first16(BLAKE3(space id || call id || "routing"))`: `1 || voice` is
+  `prune`, `2 || voice` is `graft`, and `3` followed by up to 64 of `voice ||
+  number (4, big-endian)` is `have`. Every link hears something every two
+  seconds, an empty `have` if nothing else, and a link that has said nothing
+  for twelve seconds is taken for gone.
+- **A few voices.** A device passes on the frames of at most six voices at
+  once, those that began speaking first of those heard in the last half
+  second, so traffic stays flat however large the group. Software therefore
+  sends no frames while its person is silent.
+- **Who is on it.** Every five seconds, and when it links, a device on the call
+  sends a frame with nothing after its signature: it goes to every link, is
+  passed on as any other and heard by no one, and says the device is still
+  there. Anyone heard from in the last twelve seconds is on the call, and one
+  that sent `end`, or a `join` saying it only carries the call, has left. A
+  device that called is on a live call once anyone else is.
+- **Carrying.** A device that [helps others](hosts.md#devices-that-help)
+  carries its groups' calls whether or not its person is on them. Rung, or
+  asked to link, it links with every member device it has a session with, if
+  that is two or more, saying it only carries the call. It passes frames on as
+  any device on the call does, has no voice, and is not counted. It stops once
+  it has had fewer than two links for twenty seconds, or nobody on the call has
+  been heard for fifteen, or it no longer helps others. A device whose person
+  leaves a call it carries goes on carrying it while it links two or more.
+- **Joining again.** A device rung for a call in a group that has another call
+  going on answers with `ongoing` and that call's id. A device that called,
+  with nobody else on its call yet, joins the call `ongoing` names instead, if
+  two or more are on it, or if both began at once and the id it names is the
+  lower. So a person who left a call, or calls while one is going on, is taken
+  into it.
 
 A device that rings asks each session it has with the other person's devices
 for an answer, and looks for them at once, through their hosts and its own

@@ -58,7 +58,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `setup-begin` | makes an identity, and gives its 24 words and which two to ask for back; nothing is saved |
 | `setup-finish` `name` `answers` | saves it, if the two words match |
 | `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs |
-| `status`, `devices` | this device, the person's devices, sync, copies |
+| `status`, `devices` | this device, the person's devices, sync, copies, its `conditions`, and how many group calls it carries for others without its person (`carrying_calls`) |
 | `conversations` | each contact, most recent first: the last message, and how many are unread |
 | `messages` `who` | a conversation, oldest first: each message with what it answers, whether it was edited, its reactions, and the name, type and size of each file with it |
 | `say` `who` `text`, and `reply_to`, `attach` | writes a message, in reply to another if given, with the files at the paths in `attach` |
@@ -86,8 +86,9 @@ event it misses, or two that arrive as one, lose nothing.
 | `save` `path` `to` | writes a file to the path `to` on this device's disk, fetching what is not here |
 | `write` `from` `path` | makes the file at `path` hold what the file `from` on this device's disk holds: a new version, or a new file |
 | `share` `who` `paths`, and `text` | puts files of the one folder in the folder shared with `who`, and with `text` sends them in a message too |
-| `call` | the call under way: who, and `calling`, `ringing` or `live`; in a group, `people`, how many this device can tell are on it |
-| `call-start` `who` or `group`, `call-answer`, `call-end` | rings, takes or ends a call; in a group, ending is leaving it |
+| `call` | the call under way: who, and `calling`, `ringing` or `live`; in a group, `people`, how many this device can tell are on it, `linked`, its links, and `frames`, how many came on them and how many of those were new |
+| `conditions`, and `plugged_in` `metered` | whether this device [helps others](hosts.md#devices-that-help): what the client knows of its power and network, said whenever either changes; with neither, what the service makes of it now |
+| `call-start` `who` or `group`, `call-answer`, `call-end` | rings, takes or ends a call; in a group, ending is leaving it, and starting joins the call going on in it, if there is one |
 | `call-media` | turns a connection into a call's audio, in both directions |
 | `network-changed`, and `why` | the device's network changed: every session is asked for an answer at once, and people are looked for again, through hosts where needed. Said by whatever sees the change, since a phone asleep runs no timers of its own |
 

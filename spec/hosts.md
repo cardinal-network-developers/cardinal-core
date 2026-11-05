@@ -220,7 +220,8 @@ without one.
   and serves `rendezvous` for them.
 - A device that cannot reach one of its own asks whichever of them it can.
 - Each device serves `relay` for them too, but relaying costs a helper its own
-  bandwidth, so a device on battery or on a metered connection SHOULD refuse.
+  bandwidth, so a device that does not [help others](#devices-that-help) now
+  SHOULD refuse.
   Rendezvous is a few short messages, and costs almost nothing.
 - Help goes one hop. A device passes on only addresses it observed itself or
   that its own device reported, and does not relay over a relayed session, so
@@ -256,6 +257,22 @@ they share a space it is in, and both agree when asked. It names no
 space, and what the two send afterwards is end to end, so it learns of no other
 space they share. It does learn that they are talking, and a relay sees how
 much and when.
+
+## Devices that help
+
+A device **helps others** while it is plugged in and its network is not
+metered. Nothing else about a device decides it: not what kind of device it
+is, nor whether it is always on, nor whether it is a host. A host's part is to
+be reachable, through a forwarded port or a public address, and that is all
+it has that other devices lack.
+
+A device that helps others relays for its person's devices
+([above](#help-from-a-persons-own-devices)) and carries its groups' calls
+([profiles.md](profiles.md#calls-guidance)). One that does not refuses both,
+answering `relay` with busy. Software that knows a device's power and network
+says so, and a phone helps only once its software has said it is plugged in.
+Where nothing says, a machine with no battery is plugged in, and a network is
+not metered.
 
 ## Storage
 
@@ -333,9 +350,10 @@ key it rebuilt from the shares in the guardians' confirmations.
   its [own devices](#help-from-a-persons-own-devices), while it is awake,
   presents itself for rendezvous, and polls its mailbox when it wakes.
 - A device whose person has no host keeps a session, while it is awake, with
-  an always-on device of each of a few trusted contacts, three being a good
-  default, those it was last in touch with first. These are the hosts the
-  contacts' reach nodes name that are their own devices. Each of those
+  a host of each of a few trusted contacts, three being a good default, those
+  it was last in touch with first: one of the hosts the contact's reach nodes
+  name that is the contact's own device, since that is a device others can
+  reach. Each of those
   contacts' devices can then find it through one of their own
   ([help](#help-from-a-persons-own-devices)), and nobody else need keep track of
   it.
