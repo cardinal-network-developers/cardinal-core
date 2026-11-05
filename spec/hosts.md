@@ -271,8 +271,9 @@ A device that helps others relays for its person's devices
 ([profiles.md](profiles.md#calls-guidance)). One that does not refuses both,
 answering `relay` with busy. Software that knows a device's power and network
 says so, and a phone helps only once its software has said it is plugged in.
-Where nothing says, a machine with no battery is plugged in, and a network is
-not metered.
+Where nothing says, a device that can read its power supply goes by it, and
+one with no battery is plugged in; one that cannot is taken to be plugged in,
+except a phone. A network is taken to be not metered.
 
 ## Storage
 

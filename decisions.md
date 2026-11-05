@@ -1234,7 +1234,13 @@ up.
 
 Signing matters once a call includes people who do not know each other, or
 someone added under another name: without it, anyone on the call could speak
-as anyone else.
+as anyone else. For the same reason nothing a single member says is taken on
+trust: a device checks even frames that come straight from their device,
+remembers each voice's recent numbers so nothing is played twice, ignores
+routing words about voices that are not in the group, carries one call per
+group however many rings come, and joins a call another device says is going
+on only once it hears someone else on it. An independent review found each of
+these open before they were closed, and a test now attacks each one.
 
 **Cost.** A signature is 64 bytes on frames of about 80, which nearly doubles
 what a voice costs on the wire. TESLA (Perrig et al., 2000), or signing batches, would cost less but
