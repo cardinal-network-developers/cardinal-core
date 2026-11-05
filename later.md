@@ -81,6 +81,24 @@ Three things would be new, and each adds to what exists:
   arrives late is worthless, so a transfer agreement adds a deadline, and a
   late segment is dropped, not retried.
 
+**Checking after use: a risk, not a plan.** Group calls check every frame
+before playing it or passing it on, at 64 bytes a frame
+([profiles.md](spec/profiles.md#calls-guidance)). A stream that cannot spare
+that could sign a block at a time, spread across its packets so that what
+arrived checks despite loss (SAIDA: Park, Chong and Siegel, 2003), and play
+and pass on what comes before the check, each kind of stream undoing a failed
+block in its own way: a video freezing on its last good frame, a game rolling
+back. Then whoever makes data up is heard or seen until its block is checked,
+and since honest devices pass it on unchecked, finding who made it needs
+devices to accuse each other. A rule that lets one device's word cut another
+off can be turned against honest devices, an autoimmune attack, which is worse
+than what it stops. So nothing is used before it is checked until there is a
+fuller account of how a device comes to distrust another and what follows from
+it. The rule calls follow now is safe from that: a device lets a link go only
+for a frame that link itself sent, that fails against a key the device holds.
+Such a link can link again within seconds, and nothing it makes up gets past
+the first device; barring it waits for the same account.
+
 ## Help beyond your own devices
 
 A person's own devices help each other ([D49](decisions.md)), and trusted
