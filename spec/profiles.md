@@ -204,7 +204,11 @@ traffic and members who do not know each other can still talk:
 - A device passes on the frames of at most six voices at once, those that
   began speaking first of those heard in the last half second, so traffic
   stays flat however large the group. Software therefore sends no frames
-  while its person is silent. The call id is 16 random bytes. `end` also answers a `ring` from
+  while its person is silent.
+- Every five seconds a device on the call sends a frame with nothing after
+  its number: it is passed on as any other and heard by no one, and says the
+  device is still there. Anyone heard from in the last twelve seconds is on
+  the call, and one that sent `end` on a link has left. The call id is 16 random bytes. `end` also answers a `ring` from
 someone who is busy or does not want the call, and an `answer` to a call that has
 ended. A device takes a signal only from a member of the space it names, and
 ignores one for a call it does not know of.
