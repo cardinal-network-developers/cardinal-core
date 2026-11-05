@@ -200,6 +200,16 @@ nobody trusted in two of them can split. A host joins them
 such a space. Software SHOULD show a person when part of a space can be reached
 only through a host.
 
+Beyond these, a device looks for a trusted contact's devices when it has a use
+for them: its person turns to that contact, by opening their conversation,
+writing to them or calling, or it has news for them that it cannot leave in
+their mailbox. It keeps looking while that lasts and for a while after, ten
+minutes being a good default, and need not otherwise. A phone that moves to
+another network then tells its own devices and hosts, not everyone its person
+knows, and its new address reaches only those it is talking to. Someone with a
+thousand contacts is found through their hosts when wanted, as they find
+others.
+
 ### Members who are offline
 
 Notices for a member with no device online go to that member's mailbox

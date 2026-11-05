@@ -155,8 +155,8 @@ other's address at the same moment. A host does that.
 | Op | Request | Reply | Who |
 |---|---|---|---|
 | 1 | present: `{0: 1, 1: local addresses}` | `{0: 1}` | owner device, while awake |
-| 2 | connect: `{0: 2, 1: token}` or `{0: 2, 2: device signing key}` | `{0: 2, 1: list of {1: static X25519 key, 2: observed address, 4: local addresses}}` | token holder, or owner device |
-| 3 | incoming: `{0: 3, 1: static X25519 key, 2: observed address, 3: token or absent, 4: local addresses}` | (none) | sent by the host to owner devices |
+| 2 | connect: `{0: 2, 1: token}`, `{0: 2, 2: device signing key}`, or `{0: 2, 2: device signing key, 3: identity id}` | `{0: 2, 1: list of {1: static X25519 key, 2: observed address, 4: local addresses}}` | token holder, or owner device |
+| 3 | incoming: `{0: 3, 1: static X25519 key, 2: observed address, 3: token or absent, 4: local addresses}` | (none) | sent by the host to owner devices, or by a contact's device that helps |
 | 4 | addresses: `{0: 4, 1: list of {1: device signing key, 2: list of endpoints}}` | (none) | between a person's own devices |
 | 5 | answer: `{0: 5, 1: static X25519 key, 2: agrees (bool)}` | (none) | owner device, to `incoming` |
 
@@ -228,6 +228,16 @@ without one.
 - Devices tell each other, in `addresses`, where they have reached their own
   devices, so that a device coming back has more places to try. What a device
   found out for itself comes first.
+- A device also helps its own devices reach the trusted contacts' devices it
+  has a direct session with. Asked `connect` with field 3, a contact's
+  identity id, it replies with those of the contact's devices, and tells each
+  of them, in `incoming` with the asker's static key and the address it
+  observed, that a device of the same person is looking for it. `relay` may
+  name one of them too. A device takes such an `incoming` only from a trusted
+  contact's device, and only for another device of that same person, so a
+  helper can aim nobody at a third party, and learns nothing it would not see
+  in a direct session with that person. The contact's device then tries the
+  asker as it would one its own host named.
 
 A person's devices can tell each other what they missed when they meet, so a
 device coming back from being offline needs only one of them, not a host and
@@ -322,6 +332,13 @@ key it rebuilt from the shares in the guardians' confirmations.
 - A device that cannot keeps a session with at least one host, or with one of
   its [own devices](#help-from-a-persons-own-devices), while it is awake,
   presents itself for rendezvous, and polls its mailbox when it wakes.
+- A device whose person has no host keeps a session, while it is awake, with
+  an always-on device of each of a few trusted contacts, three being a good
+  default, those it was last in touch with first. These are the hosts the
+  contacts' reach nodes name that are their own devices. Each of those
+  contacts' devices can then find it through one of their own
+  ([help](#help-from-a-persons-own-devices)), and nobody else need keep track of
+  it.
 - Phones MAY use the platform's push service to be woken. The push service
   learns only that a device should wake. This is an application choice, not
   a protocol dependency.

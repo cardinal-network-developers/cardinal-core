@@ -149,6 +149,7 @@ pair. It is created by [contact.md](contact.md).
 | 5 | folder, 6 file, 7 link | as in the files profile, for the [shared folder](#shared-folder) |
 | 8 | introduction | 1: introducer identity; 2: introduced identity; 3: suggested name; 4: note; 5: invitation ([contact.md](contact.md#introductions)) |
 | 9 | reach | see [Reach](#reach) |
+| 10 | offer | 1: id of a space the author added the other member to; 2: its name, as the author gives it; 3: its profile |
 
 The genesis creates one conversation node. Messages are created under it, and
 appear in log order, which every device computes the same way and which
@@ -191,6 +192,11 @@ someone who is busy or does not want the call, and an `answer` to a call that ha
 ended. A device takes a signal only from a member of the space it names, and
 ignores one for a call it does not know of.
 
+A device that rings asks each session it has with the other person's devices
+for an answer, and looks for them at once, through their hosts and its own
+devices, ringing any it finds. A session that looks open may be one left on a
+network the other device has since left.
+
 Once a call is live, only the device on it can end it. While it is ringing, an
 `end` from any of a person's devices ends it, and the caller tells their other
 devices. A call that is only ringing gives way to one the person makes.
@@ -202,6 +208,36 @@ set of [roles](spaces.md#memberships). Families, teams, clubs, and congregations
 are groups. Members who are not [trusted contacts](contact.md#who-a-person-knows)
 of each other reach each other through the group's reach nodes, or through a
 member connected to both, but only about that group's space.
+
+It has the relationship kinds, and these:
+
+| Kind | Name | Fields |
+|---|---|---|
+| 11 | member | 1: identity id; 2: the name members see for them; 3: introduce (bool, true if absent) |
+
+The conversation node's field 1 is the group's name, and its field 2 says
+whether members are introduced through the group (bool, true if absent). Only
+an admin's or an owner's `set` on that field counts, and only theirs on a
+member node: software ignores the others.
+
+- **Adding someone** is one entry: `add_member`, with the current epoch key
+  wrapped for them ([spaces.md](spaces.md#distribution)), and a member node
+  with the name the adder chose for them. That name is the adder's to choose:
+  what the person calls themselves, what the adder calls them, or an alias
+  that keeps someone's other dealings apart. Software shows it, and shows a
+  member's own petname for anyone who is their contact as well.
+- **The offer** goes in the relationship space the adder shares with them, as
+  an offer node ([spaces.md](spaces.md#holding-a-space)). Their software shows
+  "Ana added you to Garden club"; joining writes their reach node, or a read
+  marker if they have no host, which is the first entry of theirs. Declining
+  writes nothing there.
+- **Removing someone** is `remove_member` in an entry that rotates, wrapped for
+  everyone who stays.
+- **Introductions.** Two members of a group have been introduced by it, unless
+  the group or either member's node says not to introduce. Either may then ask
+  to connect: an admin or owner introduces them as in
+  [contact.md](contact.md#introductions), and their software does so unasked
+  unless it has been told otherwise, so a group lets people meet.
 
 ## Public
 
