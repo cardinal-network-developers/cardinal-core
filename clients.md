@@ -40,6 +40,7 @@ shown above them all until answered.
 | sharing a file | Share *name*, Search people, A message, if you like, Share; Shared with *name* |
 | deleting a file | Delete *name*? It goes from all your devices. It goes for *name* too. |
 | a file kept | Saved to your files; Added *name*; Added *n* files |
+| a device that is full | This *device* is full. *n* files here are not on your other devices yet, so removing them to make room would lose them. |
 | an invitation's address | Where they can reach this device. Left empty, your always-on device answers, or this one on this network if you have none. |
 | how long an invitation lasts | It works once, and stops working after 30 days. |
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |

@@ -104,10 +104,21 @@ moving one out adds it.
   for files fetched on demand: FUSE, the macOS File Provider, the Windows
   Cloud Files API, or the Android Storage Access Framework. Where content is
   not local, the platform shows a placeholder until opened.
+- The folder makes the promises of a local disk. This section says only what
+  syncing adds, and nothing in it precludes the rest of what applications
+  expect of a file system. In particular, a write that has been flushed
+  (`fsync` and its equivalents) survives a crash or power cut of the device:
+  software keeps changes on disk until they are committed, and on starting
+  up commits what it finds there.
 - Changes on disk are batched into one entry per burst of activity: after
   writes have been quiet for 200 ms, or after 2 seconds of continuous
   writing. Changes that belong together,
   such as a git commit, therefore arrive together.
+- A commit is a snapshot of what is on disk when it is taken, as a copy would
+  be. A file written continuously, such as a database or a log, is committed
+  every 2 seconds in whatever state it is in. Keeping a file consistent
+  across writes is the application's part, as it is for any copy: most write
+  a new file and rename it over the old one, which arrives as one change.
 - A file whose content field is in conflict appears as the version last in
   log order under its own name, and each other version as
   `name (conflict, <device name>).ext`. Deleting a conflict copy, or editing

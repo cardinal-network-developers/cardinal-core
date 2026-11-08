@@ -1268,6 +1268,43 @@ be, so a laptop on a phone's hotspot helps until its software says otherwise.
 
 ---
 
+### D54. The folder promises what a disk promises, and no copy goes until another is seen
+
+**Choice.** A write flushed to the folder survives a crash or power cut of the
+device, and is committed when the device starts again. A commit is a snapshot
+of what is on disk: a file written continuously is committed every 2 seconds
+whatever its state, and keeping it consistent is the application's part. A
+chunk is renamed into place only after it is flushed, and checked against its
+id before it is reused. A device drops a chunk current state references only
+by Lock, Check, Delete against a full holder its account space names, and
+tells the person when it is full and can free nothing.
+
+**Replaces.** A folder whose durability was unspecified, and on-demand
+retention limited only by its budget.
+
+**Why.** The review of 2026-11-05 found four ways the folder lost data: edits
+not yet committed were lost on a crash even after an application flushed
+them; a file written more often than every 200 ms was never committed while
+it was written; a chunk renamed into place before it was on disk, and reused
+because a file of that name existed, could spread a truncated chunk to every
+device; and a phone over its budget could delete the only copy of files it
+wrote offline. Applications are written against what a disk promises, so the
+folder makes the same promises and no others. No file system offers a flush
+that commits only a consistent state, so consistency across writes belongs
+to the application, as it does for any copy. Missing data is far worse than
+the small delay of flushing a chunk before naming it. Lock, Check, Delete
+comes from the discussion of partial retention: a device that stops answering
+for a chunk before it checks another cannot be counted by that other while it
+deletes, so two devices checking each other never both delete.
+
+**Cost.** A flush before each chunk is named, and a hash of the stored chunk
+before it is reused. A device whose person has no full holder keeps
+everything it holds, and fills sooner, saying so. Another device can open a
+database committed mid-write in a state its application would not have left
+it, until the next commit.
+
+---
+
 D52 to D55 are on branches that were not merged into this line when D56 was
 written: D52 and D53 on `space-validity`, D54 on `folder-durability`, and D55
 on `frozen-members`. D56 and D58 replace D52 and D55.

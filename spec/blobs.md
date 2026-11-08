@@ -130,6 +130,16 @@ serve each other, so a device on a slow link sends each part about once
 rather than once per fetcher. Reads a person is waiting for go in order and
 first.
 
+## Storing
+
+A device stores a chunk under its id only once all of it is on its disk: it
+writes the ciphertext under another name, flushes it to stable storage, and
+then renames it into place. Before using a chunk it already holds in place of
+storing one again, as when the same content is written twice, it checks the
+stored bytes against the id, and replaces a chunk that fails. A crash or power
+cut can therefore leave a chunk missing, to be fetched again, but never one
+that is present and wrong.
+
 ## Retention
 
 A device decides locally which chunks to keep. Typical policies, set per
@@ -138,6 +148,26 @@ space in the account space ([profiles.md](profiles.md#account)):
 - **full**: keep every chunk referenced by current state;
 - **on demand**: keep what was opened recently, up to a size budget;
 - **history**: also keep chunks referenced only by older versions.
+
+### Dropping a chunk
+
+Whatever its policy, a device drops a chunk that current state references
+only once it has seen another holder keep it. So that two devices never each
+drop the last copy counting on the other, it does so in three steps:
+
+1. **Lock.** It stops answering for the chunk, replying that it is not held
+   ([sync.md](sync.md#blob-transfer)), so that no one checking for copies
+   counts this one.
+2. **Check.** It asks for the chunk from a device or host that its account
+   space says keeps the space in full, and verifies the answer against the
+   id, as in a [spot check](#counting-copies).
+3. **Delete.** It deletes its copy only if that holder produced the chunk.
+   Otherwise it unlocks the chunk and keeps it.
+
+A device over its budget that can drop nothing more keeps what it holds, and
+tells the person which files it could not make room by removing, because this
+device holds the only copy. So a file written on a phone while it is offline
+stays on the phone until a full holder has it.
 
 ### Counting copies
 
