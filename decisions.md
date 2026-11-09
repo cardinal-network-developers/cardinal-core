@@ -1297,8 +1297,10 @@ comes from the discussion of partial retention: a device that stops answering
 for a chunk before it checks another cannot be counted by that other while it
 deletes, so two devices checking each other never both delete.
 
-**Cost.** A flush before each chunk is named, and a hash of the stored chunk
-before it is reused. A device whose person has no full holder keeps
+**Cost.** A flush before each chunk is named, and a hash of each chunk read
+from disk. Checking that a holder keeps a chunk fetches it back, as a spot
+check does, so freeing space costs the transfer of what is freed; a proof of
+possession would cost less. A device whose person has no full holder keeps
 everything it holds, and fills sooner, saying so. Another device can open a
 database committed mid-write in a state its application would not have left
 it, until the next commit.

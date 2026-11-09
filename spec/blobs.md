@@ -135,10 +135,13 @@ first.
 A device stores a chunk under its id only once all of it is on its disk: it
 writes the ciphertext under another name, flushes it to stable storage, and
 then renames it into place. Before using a chunk it already holds in place of
-storing one again, as when the same content is written twice, it checks the
-stored bytes against the id, and replaces a chunk that fails. A crash or power
-cut can therefore leave a chunk missing, to be fetched again, but never one
-that is present and wrong.
+storing one again, as when the same content is written twice, it checks that
+the stored chunk is whole, and replaces one that is not; and whenever it reads
+a chunk it holds, it checks it against its id, and fetches again one that
+fails. A crash or power cut can therefore leave a chunk missing, to be fetched
+again, but never one that is used while wrong. A device answers for a chunk to
+others only once it is flushed, since an answer may be counted as a copy
+([Dropping a chunk](#dropping-a-chunk)).
 
 ## Retention
 
@@ -164,10 +167,12 @@ drop the last copy counting on the other, it does so in three steps:
 3. **Delete.** It deletes its copy only if that holder produced the chunk.
    Otherwise it unlocks the chunk and keeps it.
 
-A device over its budget that can drop nothing more keeps what it holds, and
-tells the person which files it could not make room by removing, because this
-device holds the only copy. So a file written on a phone while it is offline
-stays on the phone until a full holder has it.
+It works down from the chunks used least recently, a few at a time, past those
+it must keep, until it is within its budget. A device over its budget that can
+drop nothing more keeps what it holds, and tells the person which files it
+could not make room by removing, because this device holds the only copy, or
+that no full holder can be reached now. So a file written on a phone while it
+is offline stays on the phone until a full holder has it.
 
 ### Counting copies
 
