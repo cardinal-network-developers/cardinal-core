@@ -47,7 +47,7 @@ Profile op numbers start at 32. These are shared by every profile:
 
 | Op | Name | Fields |
 |---|---|---|
-| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: was: list of the ids this node has had, when the op is [posted again](spaces.md#what-the-successor-does-not-carry) in a successor |
+| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: was: list of the ids this node has had, when the op is [posted again](spaces.md#what-the-successor-does-not-carry) in a successor; read by devices posting again, and no part of the state |
 | 33 | `set` | 1: node id; 2: field key; 3: value (absent to clear); 4: beside (bool) |
 | 34 | `move` | 1: node id; 2: new parent id; 3: new name |
 | 35 | `delete` | 1: node id; 2: beside (bool) |
@@ -55,7 +55,8 @@ Profile op numbers start at 32. These are shared by every profile:
 | 37 | `checkpoint` | see [Checkpoints](#checkpoints) |
 
 A profile may restrict which kinds may be created where, and which fields
-exist.
+exist. An op numbered 32 or above that neither this table nor the profile
+defines violates the profile.
 
 A valid entry is **accepted for state** unless any of its ops violates the
 profile, breaks the author-owned rule
@@ -178,15 +179,16 @@ light holder treats such a change as one of its triggers below.
 ### Canonical state
 
 The **canonical state** is the record `{0: 13, 1: list of node records}`,
-sorted by node id. The root has no record. A reach node has one only if a
-field of it was ever set, holding fields 1 and 5 alone. Each other node
-record is `{1: id, 2: kind, 3: parent, 4: name,
+sorted by node id. The root has no record. A reach node has one only while
+it has a field to record, and it holds fields 1 and 5 alone. Each other
+node record is `{1: id, 2: kind, 3: parent, 4: name,
 5: fields as a list of {1: key, 2: list of {1: entry id, 2: value}}, 6:
 deleted, 7: position writer, 8: delete conflict, 9: creator identity, 10:
 rank, 11: created}`.
 
 - Fields are sorted by key, and values by the id of the entry that wrote
-  them.
+  them. A `set` with no value is a value like any other: it is recorded as
+  `{1: entry id}`, with no field 2. A field with no values is left out.
 - Field 7 is the id of the entry whose `create` or `move` set the current
   position.
 - Field 10 is the node's place in the order the state's nodes were created

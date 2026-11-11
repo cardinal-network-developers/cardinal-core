@@ -1597,13 +1597,25 @@ never is.
   this can be read after it.
 - An object signed by several keys must know them all before any signs. No
   object is.
-- The author of an entry can still give it two sealed forms. Holders store
-  both.
+- The author of an entry can still sign it again, as often as it likes, and
+  each signing is another sealed form that holders store. It could as well
+  write that many entries.
+- The records around a body, which no signature covers, can no longer hold
+  a key this specification does not define. Whatever is added later goes in
+  the body.
+- A signing key of small order is refused, which ZIP-215 alone would
+  accept: anyone could sign as it.
 
 **Other ways.** Naming the signing key in the body of each kind of entry
 does the same, costs about 35 bytes an entry, and has to be done again for
-every kind. Leaving the formats alone and saying which of several keys counts
-keeps every form on every device for good.
+every kind. Leaving the formats alone and saying which of several keys
+counts lets anyone with a key add a form to any entry, and every device
+keeps them all.
+
+A review of the first draft found that an id covering body and keys was not
+enough on its own: a host could add an unknown field to a sealed entry, and
+a member one to the record around the body, and each made a new form that
+passed every check. That is why those records are now closed.
 
 ---
 
@@ -1696,5 +1708,10 @@ nothing else. The same change gives each member exactly one reach node,
 which nothing enforced before, gives a successor the same ones, and gives
 every profile a reach node without each profile numbering a kind for it.
 
-**Cost.** One more node, beside the root, that exists without being
-created. A reach node cannot be deleted; a member empties it.
+**Cost.**
+
+- One more node, beside the root, that exists without being created.
+- A reach node cannot be deleted; a member empties it. Someone left out by
+  a succession is not there to empty theirs, so the state at the cut leaves
+  it out, which is one more thing every follower has to do alike.
+- Relationship kind 9 is spent.

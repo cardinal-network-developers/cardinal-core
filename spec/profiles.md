@@ -418,13 +418,12 @@ whether an op is a member setting its own reach node can be read from the
 entry alone, which is what lets a
 [reader](spaces.md#members-and-roles) write it. Where two of a person's
 devices set field 1 at the same moment, it holds both lists, and both count.
-It has no other field: an entry that sets one is not accepted for state. An
-account space has no use for a reach node.
+An account space has no use for a reach node.
 
 Tokens in a reach node are valid only for this space ([hosts.md](hosts.md#delivery-tokens)).
-The endpoints are the host's, as its grant gives them now: a host whose
-addresses change sets them in the reach nodes that name it, since a contact
-away from home tries no others.
+The endpoints are the host's, as its grant gives them now. When they
+change, the devices of the identity it serves set them in that identity's
+reach nodes, since a contact away from home tries no others.
 A reach node names a host by its X25519 key alone, as an invitation does, so that
 it fits in an [envelope](hosts.md#envelopes): an ML-KEM key would not. What such
 a session carries is end to end anyway, and its post-quantum rekey covers the rest.

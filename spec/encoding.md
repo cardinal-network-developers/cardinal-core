@@ -82,7 +82,10 @@ No registry is needed for anything but the base, and the base never grows.
 A decoder MUST accept records with keys it does not know and MUST preserve
 them when it stores the record. Objects are always stored and forwarded as
 their original bytes, never re-encoded from a parsed form. A device that
-predates a field still syncs it intact.
+predates a field still syncs it intact. The exception is a record that
+nothing binds, such as the wrapper of a [signed object](#signed-objects):
+where a table says a record holds only its keys, a decoder MUST reject any
+other.
 
 A record means what it would mean without the keys its reader does not
 know; only a [critical extension](evolution.md#critical-and-ignorable)
@@ -108,11 +111,15 @@ Signature record:
 | 2 | signature | bytes(64) |
 
 - The object **id** is `BLAKE3` of the encoding of the record
-  `{1: body, 2: keys}`, where `keys` is the list of the signatures' keys, in
-  order: the object without its kind and its signature bytes.
+  `{1: body, 2: keys}`, where `keys` is the list of the signatures' keys,
+  each a bytes(32), in order.
 - Each signature is Ed25519 over the 46-byte message
   `"cardinal sig 1" || id`.
 - Signatures MUST be sorted by key and keys MUST be unique.
+- A signed object and a signature record hold only the keys in these
+  tables. Neither the id nor a signature covers anything else in them, so
+  anyone could add to them or change it: a decoder MUST reject one that
+  holds any other key. What an extension adds goes in the body.
 - An object with a signature that does not verify is not that object, and
   a device that can check it rejects it.
 

@@ -102,10 +102,11 @@ inviter's own.
    [front door](#front-door), the inviter's software instead holds the request
    until its person accepts it, and creates the space only then. Until then,
    nothing the requester sends reaches the person except the request itself.
-5. Each device whose person has a host writes its [reach node](profiles.md#reach)
-   in the space, and the two reconcile the space. This session may be the only
-   one they ever have: someone [through hosts only](#who-a-person-knows) has no
-   other way to learn where to reach the other.
+5. Each device sets its [reach node](profiles.md#reach) in the space, to an
+   empty list if its person has no host, and the two reconcile the space.
+   This session may be the only one they ever have: someone
+   [through hosts only](#who-a-person-knows) has no other way to learn where
+   to reach the other.
 6. Each device asks its person for a petname, offering the other's suggested
    name, and records the contact in the account space. Then `done`.
 

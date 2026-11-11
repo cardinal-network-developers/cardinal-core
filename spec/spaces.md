@@ -62,7 +62,7 @@ A **sealed entry** is what is stored and transferred:
 | 2 | nonce | bytes(24) | first 24 bytes of `BLAKE3.keyed_hash(entry key, plaintext)`, the plaintext being the encoded signed object |
 | 3 | ciphertext | bytes | XChaCha20-Poly1305 of the encoded signed object |
 | 4 | wraps | list of sealed records | present only when this entry distributes an epoch key |
-| 5 | open key | bytes(32) | public spaces only: the epoch key in the clear |
+| 5 | open key | bytes(32) | the epoch key in the clear: on every entry of a [public space](#public-spaces), and on no other |
 
 - The **sealed id**, `BLAKE3` of the sealed entry's encoding, identifies the
   stored object. Sync between holders uses sealed ids
@@ -72,21 +72,28 @@ A **sealed entry** is what is stored and transferred:
 - The **epoch id** is the first 16 bytes of `derive("epoch id", epoch key)`.
 - A sealed entry MUST NOT exceed 256 KiB. Bulk content belongs in
   [blobs](blobs.md).
+- A sealed entry holds only the fields of this table. Nothing would bind
+  another, so any holder MUST reject a sealed entry that has one. Any
+  holder MUST also reject a field 5 that is not the key of the epoch field
+  1 names.
 - A member MUST reject a sealed entry whose nonce is not the one derived
-  from what it opens to, whose signature does not verify, whose inner field
-  7 differs from its sealed field 1, or whose inner field 8 differs from
-  the hash of its sealed wraps.
+  from what it opens to; whose signature does not verify; whose inner field
+  7 differs from its sealed field 1; that has wraps and no inner field 8,
+  or the reverse, or whose inner field 8 differs from the hash of its
+  wraps; or that has a field 5 where the space's policy, as the entry and
+  its causal past give it, is not public, or none where it is.
 
 So a signed entry has exactly one sealed form, and no two plaintexts are
 ever sealed under one nonce. A member who re-seals someone else's entry
-produces the same bytes, not a new object to store and sync, and cannot
-alter the wraps it carried or the signature it bears.
+produces the same bytes, not a new object to store and sync. No holder can
+make a second form of it by adding to it, and no member can alter the wraps
+it carried or the signature it bears.
 
-Only an entry's author can sign it a second time
-([encoding.md](encoding.md#signed-objects)). That gives one entry two sealed
-forms. A device keeps each sealed form it is given, as a host that cannot
-open them does, so that their sets [reconcile](sync.md); it judges and
-applies the entry once.
+Only an entry's author can sign it again
+([encoding.md](encoding.md#signed-objects)), and each signing gives the one
+entry another sealed form. A device keeps each sealed form it is given, as
+a host that cannot open them does, so that their sets
+[reconcile](sync.md); it judges and applies the entry once.
 
 A host sees how many sealed entries it holds, their sizes, when epochs
 change, and how many wraps an entry carries. It does not see members,
@@ -127,7 +134,8 @@ signature counts and that:
 
 Before a key is removed, an entry of it is **not yet witnessed** if it
 would not be witnessed were the key removed now: no entry of the same
-author under another key descends from it, and no `keep` covers it.
+author under another key, whose signature counts, descends from it, and no
+`keep` covers it.
 
 A device's entries are thus kept if its own identity built on them while it
 still trusted the device, or if the person chose to keep them afterwards.
@@ -214,15 +222,17 @@ the roles it was given.
   genesis says so.
 - **Leaving** is `leave`: a member's own statement that it has stopped. It
   changes nothing about what is valid. The member's software then stops
-  reading and writing the space, revokes the tokens it gave out for it, and
-  keeps or deletes what it holds of it as its person chooses. The others'
-  software shows that the member left, stops sending to it, and leaves it
-  out when the space's keys next change ([When to rotate](#when-to-rotate)).
-  A member has left while it has a valid `leave` that no valid `add_member`
-  of it descends from. Adding it again is an [offer](#holding-a-space) like
-  the first, wrapped for it like the first, and it is back when it accepts.
-  `leave` asks the others to stop sharing. It cannot make them, and it proves nothing about
-  what the member kept; an owner who needs either succeeds the space.
+  showing the space and writing in it, revokes the tokens it gave out for
+  it, and keeps or deletes what it holds of it as its person chooses. The
+  others' software shows that the member left, stops sending to it, and
+  leaves it out when the space's keys next change
+  ([When to rotate](#when-to-rotate)). A member has left while it has a
+  valid `leave` that no valid `add_member` of it descends from. One who is
+  added again has no longer left, and is wrapped for from that entry on;
+  whether it takes part again is its own to [accept](#holding-a-space), as
+  with the first offer. `leave` asks the others to stop sharing. It cannot
+  make them, and it proves nothing about what the member kept; an owner who
+  needs either succeeds the space.
 
 **Why one owner.** A succession has to be followed without asking, or every
 removal would stop to ask every member. With two owners, whose successor to
@@ -323,9 +333,9 @@ naming the same successor.
   space, or, where there is no owner, from every member's `succeed` naming
   that successor, is invalid: the space is closed. Software writes nothing
   more in a space once an entry with its valid heads as parents would be
-  closed, except a
-  [`keep`](#a-succession-by-a-device-that-is-later-removed), which counts
-  without being valid there. Entries that do not descend from it were
+  closed, except what witnesses or keeps its own person's work
+  ([Authors](#authors)): an empty entry, or a `keep`. Those count without
+  being valid there. Entries that do not descend from it were
   written by members who had not seen the end. They stay valid in the old
   space
   ([What the successor does not carry](#what-the-successor-does-not-carry)).
@@ -367,7 +377,10 @@ A successor is a space like any other. Its genesis says where it comes from:
 their causal past, and of nothing else in the old space, judged with each
 author's identity log as field 8 pins it: those entries, their causal past,
 and nothing later. An author with no log pinned is judged with none, and
-none of its entries count. The state at the cut is therefore fixed for good.
+none of its entries count. It leaves out the
+[reach node](profiles.md#reach) of every identity the successor's genesis
+does not name: someone who is not there could never empty it. The state at
+the cut is therefore fixed for good.
 Every device that holds the old space computes the same one, whenever it
 follows and whatever has happened to anyone's keys since.
 
@@ -468,7 +481,8 @@ posts again there what it wrote in the meantime, asking first where
   No content is encrypted or sent again. The old space's chunks serve the
   successor where they are: on a device, as the successor's own; at a host,
   under the label they had.
-- **Reach.** The reach nodes in the initial state are the old space's. Their
+- **Reach.** The reach nodes in the initial state are the old space's, for
+  the members the successor names. Their
   tokens serve the successor until each member replaces its own
   ([hosts.md](hosts.md#delivery-tokens)), which is how the members who
   follow first reach those who have not yet.
@@ -514,18 +528,22 @@ often the space that stands changes.
   meant to see it, and the device asks its person first. That happens when
   two successions left different people out and the other one stands, and
   when a removal falls and everyone returns.
-- **Control ops are not posted again.** A member who had left says so again
-  with a new `leave`. An addition is shown to whoever made it, who makes it
+- **Control ops are not posted again**, and neither is a `set` of a reach
+  node: each member sets its own afresh
+  ([hosts.md](hosts.md#delivery-tokens)). A member who had left, and whose
+  device still holds the space, says so again with a new `leave`. An addition is shown to whoever made it, who makes it
   again or not: the owner may just have left that person out. A succession
   that did not stand is shown to the owner, who does again what it was for.
   A `keep`, a `rotate` and a change of policy or protocol concerned the old
   space, and stay there.
 - **New nodes get new ids.** A `create` posted again carries, in field 5,
   every id its node has had: the one it was created with, and each one it
-  was given when posted again before. An op that named the node by any of
-  them names the new one. A device posting again an op that names a node
-  someone else created waits for the `create` that says it was that node,
-  from the same identity. If that identity is not in the successor it never
+  was given when posted again before. A device posting again an op that
+  named the node by any of them writes the new id in its place. Field 5 is
+  read only by devices posting again, and changes nothing in the state: an
+  op in the successor names a node by the id it has there. A device posting
+  again an op that names a node someone else created waits for the `create`
+  that says it was that node, from the identity that created it. If that identity is not in the successor it never
   comes, and the device posts what stands without it: a reply becomes a
   message that answers nothing carried over, and a file goes into the
   nearest folder that was.

@@ -109,6 +109,11 @@ ZIP-215's edge cases.
 Signers always produce canonical signatures, so this choice affects only what
 is accepted.
 
+One departure from ZIP-215: a signature MUST be rejected if its public key
+`A` is a point of small order. For such a key the equation holds whatever
+was signed, so anyone could sign as it. A key of that kind therefore signs
+nothing, wherever it is named.
+
 ## Random numbers
 
 All secrets come from the operating system's cryptographic random source.

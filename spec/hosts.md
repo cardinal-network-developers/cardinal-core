@@ -52,7 +52,8 @@ Each member of a space SHOULD set its **reach node** in that space
 ([profiles.md](profiles.md#reach)). It lists the member's hosts (endpoints
 and static key) and a **delivery token** for each host, issued for that
 space. The reach node is part of the space, so it is encrypted to the other
-members, merges like any other state, and is withdrawn by the same means.
+members, merges like any other state, and is emptied by a `set` like any
+other.
 
 When a person changes hosts, their devices SHOULD also deposit the new reach
 node in each contact's mailbox, so contacts offline at the time of the change
