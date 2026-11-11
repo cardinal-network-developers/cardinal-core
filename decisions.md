@@ -1557,3 +1557,50 @@ A frozen admin's keys can also still add someone, with old parents, and
 start an epoch. Writers who know of the freeze use no epoch it starts and
 wrap for no one it adds whom they had not heard of. A writer who has not
 yet learned of it does both, until the owner succeeds the space.
+
+---
+
+### D59. An id says who signed
+
+**Choice.** A signed object's id covers its body and the keys that signed
+it: `BLAKE3` of `{1: body, 2: keys}`. A sealed entry's nonce is a keyed hash
+of the whole signed object it seals, not of the entry id.
+
+**Replaces.** An id that was the hash of the body alone, with signatures
+outside it "so adding a co-signature does not change what was signed". No
+kind of object ever used a co-signature.
+
+**Why.** Found by building it. The body alone did not say who signed, so
+anyone holding a key could sign someone else's entry again: the same entry
+id, another signing key, another sealed entry. The rules read one signing
+key for an entry and nothing said which. A device that kept the first form
+to arrive judged the entry by whichever key that was, so a member could void
+anyone's entry on a device by getting there first, and two devices holding
+the same entries could disagree. The same was open in identity logs. An
+implementation can work around it, by keeping every form and choosing a key
+by a rule, but each implementer would choose a different rule.
+
+With the keys in the id, a second signer makes a second object, and the gap
+is gone for every kind of signed object at once, at no cost on the wire.
+What is left is the author signing twice, which changes only the signature
+bytes. Those forms mean the same, so nothing depends on which a device
+holds.
+
+The nonce follows from the same finding. Derived from the entry id, it was
+the same for every signed form of an entry, so two different plaintexts
+could be sealed under one key and one nonce. Derived from the plaintext, it
+never is.
+
+**Cost.**
+
+- Every id changes, and with it every stored object. Nothing written before
+  this can be read after it.
+- An object signed by several keys must know them all before any signs. No
+  object is.
+- The author of an entry can still give it two sealed forms. Holders store
+  both.
+
+**Other ways.** Naming the signing key in the body of each kind of entry
+does the same, costs about 35 bytes an entry, and has to be done again for
+every kind. Leaving the formats alone and saying which of several keys counts
+keeps every form on every device for good.

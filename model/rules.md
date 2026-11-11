@@ -46,7 +46,7 @@ which comes from guardians' logs.
 | `anc(A,B)`, `ae(A,B)` | A is an ancestor of B; A is B or an ancestor of B |
 | `conc(A,B)` | A and B are concurrent |
 | `later(A,B)` | B comes after A in log order |
-| `signer(E,K)` | E is signed by key K |
+| `signer(E,K)` | E is signed by key K. An entry has one signer: its id covers it ([encoding.md](../spec/encoding.md#signed-objects)) |
 | `add(E,K,P)` | E contains `add_key` of K with power P (1 device, 2 admin, 3 root) |
 | `readd(E)` | E contains `add_key` of a key already named in E's causal past, by an `add_key` or as a recovery's new root |
 | `rem(E,K)` | E contains `remove_key` of K |
@@ -300,7 +300,7 @@ its authors.
 | Fact | Meaning |
 |---|---|
 | `s_entry(X)`, `s_genesis(X)`, `s_anc`, `s_ae` | as for identity logs |
-| `author(X,A)`, `skey(X,K)`, `cites(X,H)` | X's author identity, signing key, and cited head of the author's log |
+| `author(X,A)`, `skey(X,K)`, `cites(X,H)` | X's author identity, signing key, and cited head of the author's log. An entry has one signing key: its id covers it ([encoding.md](../spec/encoding.md#signed-objects)) |
 | `adds(X,M,R)` | X contains `add_member` of identity M with role R (0 reader, 1 writer, 2 admin, 3 owner) |
 | `s_names(X,S)` | X contains `succeed` naming the space S |
 | `s_keep(X,K,E)` | X contains `keep` for key K, listing entry E |

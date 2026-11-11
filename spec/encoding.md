@@ -84,6 +84,12 @@ them when it stores the record. Objects are always stored and forwarded as
 their original bytes, never re-encoded from a parsed form. A device that
 predates a field still syncs it intact.
 
+A record means what it would mean without the keys its reader does not
+know; only a [critical extension](evolution.md#critical-and-ignorable)
+changes that. An op that is defined with no fields is still that op when it
+carries some. A key marked reserved in a table is not written, and is read
+as any unknown key is.
+
 ## Signed objects
 
 A **signed object** is a record:
@@ -101,12 +107,25 @@ Signature record:
 | 1 | key | bytes(32): Ed25519 public key |
 | 2 | signature | bytes(64) |
 
-- The object **id** is `BLAKE3(body)`.
+- The object **id** is `BLAKE3` of the encoding of the record
+  `{1: body, 2: keys}`, where `keys` is the list of the signatures' keys, in
+  order: the object without its kind and its signature bytes.
 - Each signature is Ed25519 over the 46-byte message
   `"cardinal sig 1" || id`.
-- Signatures are not part of the id, so adding a co-signature does not
-  change what was signed.
 - Signatures MUST be sorted by key and keys MUST be unique.
+- An object with a signature that does not verify is not that object. A
+  device rejects it, and keeps nothing of it.
+
+**An id says what was signed, and by whom.** The same body signed by another
+key is another object, with another id. So nobody can put their own
+signature in place of an author's and pass the result off as the same
+object, and whatever is said of an id is said of one signer.
+
+The signature bytes are not in the id. A key's holder can sign one message
+more than once and get different bytes each time; nobody else can
+([crypto.md](crypto.md#signature-verification)). Two objects with one id
+therefore differ only in those bytes, were both signed by the key the id
+names, and mean the same.
 
 ## Text rendering
 

@@ -29,9 +29,11 @@ with exactly one signature.
 | 5 | protocol | record | genesis only: the [protocol record](evolution.md#declaring-what-you-speak) this identity speaks; its base fixes the suite, [suite 1](crypto.md#suite-1) for this specification |
 
 - The **identity id** is the id of the genesis entry.
-- The **signer** of an entry is the key of its one signature. A `recover`
-  entry is signed by the new root key it names; every other entry by a key of
-  the identity ([Recovery](#recovery)).
+- The **signer** of an entry is the key of its one signature, and the
+  entry's id covers it ([encoding.md](encoding.md#signed-objects)): the same
+  body signed by another key is another entry. A `recover` entry is signed
+  by the new root key it names; every other entry by a key of the identity
+  ([Recovery](#recovery)).
 - The **parents** of a new entry SHOULD be all current heads the author
   knows.
 - Entries MUST NOT exceed 64 KiB. An entry whose parents are missing is held

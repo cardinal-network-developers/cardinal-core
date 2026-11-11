@@ -36,7 +36,9 @@ with exactly one signature, by a device or admin key of the author.
 | 9 | | | reserved |
 
 - The **entry id** is the id of the signed object. Parents, node ids, and
-  deduplication all use entry ids.
+  deduplication all use entry ids. The id covers the signing key
+  ([encoding.md](encoding.md#signed-objects)), so an entry has one signer:
+  the same body signed by another key is another entry, judged on its own.
 - The **space id** is the entry id of the genesis entry.
 - An entry is **atomic**: all of its ops apply or none do. Applications put
   changes that must not be seen half-done, such as a folder rename with its
@@ -54,7 +56,7 @@ A **sealed entry** is what is stored and transferred:
 |---|---|---|---|
 | 0 | kind = 3 | uint | |
 | 1 | epoch | bytes(16) | must equal the inner entry's field 7 |
-| 2 | nonce | bytes(24) | first 24 bytes of `BLAKE3.keyed_hash(entry key, entry id)` |
+| 2 | nonce | bytes(24) | first 24 bytes of `BLAKE3.keyed_hash(entry key, plaintext)`, the plaintext being the encoded signed object |
 | 3 | ciphertext | bytes | XChaCha20-Poly1305 of the encoded signed object |
 | 4 | wraps | list of sealed records | present only when this entry distributes an epoch key |
 | 5 | open key | bytes(32) | public spaces only: the epoch key in the clear |
@@ -68,12 +70,20 @@ A **sealed entry** is what is stored and transferred:
 - A sealed entry MUST NOT exceed 256 KiB. Bulk content belongs in
   [blobs](blobs.md).
 - A member MUST reject a sealed entry whose nonce is not the one derived
-  from its entry id, whose inner field 7 differs from its sealed field 1, or
-  whose inner field 8 differs from the hash of its sealed wraps.
+  from what it opens to, whose signature does not verify, whose inner field
+  7 differs from its sealed field 1, or whose inner field 8 differs from the
+  hash of its sealed wraps.
 
-So each entry has exactly one sealed form. A member who re-seals someone
-else's entry produces the same bytes, not a new object to store and sync,
-and cannot alter the wraps it carried.
+So a signed entry has exactly one sealed form, and no two plaintexts are
+ever sealed under one nonce. A member who re-seals someone else's entry
+produces the same bytes, not a new object to store and sync, and cannot
+alter the wraps it carried or the signature it bears.
+
+Only an entry's author can sign it a second time
+([encoding.md](encoding.md#signed-objects)). That gives one entry two sealed
+forms. A device keeps each sealed form it is given, as a host that cannot
+open them does, so that their sets [reconcile](sync.md); it judges and
+applies the entry once.
 
 A host sees how many sealed entries it holds, their sizes, when epochs
 change, and how many wraps an entry carries. It does not see members,
