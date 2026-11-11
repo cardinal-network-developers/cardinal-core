@@ -179,9 +179,14 @@ the same [successor](spaces.md#following).
 | 9 | reach | see [Reach](#reach) |
 | 10 | offer | 1: id of a space the author added the other member to; 2: its name, as the author gives it; 3: its profile |
 
-The genesis creates one conversation node. Messages are created under it, and
-appear in log order, which every device computes the same way and which
-always shows a reply after the message it answers.
+The genesis creates one conversation node. Messages are created under it. A
+device shows them in the order they became valid on it, and what became
+valid together, such as a new device's first sync, in log order. An entry
+waits for its parents, so a reply always comes after the message it
+answers; and a message written with old parents appears when it arrives,
+not among what people have already read. Two devices may show messages
+written at the same moment in different orders
+([D53](../decisions.md#d53-conversations-show-messages-as-they-arrive)).
 
 Editing a message is a `set` on its text. Deleting it is a `delete`. Both
 remain in the history, which is honest about what was said: the members

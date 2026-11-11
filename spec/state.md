@@ -66,7 +66,8 @@ still syncs. A node is **named** by:
 These checks depend on the entry, its causal past, and which entries are
 valid, so every device that holds the same entries and identity logs makes
 the same decision. A reply to a message that is later found invalid is
-therefore ignored too; software shows both as discarded. A move skipped to
+therefore ignored too; software shows both as discarded, and shows them
+again if the message is later found valid. A move skipped to
 prevent a cycle is not a rejection; it is part of the merge, below.
 
 ## Merge rules
@@ -134,9 +135,13 @@ undo.
 ### Nothing else
 
 Every application builds on these three rules. An application that needs
-ordered sequences, such as messages in a conversation, creates nodes under a
-parent and orders them by log order. Log order is the same on every device,
-and respects causality: a reply always comes after what it replies to.
+ordered sequences creates nodes under a parent and orders them by log order.
+Log order is the same on every device, and respects causality: a reply always
+comes after what it replies to. It is not the order things were written in:
+an entry written with old parents sorts among them. A conversation, where
+that would let anyone place a message among what others have already read,
+shows messages as they arrive instead
+([profiles.md](profiles.md#relationship)).
 
 ## Checkpoints
 
@@ -208,4 +213,5 @@ To bound history itself, rather than one device's copy of it, a space is
 A device holding a space keeps its state materialized and applies new
 entries incrementally. Recomputing from scratch is needed only when an entry
 arrives that is earlier in log order than entries already applied, and then
-only for the nodes it touches.
+only for the nodes it touches. Which entries are valid is kept up to date the
+same way ([spaces.md](spaces.md#cost)).

@@ -1268,6 +1268,49 @@ be, so a laptop on a phone's hotspot helps until its software says otherwise.
 
 ---
 
+### D53. Conversations show messages as they arrive
+
+**Choice.** A device shows a conversation's messages in the order they
+became valid on it, and what became valid together in log order. An entry
+still waits for its parents. Log order still settles conflicts in state.
+
+**Replaces.** Showing messages in log order.
+
+**Why.** Log order is where an entry's parents put it, not when it was
+written, so a message written with old parents sorted into what others had
+already read; and among concurrent entries the smallest id comes first,
+which a writer can choose by trying variations. Placing each message where
+history merged it, rather than where it branched, is the intent, but every
+version of that computed alike on every device can be steered:
+
+- If a writer's own later entries count as merging, a member who backdates a
+  chain of messages has each one merged by the next, and the chain sorts
+  back to where it branched.
+- If only another identity's entries count, then in a conversation of two,
+  Ana's run of messages is merged only when Mal next writes, while Mal's
+  backdated message is merged by Ana's ordinary next one. Mal's message then
+  sorts above the run Ana had already read, and the only second member it
+  took was the victim.
+
+Doing better needs agreement between members, as consensus protocols such as
+Hashgraph reach. The order a device came to hold things in is the merge
+point as that device saw it, cannot be steered by anyone else, and is what
+Matrix clients show for live events, with history fetched later in graph
+order. For state, log order is still right: an op written with old parents
+sorts earlier, where it loses "later wins", and choosing an id to sort later
+gains only what writing later gives anyone.
+
+**Cost.**
+- The order lives on one device. It is not part of the canonical state or of
+  checkpoints, so a device that reinstalls, restores, or starts from a
+  checkpoint shows that history in log order, where a message written with
+  old parents sits among them.
+- Two devices, even one person's phone and laptop, can show messages written
+  at the same moment in different orders.
+- What counts as arriving together depends on how a sync is batched.
+
+---
+
 ### D54. The folder promises what a disk promises, and no copy goes until another is seen
 
 **Choice.** A write flushed to the folder survives a crash or power cut of the
@@ -1307,9 +1350,11 @@ it, until the next commit.
 
 ---
 
-D52 to D55 are on branches that were not merged into this line when D56 was
-written: D52 and D53 on `space-validity`, D54 on `folder-durability`, and D55
-on `frozen-members`. D56 and D58 replace D52 and D55.
+D52 and D55 are not in this file. They were drafted on the branches
+`space-validity` and `frozen-members`, never merged, and replaced by D56 and
+D58. The drafts are kept under the tags `superseded/space-validity` and
+`superseded/frozen-members`. D53 was written with D52 and is carried over
+from it.
 
 ### D56. A space only grows, and has one owner
 
