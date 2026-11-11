@@ -41,7 +41,7 @@ Profile op numbers start at 32. These are shared by every profile:
 
 | Op | Name | Fields |
 |---|---|---|
-| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: was: the id this node had in the space it was first written in, when the op is [posted again](spaces.md#work-outside-the-cut) in a successor |
+| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: was: list of the ids this node has had, when the op is [posted again](spaces.md#what-the-successor-does-not-carry) in a successor |
 | 33 | `set` | 1: node id; 2: field key; 3: value (absent to clear); 4: beside (bool) |
 | 34 | `move` | 1: node id; 2: new parent id; 3: new name |
 | 35 | `delete` | 1: node id; 2: beside (bool) |
@@ -91,8 +91,8 @@ op list.
   ([profiles.md](profiles.md#files)). Nothing is chosen silently.
 - A `set` written **beside** (field 4) supersedes nothing: its value is
   added to the field's values, and is superseded like any other. It is for
-  a change [posted again](spaces.md#work-outside-the-cut) after a
-  succession, whose writer had not seen every value the field has there. A
+  a change [posted again](spaces.md#what-the-successor-does-not-carry)
+  after a succession, whose writer had not seen every value the field has there. A
   new entry in a successor descends from its genesis and from whatever was
   written since, so without it such a change would replace those values
   instead of standing in conflict with them.
@@ -135,7 +135,9 @@ undo.
 ### Nothing else
 
 Every application builds on these three rules. An application that needs
-ordered sequences creates nodes under a parent and orders them by log order.
+ordered sequences creates nodes under a parent and orders them by log order,
+with the nodes a space started with first, in the order its initial state
+[ranks](#canonical-state) them.
 Log order is the same on every device, and respects causality: a reply always
 comes after what it replies to. It is not the order things were written in:
 an entry written with old parents sorts among them. A conversation, where
@@ -168,10 +170,25 @@ light holder treats such a change as one of its triggers below.
 The **canonical state** is the record `{0: 13, 1: list of node records}`,
 sorted by node id. Each node record is `{1: id, 2: kind, 3: parent, 4: name,
 5: fields as a list of {1: key, 2: list of {1: entry id, 2: value}}, 6:
-deleted, 7: position writer, 8: delete conflict, 9: creator identity}`.
-Values are sorted by the id of the entry that wrote them, and field 7 is the
-id of the entry whose `create` or `move` set the current position. Membership
-and epochs are not part of it; they are computed from control entries.
+deleted, 7: position writer, 8: delete conflict, 9: creator identity, 10:
+rank, 11: created}`.
+
+- Fields are sorted by key, and values by the id of the entry that wrote
+  them.
+- Field 7 is the id of the entry whose `create` or `move` set the current
+  position.
+- Field 10 is the node's place in the order the state's nodes were created
+  in, counting from 0: log order, with the nodes of an initial state first,
+  in the order that state ranks them.
+- Field 11 is the time (entry field 6) of the entry that created the node.
+- A value or a position that a [successor](spaces.md#succession) carried
+  keeps the entry id it had in the space it was written in, through any
+  number of successions.
+
+So a device that starts from a canonical state, whether a successor's
+initial state or a checkpoint, can show its nodes in the order and with the
+times they were made. Membership and epochs are not part of it; they are
+computed from control entries.
 
 The canonical state is also how a [successor space](spaces.md#succession)
 starts.
@@ -196,7 +213,9 @@ A device short on storage MAY instead run as a **light holder**:
     than the author's latest head it has seen, since either can witness
     entries before the checkpoint;
   - in any member's identity log: a removal, a guardian decision, or a
-    change in whether the identity is contested.
+    change in whether the identity is contested;
+  - a `succeed`: to [follow](spaces.md#following) it, the device needs the
+    state at the cut.
 
 Being light is a local choice that never changes a result. It depends on
 someone keeping the full history: every space MUST have at least one **full

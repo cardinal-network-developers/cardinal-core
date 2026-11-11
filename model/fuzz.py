@@ -58,6 +58,7 @@ Properties checked:
      added them;
   W  a valid space entry by a key since removed was built on, or kept, by
      an entry of the same author under another key, whose signature counts;
+     and a succeed among them was kept;
   S  at most one successor stands, and only one that everyone who must
      name a successor named in a valid entry: with an owner, the smallest
      id the owner named.
@@ -973,8 +974,9 @@ def check_space(b, rng, stats):
             f = w.entries[y]
             if f.author != e.author:
                 continue
-            if f.signer != e.signer and x in anc[y]:
-                saved = True
+            if f.signer != e.signer and x in anc[y] and not any(
+                    op[0] == "succeed" for op in e.ops):
+                saved = True               # a succeed is kept, never witnessed
             for op in f.ops:
                 if op[0] == "keep" and op[1] == e.signer and any(
                         t == x or (t in anc and x in anc[t]) for t in op[2]):

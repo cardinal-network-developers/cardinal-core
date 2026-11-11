@@ -497,8 +497,11 @@ def V2_a_stolen_phone_s_succession_stands_or_falls_with_its_key():
     b.swrite("S", "b2", "Ben", "pBen", [("app",)], parents=["t", "b1"])
     r = b.sp("S")
     assert successor(r) == {"T"} and "b1" in valid(r) and "b2" not in valid(r)
-    # Ana removes the phone. Nothing of hers built on the succeed, so it is
-    # void, the space is open again, and nothing honest was lost
+    # her laptop builds on it, as it would after following. That witnesses
+    # nothing: what ends a space is kept on purpose, or not at all
+    b.swrite("S", "a3", "Ana", "aAna", [("reach",)], parents=["t"])
+    # Ana removes the phone. The succeed is void, the space is open again,
+    # and nothing honest was lost
     b.write("Ana", "rm", "aAna", [("rem", "pAna")])
     r = b.sp("S")
     assert not successor(r) and "t" not in valid(r) and {"e1", "b1", "b2"} <= valid(r)
@@ -507,6 +510,24 @@ def V2_a_stolen_phone_s_succession_stands_or_falls_with_its_key():
     b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("t",))], parents=["t"], head="rm")
     r = b.sp("S")
     assert successor(r) == {"T"} and "t" in valid(r) and not {"b2", "k"} & valid(r)
+
+
+@scenario
+def a_successor_s_genesis_is_kept_never_witnessed():
+    b = Builder()
+    people(b, "Ana", "Ben")
+    # a plain genesis by the phone is witnessed by the laptop building on it
+    b.space("S", "Ana", "pAna")
+    b.swrite("S", "w", "Ana", "aAna", [("add_member", "Ben", 1)])
+    # a successor's genesis by the phone is not, however much is built on it
+    b.space("T", "Ana", "pAna", members=[("Ana", 3), ("Ben", 1)], succeeds="S")
+    b.swrite("T", "tw", "Ana", "aAna", [("app",)])
+    b.swrite("T", "tb", "Ben", "pBen", [("app",)])
+    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    assert {"S", "w"} <= valid(b.sp("S")) and not valid(b.sp("T"))
+    # kept, it stands with everything written in it
+    b.swrite("T", "k", "Ana", "aAna", [("keep", "pAna", ("T",))], head="rm")
+    assert {"T", "tw", "tb", "k"} <= valid(b.sp("T"))
 
 
 @scenario

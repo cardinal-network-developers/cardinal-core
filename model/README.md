@@ -39,7 +39,7 @@ separate processes.
 | K | A key removed by a recovery gains nothing: everything valid it signed is in the recovery's past, and no decision it signed after is in effect, except a change it only proposed that guardians approved |
 | E | Nobody ends another's work: without one identity's space entries, no one else's entry becomes valid, unless that identity named a successor the entry descends from |
 | N | Nobody writes in a space before a valid entry in their causal past added them |
-| W | A valid space entry by a key since removed was built on, or kept, by an entry of the same author under another key, whose signature counts |
+| W | A valid space entry by a key since removed was built on, or kept, by an entry of the same author under another key, whose signature counts; and a `succeed` among them was kept |
 | S | At most one successor stands, and only one that everyone who must name a successor named in a valid entry: with an owner, the smallest id the owner named |
 | X | With [extensions](../spec/evolution.md): a verifier that knows every extension used gets the plain result; for any one set of known extensions, the result does not depend on entry order; a verifier stops only at valid entries using a critical extension it lacks |
 
@@ -48,15 +48,16 @@ putting the flaw back and confirming that the fuzzer or a scenario finds
 it. One boundary, a change counted dead one confirmation too early, is
 caught only by a scenario.
 
-The space rules were checked the same way. Eleven flaws were put into them,
+The space rules were checked the same way. Twelve flaws were put into them,
 one at a time: any member's `succeed` ends the space; a closed space stays
 open; an addition counts whoever wrote it; a closed `succeed` still names a
 successor; a `succeed` counts without its signature; one member of a space
 with no owner ends it; the largest id stands; a removed key needs no
 witness; the signature is not checked; roles are not checked; a badly
-formed genesis counts. A scenario catches each. The fuzzer catches ten of
-them within 700 histories; a `succeed` that counts without its signature is
-caught only by a scenario.
+formed genesis counts; a succession is witnessed by being built on. A
+scenario catches each. The fuzzer catches eleven of them within 700
+histories, the last of those only once; a `succeed` that counts without its
+signature is caught only by a scenario.
 
 **Blind spots.** The fuzzer does not model epochs, encryption or the state
 tree; honest owners never drop all their guardians in the H histories,

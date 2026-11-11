@@ -304,6 +304,7 @@ its authors.
 | `adds(X,M,R)` | X contains `add_member` of identity M with role R (0 reader, 1 writer, 2 admin, 3 owner) |
 | `s_names(X,S)` | X contains `succeed` naming the space S |
 | `s_keep(X,K,E)` | X contains `keep` for key K, listing entry E |
+| `s_structural(X)` | X ends or begins a space: it contains a `succeed`, or it is a genesis whose `start` names a space it succeeds |
 | `s_badops(X,R)` | X contains an op that role R may not perform ([table](../spec/spaces.md#members-and-roles)). Outside a genesis, `start` and an `add_member` of an owner are allowed to no role. `succeed` is allowed to the owner, or, in a space with no owner, to every role |
 | `s_badgenesis(G)` | the genesis G is not formed as [spaces.md](../spec/spaces.md#members-and-roles) requires: it does not hold exactly one `start`; it does not name its author; it names an owner who is not its author, or names an owner twice; it names a role outside 0 to 3; it names no owner and names an admin; or it holds a `succeed`, or, besides `start` and `add_member`, an op that the highest role it gives its author may not perform |
 | `decider(M)`, `quorum(N)` | who must name a successor, and how many of them: the owner the genesis names, and 1; or, when it names no owner, every identity it names, and their number |
@@ -319,7 +320,7 @@ judged like anyone's ([spaces.md](../spec/spaces.md#a-member-who-can-no-longer-b
 
 @input s_entry/1 s_genesis/1 s_anc/2 s_ae/2
 @input author/2 skey/2 cites/2
-@input adds/3 s_names/2 s_keep/3 s_badops/2 s_badgenesis/1 decider/1 quorum/1
+@input adds/3 s_names/2 s_keep/3 s_structural/1 s_badops/2 s_badgenesis/1 decider/1 quorum/1
 @input id_effective_at/3 id_removed/2 id_removed_at/3
 
 % ---- Layer 1: authors. Depends only on identity logs, never on members.
@@ -327,8 +328,11 @@ judged like anyone's ([spaces.md](../spec/spaces.md#a-member-who-can-no-longer-b
 attrib(X) :- author(X,A), skey(X,K), cites(X,H), id_effective_at(A,K,H).
 author_ok(X) :- attrib(X), author(X,A), skey(X,K), not id_removed(A,K).
 author_ok(X) :- attrib(X), witnessed(X).
-witnessed(X) :- author(X,A), skey(X,K), s_anc(X,W), author(W,A), skey(W,K2), K2 != K,
-                author_ok(W), cites(W,H), not id_removed_at(A,K,H).
+% built on by another of the author's keys, while that key was still trusted;
+% a succeed, and a successor's genesis, are never witnessed this way
+witnessed(X) :- author(X,A), skey(X,K), not s_structural(X), s_anc(X,W), author(W,A),
+                skey(W,K2), K2 != K, author_ok(W), cites(W,H), not id_removed_at(A,K,H).
+% listed, or an ancestor of an entry listed, by a keep of the author's
 witnessed(X) :- author(X,A), skey(X,K), s_keep(W,K,E), s_ae(X,E), author(W,A), author_ok(W).
 root(G) :- s_genesis(G), author_ok(G), not s_badgenesis(G).
 % who named which successor, and which entries have that naming behind them
@@ -370,6 +374,12 @@ successor(S) :- candidate(S), not beaten(S).
   author's keys, or listed in a `keep`. Members never enter into it, so
   witnessing cannot loop through them. A witness or a `keep` counts by its
   own signature alone, so it works in a space that has closed.
+- **What ends or begins a space is kept, never witnessed**
+  (`s_structural`). Building on an entry is something a device does without
+  its person. So a `succeed`, and the genesis of a successor, by a key that
+  has been removed count only if a `keep` lists them, however much was
+  built on them: a succession made by a device that is later lost can
+  always be undone, and one that is to last was kept on purpose.
 - **Roles are only given** (`role_in`). An identity holds, in an entry's
   causal past, every role a valid entry there gave it. An entry is valid if
   one of those roles may perform all of its ops. There is no removal and no

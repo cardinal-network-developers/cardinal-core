@@ -17,7 +17,7 @@ Identity log ops:
     ("object", D)                advisory
 
 Space ops:
-    ("start",)                   genesis only
+    ("start"[, OLD])             genesis only; OLD names the space it succeeds
     ("add_member", M, role)      role 0 reader, 1 writer, 2 admin; 3 owner,
                                  which only a genesis gives, and only to its
                                  own author
@@ -350,8 +350,8 @@ def genesis_shape(e):
 def space_facts(world, space, ids):
     entries = {x: world.entries[x] for x in sorted(ids) if world.entries[x].log == space}
     f, anc = graph_facts(entries, prefix="s_")
-    for k in ("author", "skey", "cites", "adds", "s_names", "s_keep", "s_badops",
-              "s_badgenesis", "decider", "quorum"):
+    for k in ("author", "skey", "cites", "adds", "s_names", "s_keep", "s_structural",
+              "s_badops", "s_badgenesis", "decider", "quorum"):
         f[k] = set()
     owner = None
     if space in entries:
@@ -370,6 +370,9 @@ def space_facts(world, space, ids):
                 f["adds"].add((x, op[1], op[2]))
             elif op[0] == "succeed":
                 f["s_names"].add((x, op[1]))
+                f["s_structural"].add((x,))
+            elif op[0] == "start" and len(op) > 1 and op[1] and not e.parents:
+                f["s_structural"].add((x,))
             elif op[0] == "keep":
                 for t in op[2]:
                     f["s_keep"].add((x, op[1], t))
@@ -452,12 +455,14 @@ class Builder:
         self.last[log] = name
         return name
 
-    def space(self, name, author, signer, head=None, members=None):
+    def space(self, name, author, signer, head=None, members=None, succeeds=None):
         """A genesis. Its author is the owner, unless `members`, a list of
-        (identity, role), names the first members instead."""
+        (identity, role), names the first members instead. `succeeds` names
+        the space it is a successor of."""
         if members is None:
             members = [(author, 3)]
-        ops = (("start",),) + tuple(("add_member", m, r) for (m, r) in members)
+        start = ("start", succeeds) if succeeds else ("start",)
+        ops = (start,) + tuple(("add_member", m, r) for (m, r) in members)
         e = Entry(name, name, (), signer, ops, author=author,
                   head=head or self.last[author])
         self.w.put(e, "space")

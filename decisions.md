@@ -1431,14 +1431,18 @@ their keys and stay where they are. The old space's tokens serve the
 successor until each member replaces its own, and what a person arranged for
 the old space holds for the new one.
 
-An entry the succession had not seen is posted again by the device that
-wrote it, and by no one else: application ops only, and a change is posted
-**beside** whatever its writer had not seen, never over it. What whoever
-ended the space had seen and left outside the cut stays behind. Of several
-successors that one owner's devices named, the one with the smallest id
-stands. A succession written by a device that is later removed is kept, or
-dropped, as one thing: the owner's own is kept and put right in the
-successor, and a hand-off is kept only if the person says it was theirs.
+An entry the successor does not carry is posted again by the device that
+wrote it, and by no one else: application ops only, never without asking
+into a space with someone the work was written without, and a change is
+posted **beside** whatever its writer had not seen, never over it. A
+successor marked a fresh start is followed by nothing. Of several successors
+that one owner's devices named, the one with the smallest id stands.
+
+A `succeed` and a successor's genesis are never witnessed by being built on.
+If the key that signed them is removed, they count only if kept: when the
+person confirms the succession on another device, when the device is
+retired, or when it is lost and the person says so. A hand-off is kept only
+if the person says it was theirs.
 
 **Replaces.** A successor that every member was offered and accepted;
 entries concurrent with a `succeed` shown as changes to re-apply by hand;
@@ -1466,16 +1470,32 @@ writer never saw, where before the succession they would have stood in
 conflict. Control ops are not posted again, because the owner may have
 ended the space to undo exactly what they did.
 
-A stolen owner device can only act as the owner, so the owner still owns
-whatever it made, and can undo it there. Going forward loses nothing, and
-going back would move everyone twice. A hand-off is the one thing the owner
-could not undo from inside, so it is never followed, or kept, without a
-person saying so.
+Building on an entry is something a device does without its person. If
+that were enough to make a succession last, a thief's would last as soon as
+the owner's laptop followed it, and a second review showed what that costs:
+a succession with an empty cut carries nothing, so one stolen phone could
+empty a space for everyone, for good. So what ends or begins a space is
+kept on purpose or not at all, and an unkept succession by a removed device
+never happened: everyone returns to the old space, and nothing is missing.
+Where a succession only changed who is in the space, the owner can keep it
+and put it right in the successor, since whoever held the device could act
+only as the owner. A hand-off is the one thing the owner could not undo
+from inside, so it is never followed, or kept, without a person saying so.
 
 **Cost.**
 
-- Three fields on `start`, two on `succeed`, one on `create`, and a flag on
-  `set` and on `delete`.
+- Four fields on `start`, two on `succeed`, one on `create`, two in the
+  canonical state, and a flag on `set` and on `delete`.
+- A succession lasts past the loss of the device that made it only if it was
+  kept. A person with one device, who loses it, has every succession they
+  made to keep or lose when they remove it.
+- A key of the owner that is still in effect can name a rival successor
+  with old parents, long after everyone moved, and if its id is smaller it
+  stands until that key is removed. Nothing tells a stolen device doing
+  that from two devices that had not heard of each other.
+- Work is not posted again, without asking, into a space with someone it
+  was written without. After two successions that left different people
+  out, or a removal that fell, people are asked.
 - An entry that was valid at the cut and is voided afterwards, because its
   key was removed later, stays in the successor's state until someone
   deletes it there. Removal in place dropped it by rule.
@@ -1532,3 +1552,8 @@ owner succeeds the space. Under D39 such an entry counted only if a member
 who had not heard of the freeze built on it. Getting there takes a majority
 of an identity's guardians misbehaving or stolen from. In a space with no
 owner, the other member can only stop using it.
+
+A frozen admin's keys can also still add someone, with old parents, and
+start an epoch. Writers who know of the freeze use no epoch it starts and
+wrap for no one it adds whom they had not heard of. A writer who has not
+yet learned of it does both, until the owner succeeds the space.
