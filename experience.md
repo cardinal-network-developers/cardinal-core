@@ -77,9 +77,16 @@ Key, certificate, scope, epoch, entry, blob, chunk, hash, session, host
   their account." It shows when the old identity was frozen, and why, and
   never offers to replace a contact whose old identity is still in good
   standing.
-- **Starting fresh.** A space whose history has grown too long, or a
-  friendship that has gone wrong, is succeeded by a new space. What should
-  carry over does; the old one can be archived or dropped.
+- **Starting fresh.** A space whose history has grown too long is succeeded
+  by a new one: by whoever made it, or by both people in a conversation.
+  What should carry over does; the old one can be archived or dropped. A
+  friendship that has gone wrong is not settled this way. Either person can
+  refuse the other, and each keeps what they had.
+- **Someone is taken out of a group.** Whoever made the group removes them.
+  For everyone else nothing moves: the conversation, the files and the
+  people are where they were, and nobody is asked anything. The person
+  removed is told, keeps what was shared with them until then, and sees
+  nothing after.
 - **Running out of copies.** "Your photos are only on this laptop" is a
   warning the software can give, because the person's devices check where
   the copies are ([blobs.md](spec/blobs.md#counting-copies)). Fixing it is

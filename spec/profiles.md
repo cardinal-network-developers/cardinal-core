@@ -14,8 +14,8 @@ seeing anything else is in [apps.md](apps.md).
 |---|---|---|
 | account | 1 | one identity: yourself |
 | files | 2 | usually yourself; any members to share a folder |
-| relationship | 3 | exactly two identities, both owners |
-| group | 4 | any number |
+| relationship | 3 | exactly two identities, both writers; no owner |
+| group | 4 | one owner, and any number of members |
 | public | 5 | writers you choose; readable by anyone |
 
 Kinds below are profile-local uints. Fields are numbered per kind.
@@ -41,7 +41,7 @@ with anyone else.
 | Kind | Name | Fields |
 |---|---|---|
 | 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}` |
-| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to |
+| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any |
 | 3 | host | 1: grant (signed object bytes) |
 | 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
 | 5 | secret | 1: purpose (text); 2: value (bytes). Holds the discovery secret and similar. |
@@ -59,6 +59,16 @@ conflicting.
 
 Retention policies are 0 full, 1 on demand, 2 full with history
 ([blobs.md](blobs.md#retention)).
+
+**A successor takes its place.** When a device
+[follows](spaces.md#following) a successor, it writes a space node for it,
+with field 4 naming the space it succeeded, and from then on everything
+recorded for the old space holds for the successor: its local name, its
+placements, and the applications granted it. The storage label for the old
+space's chunks serves the successor's, and the successor's entries get a
+label of their own. Tokens for the old space serve the successor until the
+device replaces them ([hosts.md](hosts.md#delivery-tokens)). A person never
+sees any of this: the space they had is the space they have.
 
 A device restored from the recovery phrase finds the account space at the
 host printed on the person's recovery sheet, as described in
@@ -138,7 +148,11 @@ itself. Nothing about it depends on how a platform presents files.
 ## Relationship
 
 A relationship space is a friendship, a business relationship, or any other
-pair. It is created by [contact.md](contact.md).
+pair. It is created by [contact.md](contact.md). Its genesis names both
+identities as writers and names no owner
+([spaces.md](spaces.md#members-and-roles)): neither can add anyone, and
+neither can end it alone. A fresh start is one both agree to, each naming
+the same [successor](spaces.md#following).
 
 | Kind | Name | Fields |
 |---|---|---|
@@ -216,7 +230,7 @@ traffic and members who do not know each other can still talk:
   session that is new, is linked within seconds. Those on a call with a device
   are in use ([sync.md](sync.md#neighbours)), so one that lost its sessions
   looks for them again. A `join` naming a group the call is not in is ignored,
-  and a link whose device is no longer a member is let go. A device ringing for
+  and a link whose device is no longer a device of a member is let go. A device ringing for
   a call stops when another of its person's devices sends it a `join` for that
   call.
 - **Frames.** Each frame on a link is `voice (8) || number (4, big-endian) ||
@@ -298,9 +312,9 @@ devices. A call that is only ringing gives way to one the person makes.
 
 ## Group
 
-A group space is a relationship space with any number of members and the full
-set of [roles](spaces.md#memberships). Families, teams, clubs, and congregations
-are groups. Members who are not [trusted contacts](contact.md#who-a-person-knows)
+A group space has one owner, whoever made it, and any number of members with
+the other [roles](spaces.md#members-and-roles). Families, teams, clubs, and
+congregations are groups. Members who are not [trusted contacts](contact.md#who-a-person-knows)
 of each other reach each other through the group's reach nodes, or through a
 member connected to both, but only about that group's space.
 
@@ -312,7 +326,7 @@ It has the relationship kinds, and these:
 
 The conversation node's field 1 is the group's name, and its field 2 says
 whether members are introduced through the group (bool, true if absent). Only
-an admin's or an owner's `set` on that field counts, and only theirs on a
+an admin's or the owner's `set` on that field counts, and only theirs on a
 member node: software ignores the others.
 
 - **Adding someone** is one entry: `add_member`, with the current epoch key
@@ -328,11 +342,18 @@ member node: software ignores the others.
   writes nothing there. Their devices fetch the group from the adder's, and give
   nothing of it to anyone until it opens and shows them both as members: an
   offer can name any space at all.
-- **Removing someone** is `remove_member` in an entry that rotates, wrapped for
-  everyone who stays.
+- **Removing someone** is the owner [succeeding](spaces.md#succession) the
+  group with one that leaves them out. Everyone else's devices follow without
+  asking, and the conversation, the files and the members carry over, so the
+  others see only that someone is gone. Making an admin an ordinary member
+  again is done the same way.
+- **Leaving** is `leave` ([spaces.md](spaces.md#members-and-roles)). The
+  others see that the member left, and stop sending to them.
+- **Handing a group on** is the owner succeeding it with a group someone
+  else made from it. Each member is asked: "Ana handed Garden club to Ben."
 - **Introductions.** Two members of a group have been introduced by it, unless
   the group or either member's node says not to introduce. Either may then ask
-  to connect: an admin or owner introduces them as in
+  to connect: an admin or the owner introduces them as in
   [contact.md](contact.md#introductions), and their software does so unasked
   unless it has been told otherwise, so a group lets people meet.
 

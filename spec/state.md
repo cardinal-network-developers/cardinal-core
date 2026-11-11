@@ -41,10 +41,10 @@ Profile op numbers start at 32. These are shared by every profile:
 
 | Op | Name | Fields |
 |---|---|---|
-| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record) |
-| 33 | `set` | 1: node id; 2: field key; 3: value (absent to clear) |
+| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: was: the id this node had in the space it was first written in, when the op is [posted again](spaces.md#work-outside-the-cut) in a successor |
+| 33 | `set` | 1: node id; 2: field key; 3: value (absent to clear); 4: beside (bool) |
 | 34 | `move` | 1: node id; 2: new parent id; 3: new name |
-| 35 | `delete` | 1: node id |
+| 35 | `delete` | 1: node id; 2: beside (bool) |
 | 36 | `restore` | 1: node id |
 | 37 | `checkpoint` | see [Checkpoints](#checkpoints) |
 
@@ -71,8 +71,9 @@ prevent a cycle is not a rejection; it is part of the merge, below.
 
 ## Merge rules
 
-Let the **valid entries** be those that pass the space's author and
-membership checks ([spaces.md](spaces.md)). Process their ops in log order.
+Let the **valid entries** be those the space's rules find valid
+([spaces.md](spaces.md#which-entries-are-valid)). Process their ops in log
+order.
 
 ### Fields are multi-value registers
 
@@ -87,6 +88,13 @@ op list.
   conflict until some later `set` that descends from all of them settles it.
 - Applications decide how to present a conflict. Files show both versions
   ([profiles.md](profiles.md#files)). Nothing is chosen silently.
+- A `set` written **beside** (field 4) supersedes nothing: its value is
+  added to the field's values, and is superseded like any other. It is for
+  a change [posted again](spaces.md#work-outside-the-cut) after a
+  succession, whose writer had not seen every value the field has there. A
+  new entry in a successor descends from its genesis and from whatever was
+  written since, so without it such a change would replace those values
+  instead of standing in conflict with them.
 
 ### Moves form a tree
 
@@ -115,6 +123,10 @@ count: they were written knowing about it. If the delete is touched:
 - descendants that were not touched concurrently are deleted;
 - the application shows the user that someone deleted what someone else was
   still changing.
+
+A `delete` written **beside** (field 2) deletes nothing. It flags the node
+delete conflict, as a delete that concurrent work had touched does. It is
+for a delete posted again after a succession, like a `set` written beside.
 
 Deleted nodes keep their fields. `restore` clears the flag. History is the
 undo.
@@ -179,7 +191,7 @@ A device short on storage MAY instead run as a **light holder**:
     than the author's latest head it has seen, since either can witness
     entries before the checkpoint;
   - in any member's identity log: a removal, a guardian decision, or a
-    change in whether the identity is contested or frozen.
+    change in whether the identity is contested.
 
 Being light is a local choice that never changes a result. It depends on
 someone keeping the full history: every space MUST have at least one **full

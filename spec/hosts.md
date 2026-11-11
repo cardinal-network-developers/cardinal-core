@@ -71,20 +71,29 @@ tokens with their classes, and a set of revoked tokens. A revoked token can
 never become active again.
 
 Tokens rotate whenever the space's epoch rotates: the old token was known to
-members who may have been removed. Each member rotates its own:
+whoever the new epoch leaves out, a device since removed from its identity,
+or a member who left or can no longer be trusted. Each member rotates its
+own:
 
 1. On seeing a new epoch, the member's device registers a fresh token and
    writes its reach node with it, in the new epoch.
 2. That reach node is a write like any other. It reaches the other members
    through [notices](sync.md#notices), in their mailboxes if they are
    offline, using their current tokens.
-3. It keeps the old token active until every remaining member has written
-   an entry that descends from the new reach node, or until the grant's
-   retention period has passed, and then revokes it. A token is revoked at
-   once only if it is being abused.
+3. It keeps the old token active until every other member who has not left has
+   written an entry that descends from the new reach node, or until the
+   grant's retention period has passed, and then revokes it. A token is
+   revoked at once only if it is being abused.
 
 A member who missed every notice can still reach the others through any
 older token that has not yet been revoked.
+
+**A successor.** When a space is [succeeded](spaces.md#what-comes-across),
+its tokens serve the successor too, so that the members who follow first can
+reach those who have not yet. A succession is a change of epoch for everyone
+at once: each member who follows replaces its token by the same three steps,
+in the successor, and the members it left out are among those the old token
+was known to.
 
 ## Service messages
 

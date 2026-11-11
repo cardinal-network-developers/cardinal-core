@@ -8,7 +8,7 @@ The authority rules of Cardinal Core, as a program a machine can check.
 | [datalog.py](datalog.py) | Parser, stratification checker, and evaluator for that notation |
 | [world.py](world.py) | Abstract entries (no bytes, no signatures), the input facts the rules read, evaluation of identities and spaces, and the guardian software rule (`may_confirm`) |
 | [check.py](check.py) | Checks that the rules are stratified: one result for any set of entries |
-| [scenarios.py](scenarios.py) | One scenario per review finding that still applies, with the outcome the rules must give |
+| [scenarios.py](scenarios.py) | One scenario per review finding that still applies, and per rule of a space, with the outcome the rules must give |
 | [fuzz.py](fuzz.py) | Random histories with honest actors, thieves and strangers, including identities that guard each other, checked against determinism and against what the rules are for |
 
 Python 3, standard library only. From the repository root:
@@ -29,16 +29,18 @@ separate processes.
 | Property | Statement |
 |---|---|
 | D | The same result however entries are ordered, and under different Python hash seeds |
-| M | Freezing and decisions in effect only accumulate; in spaces, a signature by an author who is not frozen keeps counting |
+| M | Freezing and decisions in effect only accumulate. A space only grows: in a causally closed subset, a signature that counts keeps counting, and a valid entry stays valid unless it descends from a `succeed` whose signature came to count only in the whole |
 | R | If not frozen, every key in effect was kept by the latest recovery or added after it, and every root descends from it |
-| B | Nothing valid by a removed key is outside the removal's past; nothing valid descends from the end of its membership |
+| B | Nothing valid by a removed key is outside the removal's past; nothing valid descends from the end of its space |
 | A | Every valid space entry has an author whose key counted |
 | H | Guardians following the chain rule, with partial views of each other and an honest owner whose devices are partitioned, never freeze an identity, whatever thieves do |
-| O | An owner whose keys are not stolen keeps its membership and every entry it wrote, in the whole and in every closed subset |
-| P | Every removal in effect goes strictly down in power, except a root replacing itself and a recovery |
+| O | A member whose keys are not stolen, the owner or one of two in a space with no owner, keeps its place and every entry it wrote, in the whole and in every closed subset |
+| P | Every removal in effect goes strictly down in power, except a root replacing itself and a recovery. A space has the one owner its genesis named, or none; nobody is added to a space with no owner; a genesis that names its owner wrongly starts nothing |
 | K | A key removed by a recovery gains nothing: everything valid it signed is in the recovery's past, and no decision it signed after is in effect, except a change it only proposed that guardians approved |
-| E | Voiding every space entry of one identity never makes valid an entry under a membership of equal or higher role than any it held; a non-member's entries never matter |
-| F | Every entry by an author who is not frozen that is valid when no one is treated as frozen is valid |
+| E | Nobody ends another's work: without one identity's space entries, no one else's entry becomes valid, unless that identity named a successor the entry descends from |
+| N | Nobody writes in a space before a valid entry in their causal past added them |
+| W | A valid space entry by a key since removed was built on, or kept, by an entry of the same author under another key, whose signature counts |
+| S | At most one successor stands, and only one that everyone who must name a successor named in a valid entry: with an owner, the smallest id the owner named |
 | X | With [extensions](../spec/evolution.md): a verifier that knows every extension used gets the plain result; for any one set of known extensions, the result does not depend on entry order; a verifier stops only at valid entries using a critical extension it lacks |
 
 Each fix for the cold review of this program (V1–V11) was checked by
@@ -46,14 +48,26 @@ putting the flaw back and confirming that the fuzzer or a scenario finds
 it. One boundary, a change counted dead one confirmation too early, is
 caught only by a scenario.
 
+The space rules were checked the same way. Eleven flaws were put into them,
+one at a time: any member's `succeed` ends the space; a closed space stays
+open; an addition counts whoever wrote it; a closed `succeed` still names a
+successor; a `succeed` counts without its signature; one member of a space
+with no owner ends it; the largest id stands; a removed key needs no
+witness; the signature is not checked; roles are not checked; a badly
+formed genesis counts. A scenario catches each. The fuzzer catches ten of
+them within 700 histories; a `succeed` that counts without its signature is
+caught only by a scenario.
+
 **Blind spots.** The fuzzer does not model epochs, encryption or the state
 tree; honest owners never drop all their guardians in the H histories,
 because without guardians a phrase thief may freeze the identity by
-design; E judges one identity at a time, so collusion between two lower
-members is not covered; and the hash-seed check compares a sample of
-twenty histories of each kind. Extensions are modeled in identity logs
-only; spaces stop at opaque entries the same way, but the model does not
-evaluate that.
+design; E judges one identity at a time; and the hash-seed check compares a
+sample of twenty histories of each kind. Extensions are modeled in identity
+logs only; spaces stop at opaque entries the same way, but the model does
+not evaluate that. The rules judge one space. What software does across two
+(following a successor, posting work again there, keeping a succession
+together with its genesis) is in [spaces.md](../spec/spaces.md#succession)
+and is not modeled, and a successor is only a name here.
 
 ## Why a program
 

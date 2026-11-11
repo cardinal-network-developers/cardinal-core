@@ -292,12 +292,13 @@ Some conflicts have no one above them to settle them. An identity is
 
 Freezing is permanent. Adding entries never unfreezes an identity, which the
 fuzzer in [model/fuzz.py](../model/fuzz.py) checks. A frozen identity's keys
-no longer open sessions, and its entries count in a space only as far as
-valid entries of others built on them ([spaces.md](spaces.md#authors)): what
-it wrote before others knew stands, and nothing new does. Software shows contacts that the identity "can no longer be
-trusted", and offers the person and their contacts the slow, manual way
-forward: a new identity, recognized by each contact in person
-([later.md](../later.md#starting-over)).
+no longer open sessions. In the spaces it belongs to nothing is undone: what
+it wrote stands, writers leave it out when a space's keys next change, and an
+owner succeeds the space without it
+([spaces.md](spaces.md#a-member-who-can-no-longer-be-trusted)). Software shows
+contacts that the identity "can no longer be trusted", and offers the person
+and their contacts the slow, manual way forward: a new identity, recognized by
+each contact in person ([later.md](../later.md#starting-over)).
 
 A pending recovery is neither contested nor frozen. Software shows it as a
 warning, to the person and to their contacts.

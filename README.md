@@ -26,7 +26,7 @@ cryptographer before anything is frozen.
 | [encoding.md](spec/encoding.md) | the one binary encoding; signed objects |
 | [crypto.md](spec/crypto.md) | the cryptographic suite; sealing |
 | [identity.md](spec/identity.md) | identity logs, device powers, recovery |
-| [spaces.md](spec/spaces.md) | spaces, membership, epochs |
+| [spaces.md](spec/spaces.md) | spaces, members, succession, epochs |
 | [state.md](spec/state.md) | the shared tree and its merge rules |
 | [blobs.md](spec/blobs.md) | chunking, encryption, and references for content |
 | [sync.md](spec/sync.md) | set reconciliation; fetching; bundles |

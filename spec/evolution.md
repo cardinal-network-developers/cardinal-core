@@ -59,7 +59,7 @@ Every extension declares, in its document, one of two things:
   new profile metadata, a new application feature. A device that does not
   know it preserves its ops and fields and otherwise ignores them.
 - **Critical.** It can change validity: a new kind of key, a new authority
-  op, a new rule for membership. A device that does not know it cannot judge
+  op, a new rule for who is a member. A device that does not know it cannot judge
   anything that depends on it.
 
 ### What a device does with a critical extension it does not know
@@ -86,7 +86,7 @@ Two rules keep this from becoming a weapon:
   a `set_protocol` that names the extension is in its causal past, or in the
   same entry.
 - **Admins and up.** In an identity log, only admin and root keys may use
-  critical extensions or `set_protocol`. In a space, only owners may write
+  critical extensions or `set_protocol`. In a space, only the owner may write
   `set_protocol`, and an extension says which roles may use its ops.
 
 A stolen phone therefore cannot stall its identity. A stolen admin can, and

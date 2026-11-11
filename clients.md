@@ -45,6 +45,8 @@ shown above them all until answered.
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 | a group | New group, Name, Who is in it, Make group; *n* people; Members, Add people, Remove from group, Leave group |
 | a group offered | *name* added you to *group*. Join, No thanks |
+| taken out of a group | *name* removed you from *group*. You keep what was shared with you until now. |
+| a group handed on | *name* handed *group* to *name*. Stay in it, No thanks |
 | an introduction | *name* would like you to meet *name*. Meet, No thanks; *name* introduced you to *name*, who said yes. Connect, No thanks; Introduce to…; Ask to meet |
 | how two people met | You used their invitation, They used your invitation, *name* introduced you, *name* introduced you in *group* |
 | a group call | Call everyone; *n* on the call; Leave call |

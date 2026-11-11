@@ -9,6 +9,14 @@ lists, settings, and public pages are all spaces. They differ only in their
 **profile**, which defines what operations they contain
 ([profiles.md](profiles.md)).
 
+**A space only grows.** Entries are added, members are added, and roles are
+given. Nothing in a space takes any of these away: no member is removed and
+no role is lowered. Whatever takes something away is done by
+[succeeding](#succession) the space with a new one, whose first entry says
+who is in it and where it starts. So what an entry means is settled by the
+entries before it, and no rule has to judge what was written at the same
+time as a removal.
+
 ## Entries and sealed entries
 
 A **space entry** is the body of a [signed object](encoding.md#signed-objects)
@@ -25,7 +33,7 @@ with exactly one signature, by a device or admin key of the author.
 | 6 | time | uint | author's clock in milliseconds; display only |
 | 7 | epoch | bytes(16) | id of the epoch this entry is encrypted under |
 | 8 | wraps hash | bytes(32) | `BLAKE3` of the encoded wraps list, when the sealed entry carries wraps |
-| 9 | membership | bytes(16) | id of the author's [membership](#memberships) this entry is written under; absent in genesis and in entries of only `keep` ops |
+| 9 | | | reserved |
 
 - The **entry id** is the id of the signed object. Parents, node ids, and
   deduplication all use entry ids.
@@ -35,6 +43,10 @@ with exactly one signature, by a device or admin key of the author.
   contents, or a git commit's objects, in one entry.
 - Ancestor, concurrent, and log order are defined as in
   [identity.md](identity.md#entries), over entry ids.
+- The **parents** of a new entry SHOULD be the heads of what its writer
+  holds to be valid: each valid entry it holds that no other valid entry it
+  holds descends from. Software MUST NOT name as a parent an entry it holds
+  to be invalid.
 
 A **sealed entry** is what is stored and transferred:
 
@@ -64,35 +76,27 @@ else's entry produces the same bytes, not a new object to store and sync,
 and cannot alter the wraps it carried.
 
 A host sees how many sealed entries it holds, their sizes, when epochs
-change, and how many wraps an entry carries. It does not see membership,
+change, and how many wraps an entry carries. It does not see members,
 authors, structure, or content.
 
 ## Authors
 
 **Validity and state are pure functions of the set of entries**, together
 with the identity logs of the space's members. Every member that holds the
-same entries and logs computes the same membership, epochs, and state,
+same entries and logs computes the same members, epochs, and state,
 whatever order things arrived in and whatever its clock says. The normative
 rules are the `space` program in [model/rules.md](../model/rules.md), which
 is [stratified](identity.md#evaluating-a-log) like the identity rules.
 
 The first layer decides whether an entry's signature **counts as its
 author's**. It depends only on the author's identity log, never on who is a
-member, so it cannot loop through membership:
+member, so it cannot loop through members:
 
 - the signing key must be a device or admin key of the author, in effect at
   the cited head of the author's identity log, as
   [evaluated](identity.md#evaluating-a-log) from the whole log the verifier
   holds. A key whose adding entry is invalid was never added;
-- if the key has since been removed, the entry must be **witnessed**;
-- if the author is [frozen](identity.md#frozen-identities), the entry
-  counts only if others built on it: evaluated as if no author were frozen,
-  its signature counts and it is in the causal past of a valid entry by an
-  author who is not frozen. What a frozen author wrote before anyone knew
-  stands, with everything others built on it; nothing new does. This is the
-  one place the rules evaluate the space twice, once as if no one were
-  frozen and once for real, which cannot loop. Software MUST NOT build on
-  entries of an author it knows to be frozen.
+- if the key has since been removed, the entry must be **witnessed**.
 
 A key may have been sold, broken, or stolen; the space cannot tell which,
 and a sold laptop whose key was never wiped could otherwise write as its old
@@ -107,9 +111,10 @@ signature counts and that:
 A device's entries are thus kept if its own identity built on them while it
 still trusted the device, or if the person chose to keep them afterwards.
 The person's other devices are the only witnesses whose word counts. Other
-members building on an entry does not save it. An entry of only `keep` ops
-needs no membership, so a person can keep their old work in a space they
-have since left, or after a recovery that kept none of their keys.
+members building on an entry does not save it. A witness or a `keep` counts
+by its own signature alone, whatever else is true of the entry that carries
+it, so a person can keep their old work in a space that has since
+[closed](#ending-a-space), or after a recovery that kept none of their keys.
 
 **Witnessing is ordinary.** Every write by one of a person's devices
 witnesses everything of theirs it has seen. That includes, unavoidably,
@@ -120,59 +125,73 @@ protocol:
 
 - **Retired** (sold, replaced, broken): before writing the removal, software
   syncs each space it holds with whatever holders it can reach, and appends
-  an empty entry, with all current heads as parents, in each space where the
+  an empty entry, with the valid heads as parents, in each space where the
   device wrote something not yet witnessed. Nothing honest is lost.
 - **Lost or stolen**: software witnesses nothing. It shows the person the
   device's unwitnessed entries in each space, and writes a `keep` op for
   those the person recognizes, up to the point they choose.
 
 Entries a thief wrote after that point are not ancestors of what is kept, so
-they stay invalid.
+they stay invalid. A succession the device wrote is kept or dropped as one
+thing ([below](#a-succession-by-a-device-that-is-later-removed)).
 
-Software MUST show the person when entries are discarded for these reasons.
-Validity converges as identity logs spread. Members MAY hold an entry back
-until they have the author's log.
+An entry whose signature does not count is set aside, not dropped: the
+device keeps it as it keeps any sealed entry, does not show it or apply it,
+and judges it again when a witness or a `keep` arrives. Software MUST show
+the person when entries are discarded for these reasons. Validity converges
+as identity logs spread. Members MAY hold an entry back until they have the
+author's log.
 
-## Memberships
+Whether an author is [frozen](identity.md#frozen-identities) plays no part
+here ([A member who can no longer be trusted](#a-member-who-can-no-longer-be-trusted)).
 
-Roles belong to **memberships**, not to identities. Each `add_member` op
-creates a membership: one identity, one role, fixed for the membership's
-life. Its id is the first 16 bytes of `BLAKE3(entry id || varint(i))`,
-where `i` is the position of the op in its entry, as for
-[node ids](state.md#nodes). The genesis creates its author's membership, as
-owner, the same way from its `start` op. Every entry names, in field 9, the
-membership it is written under.
+## Members and roles
 
-- **Ending** a membership is `remove_member` with its id. A member may end
-  its own membership at any time: that is leaving. Only the membership's own
-  identity can leave it: the entry must be written by that identity, under
-  that membership, in the membership's causal future, with a signature that
-  counts.
-- **Changing a role** is ending one membership and adding another for the
-  same identity, in the same entry.
-- **Adding someone who is already a member** creates a second membership. It
-  changes nothing about the first, so it cannot be used to demote anyone.
-- An identity may be added again after its membership ended.
+A space's members are the identities its valid entries have added, each with
+the roles it was given.
 
-| Role | Value | May add | May end |
-|---|---|---|---|
-| reader | 0 | | its own |
-| writer | 1 | | its own |
-| admin | 2 | readers, writers, admins | readers', writers'; its own |
-| owner | 3 | anyone | admins', writers', readers'; its own |
+| Role | Value | May |
+|---|---|---|
+| reader | 0 | read; write its own reach node, `keep`, and `leave` |
+| writer | 1 | also write application ops, and `rotate` |
+| admin | 2 | also add readers, writers, and admins |
+| owner | 3 | also change policy and protocol, and [succeed](#succession) the space |
 
-Readers receive epoch keys and read; the only entries they write are their
-own reach node, `keep` ops, and their own leaving. Writers also append
-application ops and rotate epochs. Owners also change policy and protocol, and
-[succeed](#succession) the space.
+- **The genesis names the first members**, with `add_member` like any other
+  entry, and names its own author among them.
+- **One owner, or none.** Only a genesis names an owner, only one, and only
+  its own author. The space is that identity's from then on: no entry gives
+  the owner's role to anyone else. A genesis may instead name no owner. Then
+  it names no admin either, so nobody can add to it: its members are fixed,
+  and together they decide what an owner would decide alone
+  ([Succession](#succession)). A [relationship](profiles.md#relationship)
+  is such a space.
+- **Roles are only given.** An identity holds every role that valid entries
+  have given it, and may do what the highest of them allows. Adding someone
+  who is already a member gives them one more role and takes nothing from
+  them.
+- **Nobody is removed, and no role is lowered.** To drop a member, or to
+  lower one, the owner [succeeds](#succession) the space with one whose
+  genesis says so.
+- **Leaving** is `leave`: a member's own statement that it has stopped. It
+  changes nothing about what is valid. The member's software then drops the
+  space's keys and revokes the tokens it gave out for it. The others'
+  software shows that the member left, stops sending to it, and leaves it
+  out when the space's keys next change ([When to rotate](#when-to-rotate)).
+  A member has left while it has a valid `leave` that no valid `add_member`
+  of it descends from, so one who is added again is back. `leave` asks the
+  others to stop sharing. It cannot make them, and it proves nothing about
+  what the member kept; an owner who needs either succeeds the space.
 
-As in identity logs, **no member can end the membership of another of equal
-role**. Owners cannot remove owners. Every conflict has a higher arbiter, and
-above the owners stand their identities: a compromised owner device is
-removed in the owner's identity log, and a compromised owner identity is
-recovered by its guardians, or frozen. Owners who disagree with each other do
-not fight inside the space; any of them can [succeed](#succession) it with
-the members they choose.
+**Why one owner.** A succession has to be followed without asking, or every
+removal would stop to ask every member. With two owners, whose successor to
+follow would need a rule, and any rule could be won by one of them, or by a
+thief holding one of their devices, with nobody above them to settle it.
+With one owner, every conflict over a space is between that person's own
+devices, and their identity log already says which of those count. Above the
+owner stands their identity: a stolen owner device is removed in the owner's
+identity log, and a compromised identity is recovered by its guardians, or
+frozen.
 
 ## Control operations
 
@@ -182,15 +201,15 @@ ones).
 
 | Op | Name | Fields |
 |---|---|---|
-| 1 | `start` | 1: profile (uint or bytes(32)); 2: policy; 3: id of the space this one [succeeds](#succession), if any; 4: initial state: [blob reference](blobs.md#references) to a [canonical state](state.md#canonical-state); 5: [protocol record](evolution.md#declaring-what-you-speak). Genesis only. |
-| 2 | `add_member` | 1: identity id; 2: role; 3: agent of: the identity this member acts for ([apps.md](apps.md#agents-normative-where-marked)), display only. Creates a [membership](#memberships). |
+| 1 | `start` | 1: profile (uint or bytes(32)); 2: policy; 3: id of the space this one [succeeds](#succession), if any; 4: initial state: [blob reference](blobs.md#references) to a [canonical state](state.md#canonical-state); 5: [protocol record](evolution.md#declaring-what-you-speak); 6: the [cut](#the-successor): list of entry ids of the space this one succeeds; 7: old keys: list of `{1: epoch id, 2: key}`, the current epochs of the space this one succeeds, only if history is shared; 8: judged with: list of `{1: identity id, 2: list of entry ids}`, the identity logs the [state at the cut](#the-successor) was judged with. Genesis only, and exactly one. |
+| 2 | `add_member` | 1: identity id; 2: role; 3: agent of: the identity this member acts for ([apps.md](apps.md#agents-normative-where-marked)), display only. |
 | 3 | | reserved |
-| 4 | `remove_member` | 1: membership id |
+| 4 | `leave` | none |
 | 5 | `rotate` | 1: list of `{1: epoch id, 2: key}`: the keys of every epoch this one supersedes, only if history is shared |
-| 6 | `set_policy` | 1: policy |
-| 7 | `keep` | 1: a removed signing key of the author; 2: list of entry ids by that key ([Authors](#authors)) |
-| 8 | `succeed` | 1: id of the successor space ([Succession](#succession)) |
-| 9 | `set_protocol` | 1: [protocol record](evolution.md#declaring-what-you-speak). Owners only. |
+| 6 | `set_policy` | 1: policy. The owner only. |
+| 7 | `keep` | 1: a signing key of the author, removed or about to be; 2: list of entry ids by that key ([Authors](#authors)) |
+| 8 | `succeed` | 1: id of the successor space ([Succession](#succession)); 2: left out: the identity ids of members the successor does not name, display only; 3: the successor's [public address](contact.md#following), when the space is public. The owner only; in a space with no owner, any member. Never in a genesis. |
+| 9 | `set_protocol` | 1: [protocol record](evolution.md#declaring-what-you-speak). The owner only. |
 
 **Policy** is a record:
 
@@ -200,86 +219,350 @@ ones).
 | 2 | public: epoch keys are published in field 5 | 0 |
 | 3 | rotate after this many entries in one epoch | 10000 |
 
-## Evaluating membership
+A space with no owner keeps the policy and protocol its genesis gave it.
 
-After authors, the rules work in layers by role, from owners down to
-readers:
+## Which entries are valid
 
-- An entry is **valid** if its signature counts as its author's, its
-  membership was created by a valid entry in its causal past, its ops are
-  allowed to that membership's role, and its membership had not ended in its
-  causal past.
-- An entry **concurrent with the end of its membership** is invalid, unless
-  the end was a change to a lower role and the entry's ops are allowed to
-  the new role. So a demoted admin's concurrent messages stand, and their
-  concurrent `add_member` does not.
-- A membership's end counts only if it was written by a valid entry of a
-  strictly higher role, or by the member leaving. Because every end comes
-  from a higher layer, these rules never loop, and backdating gains nothing
-  at any role: an entry written with old parents after an end is concurrent
-  with it.
-- **Leaving** voids what descends from it, and, of what is concurrent with
-  it, only entries signed by the same key. A stolen phone that backdates its
-  owner's leave or `succeed` cannot erase what the owner's other devices
-  wrote; and a member who leaves cannot keep writing with that device by
-  backdating.
-- **Ending an admin's membership**, including lowering its role, voids its
-  concurrent `add_member` ops, and so the memberships they created and
-  everything written under them. Keeping them would let a lowered admin
-  backdate additions forever. Software MUST warn the person lowering or
-  removing an admin when this discards members, and offers to add them
-  again; their software re-applies their discarded work as changes to
-  re-apply.
+The genesis is valid if its signature counts as its author's, it is formed
+as [above](#members-and-roles), and it holds, besides its `start` and its
+`add_member` ops, no op that the role it gives its author may not perform.
+Any other entry is valid if:
+
+- its signature counts as its author's ([Authors](#authors));
+- a valid entry in its causal past gave its author a role that may perform
+  every op in it; and
+- the space had not [ended](#ending-a-space) in its causal past.
+
+All three are settled by the entry's own causal past and the identity logs
+of the authors in it. Nothing written beside an entry, or after it, changes
+what its author could do.
+
+- **Backdating gains nothing.** A key that is still in effect can write with
+  old parents at any time. With no removal for an entry to be concurrent
+  with, such an entry means what a new one would. After a space has ended,
+  an entry written into it with old parents is valid there and reaches no
+  one ([What a member left out keeps](#what-a-member-left-out-keeps)).
+- **Only a signature changes an entry later.** When an identity log changes
+  which keys count, or an entry is witnessed or kept, the entries those keys
+  signed start or stop counting, and so does whatever rested on them: the
+  members they added, what those members wrote, and the end a `succeed` put
+  to the space. Nothing else reaches an entry from outside its own causal
+  past.
+- **Adding is not undone by rule.** Members added by a device that is later
+  removed stay, if the entry that added them was witnessed. Software MUST
+  show them to the person when it writes the removal, and the owner drops
+  the ones that should not be there by succeeding the space.
+
+### Cost
+
+A device judges an entry once, when it arrives, from what its parents were
+found to be, and judges it again only when a signature it rests on starts or
+stops counting. For each `add_member` and each `succeed`, a device keeps
+which entries descend from it: a new entry descends from one if any of its
+parents does. Those entries are few, so a message costs the same at the
+twenty-thousandth entry as at the twentieth.
+[model/rules.md](../model/rules.md) is the reference an implementation is
+tested against.
 
 ## Succession
 
-A space can be **succeeded** by a new one. Succession is how a space starts
-fresh, how a history is bounded, and how owners part ways.
+A space ends by being **succeeded** by a new one. Succession is the one way
+anything is taken away: a member, a role, a member who can no longer be
+trusted, or a history that has grown too long.
 
-An owner writes `succeed`, naming a successor space it has created. The
-successor's genesis has `start` field 3 naming the old space and field 4
-holding the old space's state, computed from the `succeed` entry's causal
-past, as its initial state. Node ids carry over, so references into the old
-state still resolve. In the successor, the genesis counts as descending from
-every entry whose values it carries, so the first `set` of a carried field
-settles any conflict carried with it.
+### Ending a space
 
-A member who holds the old space MUST check that the initial state is what
-it computes at the `succeed` entry, and MUST NOT accept the successor if it
-is not. A member who does not hold the old space cannot check, so software
-shows carried content as carried over by the successor's creator, not as
-written by its original authors. The successor's members, roles, and policy are whatever
-its genesis says. Its history starts at genesis; the old space's history
-stays where it is, for those who keep it.
+The owner ends a space by writing `succeed`, naming the space that succeeds
+it. A space with no owner ends when every member has written a `succeed`
+naming the same successor.
 
-A `succeed` is the owner leaving the old space, with a forwarding address:
+- **Closed.** An entry that descends from the `succeed` that ended the
+  space, or, where there is no owner, from every member's `succeed` naming
+  that successor, is invalid: the space is closed, and software writes
+  nothing more in it. Entries that do not descend from it were written by
+  members who had not seen the end. They stay valid in the old space
+  ([Work outside the cut](#work-outside-the-cut)).
+- **A `succeed` in a closed space names nothing.** It descends from the end,
+  so it is invalid like any entry there.
+- **One successor stands.** Two of an owner's devices can each write a
+  `succeed` before hearing of the other's, each naming a successor of its
+  own. Each closes what descends from it. Of the successors a space's valid
+  entries have named this way, the one with the smallest id, compared as
+  bytes, **stands**. Software SHOULD sync a space among its person's devices
+  before succeeding it, so that this is rare.
 
-- If owners remain, the old space continues among its remaining members.
-  Members of the old space are offered the successor if its genesis added
-  them, and may belong to both.
-- After a `succeed`, an entry that descends from it and has no owner
-  membership in effect in its causal past is invalid: once its last owner
-  has left, the old space is **closed**. Entries
-  concurrent with a `succeed`, written by members who had not seen it, stay
-  valid in the old space. Software shows them in the successor as changes to
-  re-apply, like any conflict, and never applies them silently.
+### The successor
 
-So:
+A successor is a space like any other. Its genesis says where it comes from:
 
-- **Start fresh, or bound history.** The sole owner of a files space, or
-  every owner of a group, succeeds the space. New devices start from the
-  successor's genesis. The old space can be archived to a host or dropped.
-- **Ephemeral conversations.** A conversation policy that succeeds the space
-  every few days, carrying no state forward, and deletes the old keys,
-  gives disappearing messages ([later.md](../later.md#ephemeral-conversations)).
-- **Owners who disagree.** One owner of a relationship space, or of a group,
-  succeeds it with the members they choose. The others keep the old space.
-  A friendship in which one side was compromised ends this way, or by the
-  compromised side's recovery; it is not decided by a rule.
+- `start` field 3 names the old space;
+- field 6 is the **cut**: entries of the old space. The successor starts
+  from the old space's [state](state.md) at the cut, which field 4 holds as
+  the initial state;
+- field 8 pins the identity logs the cut was judged with: for each author of
+  an entry in the cut's causal past, the heads of everything the writer held
+  under that identity's [label](identity.md#distribution);
+- its members, roles, policy and protocol are whatever its genesis says.
 
-Both owners of a relationship space succeed it together for a fresh start:
-one proposes a successor, and the other accepts it by writing its own
-`succeed` naming the same successor.
+**The state at the cut** is the state of the cut's entries and everything in
+their causal past, and of nothing else in the old space, judged with each
+author's identity log as field 8 pins it: those entries, their causal past,
+and nothing later. It is therefore fixed for good. Every device that holds
+the old space computes the same one, whenever it follows and whatever has
+happened to anyone's keys since.
+
+Node ids carry over, so whatever named a node in the old space still names
+it. In the successor, the genesis counts as descending from every entry
+whose values it carries, so the first `set` of a carried field settles any
+conflict carried with it. The successor's history starts at its genesis; the
+old space's history stays in the old space.
+
+Whoever writes a successor chooses the cut, as whoever removes a device
+chooses what to keep of its work
+([identity.md](identity.md#evaluating-a-log)). Ordinarily it is the heads of
+everything valid that the writer holds, and those heads are the parents of
+the `succeed`. Entries left outside the cut are left out of the successor.
+
+### Following
+
+A member's device **follows** a successor that stands, without asking its
+person, when:
+
+1. the successor's genesis was written by the old space's owner, and names
+   that identity as its owner;
+2. the genesis names the old space, and its cut is in the causal past of
+   each `succeed` that names it;
+3. its initial state is the old space's state at the cut, as the device
+   computes it; and
+4. the genesis names this member.
+
+The device fetches the successor from the peers it had the `succeed` from.
+Following is not a new acceptance ([Holding a space](#holding-a-space)): the
+person accepted this owner's space, and this is that space going on. The
+device holds the successor, writes there from then on, and
+[posts again](#work-outside-the-cut) what it had written that the owner had
+not seen. To everyone who follows, nothing has happened except what the
+owner changed.
+
+A device that was away through several successions follows each in turn,
+checking each against the space before it, and writes only in the last.
+
+Otherwise:
+
+- **Left out.** A member the genesis does not name has been removed. They
+  cannot open the genesis to see that, so the `succeed` says who was left
+  out (field 2), and their software MUST tell them. They keep the old space
+  as it was ([What a member left out keeps](#what-a-member-left-out-keeps)).
+- **Handed on.** A successor with any other owner, or with none, is the
+  owner handing the space on. Software does not follow it on its own. It
+  shows it as an offer, "Ana handed Garden club to Ben", which the person
+  accepts or declines like any offer of a space. The old space is closed
+  either way.
+- **Not what it says.** A device follows nothing that fails 2 or 3. It
+  tells its person that the space has ended, and that what was put in its
+  place does not match it.
+- **Cannot be checked.** A device that cannot get the old space, or a space
+  between the one it holds and the one that stands now, cannot check 2 or 3.
+  It does not follow on its own. It shows the space as it is now as an
+  offer, and says that it could not be checked.
+- **A frozen owner.** A device does not follow, on its own, a succession
+  written by an owner it knows to be [frozen](identity.md#frozen-identities):
+  nobody can say whose hands that owner's keys are in. It shows it as it
+  shows a space handed on. A device that had already followed stays where it
+  is, and tells its person.
+- **No owner.** Where the members end a space together, each agrees by
+  hand. One member's software writes `succeed`. The others' shows them the
+  proposal and what it would change, and writes their `succeed` only when
+  they agree. If two propose at once, each is shown the other's, and the one
+  who agrees names it. A proposal cannot be taken back, and one that was not
+  taken up can be taken up later. So a device follows only the successor its
+  own person named last, once it stands and 2 to 4 hold; if another stands,
+  it asks its person.
+- **Readers of a public space** are not members, and follow all the same.
+  Whoever can read the old space can read its `succeed`, which carries the
+  successor's [public address](contact.md#following) (field 3), and checks
+  1 to 3.
+
+A device can learn that the successor it followed no longer stands, because
+another now does, or because the `succeed` that named it
+[stopped counting](#a-succession-by-a-device-that-is-later-removed). It then
+follows the one that stands, or returns to the old space if none does, and
+posts again there what it wrote in the meantime.
+
+### What comes across
+
+- **State.** Everything in the old space's state at the cut, under the same
+  node ids. A member who does not hold the old space cannot check it: what
+  such a member sees there was put there by the successor's creator, and
+  software shows it as carried over, with the authors the state names.
+- **Content.** A [blob reference](blobs.md#references) carries its own key,
+  so the references in the initial state still open the chunks they named.
+  No content is encrypted or sent again. The old space's chunks serve the
+  successor where they are: on a device, as the successor's own; at a host,
+  under the label they had.
+- **Reach.** The reach nodes in the initial state are the old space's. Their
+  tokens serve the successor until each member replaces its own
+  ([hosts.md](hosts.md#delivery-tokens)), which is how the members who
+  follow first reach those who have not yet.
+- **What a person arranged.** Where each device shows the space, what each
+  keeps of it, which hosts store it, and which applications may use it all
+  hold for the successor ([profiles.md](profiles.md#account)).
+- **History.** The old space's history is the cut's causal past, and it
+  stays in the old space, closed. A device keeps it at least until every
+  member the successor names has written there, so that each can check what
+  it follows, and for as long after as it keeps history; it shows that
+  history behind the successor's as one. What arrives in the old space
+  outside the cut's causal past is not history: a device need not keep it,
+  and does not show it. If the successor's policy shares history, `start`
+  field 7 carries the keys of the old space's current epochs, so members
+  added later can read back through every space this one descends from, as
+  far as each shared its history.
+
+### Work outside the cut
+
+An entry of the old space that is not in the cut's causal past is not part
+of the successor. It is one of two things:
+
+- **Left out on purpose.** If it is in the causal past of every `succeed`
+  that named the successor, whoever ended the space had seen it and did not
+  carry it. It stays behind. A conversation started afresh with an empty cut
+  carries nothing, and nothing follows it.
+- **Not yet seen.** Otherwise its author wrote it without having seen the
+  succession. It stays valid in the old space, and no rule moves it: only
+  someone who holds both spaces could check where it came from.
+
+So **the device that wrote an entry the succession had not seen posts it
+again**: a new entry in the successor, signed afresh, with the same
+application ops in the same order. Software MUST NOT post another member's
+entries again: they would be the poster's own words. An entry is posted
+again whole or not at all. If the person's role in the successor no longer
+allows it, the device tells them. A device never posts the same work twice
+into one space, however often the space that stands changes.
+
+- **Control ops are not posted again.** A member who had left says so again
+  with a new `leave`. An addition is shown to whoever made it, who makes it
+  again or not: the owner may just have left that person out. A succession
+  that did not stand is shown to the owner, who does again what it was for.
+  A `keep`, a `rotate` and a change of policy or protocol concerned the old
+  space, and stay there.
+- **New nodes get new ids.** A `create` posted again carries, in field 5,
+  the id its node had in the space it was first written in. An op that named
+  that node names the new one. A device posting again an op that names a
+  node someone else created outside the cut waits for the `create` that says
+  it was that node, from the same identity. If that identity is not in the
+  successor it never comes, and the device posts what stands without it: a
+  reply becomes a message that answers nothing carried over, and a file
+  goes into the nearest folder that was.
+- **A change never replaces what its writer had not seen.** Everything in a
+  successor descends from its genesis, and a new entry descends from
+  whatever has been written there since. So a plain `set` posted again
+  would silently replace values its writer never saw. The device posts it
+  as it was only if the field's values in the successor are all carried
+  ones, each written by an entry in the original's causal past. Otherwise
+  software MUST post it **beside** them
+  ([state.md](state.md#fields-are-multi-value-registers)), and the field
+  holds them all, in conflict. A `delete` is posted beside, and flags a
+  delete conflict, if anything the original had not seen
+  [touches](state.md#deletion-yields-to-concurrent-work) the node: an entry
+  the successor carried, or one written there since. A `move` is posted as
+  it was: of two moves the later applies, and one posted again is later.
+
+A succession therefore never hides a conflict. It can show one that the full
+history would have settled: a change posted beside stands with every value
+there, including one its writer had seen and replaced, if another it had not
+seen stood with it. A person settles that as they settle any two versions.
+
+### A succession by a device that is later removed
+
+A `succeed` is an entry like any other. If the key that signed it is removed
+from its author's identity, it counts only if it was
+[witnessed or kept](#authors), and the same goes for the successor's
+genesis, in the successor. A succession has to stand or fall as one thing,
+so:
+
+- a device of the owner that follows a successor another of the owner's
+  devices made writes, in the old space and beside the `succeed`, a `keep`
+  that lists it. Its first entry in the successor witnesses the genesis, so
+  from then on both stand whatever becomes of the device that wrote them;
+- software that removes a key decides once, for each succession that key
+  wrote and nothing yet keeps, whether to keep both entries or neither, and
+  writes its `keep` ops before the removal, so that nobody sees a
+  succession fall and rise again.
+
+What it decides:
+
+- **The owner's own succession.** Whoever held the device could act only as
+  the owner, so the owner still owns the successor, and can undo there
+  anything that was done to it. Software SHOULD keep the succession, show
+  the person what the device changed (who was left out, who was added, what
+  the cut left behind), and offer to put it right: add back whoever was
+  dropped, and succeed again without whoever was planted. Nobody has to go
+  back.
+- **A space handed on.** Keeping it gives the space away. Software MUST NOT
+  keep it unless the person says the hand-off was theirs. Unkept, the
+  `succeed` stops counting, the old space is open again, and those who
+  accepted the new owner's space are told that the offer was not the
+  owner's.
+
+If the `succeed` stops counting, the old space was never closed, and the
+devices that followed it return and post again what they wrote. That is also
+why a new entry never has an invalid entry as a parent
+([Entries](#entries-and-sealed-entries)): work built on a `succeed` that did
+not count would be closed with everything else if it came to count later.
+
+**Work a successor already carried.** The state at the cut is fixed, so an
+entry that was valid then and is void now, because its key was removed
+after the succession, stays in the successor's state. Software that removes
+a key shows the person what that device wrote that a successor carried, and
+offers to delete it there.
+
+### A member who can no longer be trusted
+
+A [frozen](identity.md#frozen-identities) identity's keys may be in someone
+else's hands for good. Nothing in a space is undone because of it: what the
+identity wrote stands, and what its keys write is judged like anyone's. It
+is cut off by other means:
+
+- devices open no session with it
+  ([identity.md](identity.md#frozen-identities));
+- writers leave it out when the space's keys next change, as they do a
+  member who left ([When to rotate](#when-to-rotate)), so it reads nothing
+  more and learns no new tokens;
+- the owner succeeds the space without it. Software offers that as soon as
+  it learns of the freeze, and shows the members the frozen member added,
+  so that they can be checked.
+
+Where the frozen identity is the owner, or the space has no owner, there is
+no one to do the last. The other members are told, and any of them can
+start again ([Uses](#uses)).
+
+### What a member left out keeps
+
+Every key it held, and everything written under those keys that it can still
+get. It cannot read the successor. You cannot unshare what was shared.
+
+It can also go on writing in the old space, with old parents, entries that
+are valid there. They reach no one: they are outside the cut, so they are
+not the old space's history, and only their author's own device could post
+them again, in a successor their author is not in.
+
+### Uses
+
+- **Remove someone, or lower a role.** The owner succeeds the space with a
+  genesis that leaves them out, or names them with the lower role. Everyone
+  else's devices follow.
+- **Start fresh, or bound history.** The owner of a files space or of a
+  group, or both members of a conversation, succeed the space. New devices
+  start from the successor's genesis. The old space can be archived to a
+  host or dropped.
+- **Ephemeral conversations.** A conversation whose members succeed it
+  every few days, with an empty cut, and delete the old keys, gives
+  disappearing messages ([later.md](../later.md#ephemeral-conversations)).
+- **Starting again without the owner.** Any member can copy what they hold
+  of a space's state into a new space, with whoever will join. That is a new
+  space, offered like any other, and it succeeds nothing. Members who want
+  something the owner will not do, or whose owner is gone, part this way; it
+  is not decided by a rule.
 
 ## Epochs
 
@@ -297,15 +580,15 @@ identity's current encryption key and the context `"space key" || epoch id`.
 The list is in random order and names no recipients; each recipient tries
 each record. The entry's field 8 binds the list.
 
-- **Genesis** starts epoch 0, wrapped for every initial member.
+- **Genesis** starts epoch 0, wrapped for every member it names.
 - **`add_member`** wraps the current epoch key for the new member. If the
   policy does not share history, the adding entry MUST instead `rotate` and
   wrap the new key for all members.
-- **`rotate`** starts a new epoch, wrapped for every current member. If
-  history is shared, field 1 carries the key of every epoch it supersedes,
-  that is, every epoch current in its causal past. A member holding the
-  latest key can therefore walk back to every earlier one, across concurrent
-  branches.
+- **`rotate`** starts a new epoch, wrapped for every member who has not
+  left, and whom the writer does not know to be frozen. If history is
+  shared, field 1 carries the key of every epoch it supersedes, that is,
+  every epoch current in its causal past. A member holding the latest key
+  can therefore walk back to every earlier one, across concurrent branches.
 
 A wrap is about 1.2 KB, and an entry is at most 256 KiB, so a space whose
 epochs are wrapped this way holds at most about 200 members. Larger groups
@@ -313,14 +596,18 @@ need the key tree described in [later.md](../later.md#large-groups).
 
 ### When to rotate
 
-A writer MUST rotate, in the same entry as or before its next write, when:
+A writer MUST rotate, in the same entry as or before its next write, when,
+since the epoch began:
 
-- a member was removed (the removing entry itself SHOULD rotate);
-- the current epoch's key was wrapped for an identity that is no longer a
-  member;
-- a member identity's encryption key changed since the epoch began.
+- a member identity's encryption key changed, as it does when one of its
+  devices is removed;
+- a member left; or
+- the writer learned that a member is frozen.
 
 A writer SHOULD rotate when the policy's entry limit is reached.
+
+Nobody is removed within a space, so membership never forces a rotation. A
+successor starts with keys of its own.
 
 ### Concurrent epochs
 
@@ -328,12 +615,6 @@ Concurrent rotations create several epochs. The **current epoch** is the one
 started by the valid epoch-starting entry that is last in log order among
 those with no epoch-starting descendants. Writers encrypt under the current
 epoch. Readers keep every key they have received.
-
-### What removal means
-
-A removed member keeps every key it held and can read everything written
-under those keys, if it can get the ciphertext. It cannot read anything
-written under later epochs. You cannot unshare what was shared.
 
 ## Public spaces
 
@@ -364,7 +645,8 @@ you to Garden club" and writes nothing until the person accepts. Until an
 identity accepts, it holds the space only for reading the offer, and the
 rules below do not apply to it, in either direction. The adder delivers the
 offer through a relationship it already has with that identity; with no
-relationship, the offer never arrives.
+relationship, the offer never arrives. A member who accepted a space has
+accepted the successors its owner makes of it ([Following](#following)).
 
 **Sharing a space does not open a connection.** Sharing it is consent given by
 whoever added the member and by the member who accepted, but it says nothing
@@ -381,5 +663,6 @@ among accepted members:
   from whoever they are connected to, so that authors can be checked and
   encryption key changes noticed.
 
-A device MUST NOT use a session reached with a delivery token to name any other
-space, or to deliver anything about any other space.
+A device MUST NOT use a session reached with a delivery token to name any
+space but the one the token was given in, and the space that succeeds it
+until the token is replaced, or to deliver anything about any other space.

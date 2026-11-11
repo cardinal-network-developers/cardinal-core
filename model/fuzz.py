@@ -19,11 +19,12 @@ third guardian, a three-cycle, a mesh of four), where any of them may be
 stolen from, contested, recovering or frozen while it confirms another's
 decisions, and thieves confirm with stolen or freshly minted keys on old
 branches of a guardian's log.
-Space histories have an honest owner whose keys are never stolen, members
-adding, removing, lowering, leaving and succeeding, thieves holding other
-members' keys who write under any membership with old parents (ending
-others' memberships, succeeding, adding), a stranger who was never a
-member, devices removed in identity logs, keep ops, and a frozen member.
+Space histories have an honest member, Ana, whose keys are never stolen:
+the owner, or one of the two members of a space with no owner. Others add,
+leave, name successors and write genesis ops in any order with any parents;
+thieves hold other members' keys and write as them with old parents and old
+heads; a stranger who was never a member does the same; devices are removed
+in identity logs; keep ops; and a member who becomes frozen.
 
 Properties checked:
 
@@ -31,27 +32,35 @@ Properties checked:
      and under different Python hash seeds (run in subprocesses);
   M  monotone: for a causally closed subset S1 of S, if S1 is frozen so is
      S, and a decision in effect in S1 is in effect in S or S is frozen; in
-     spaces, an entry whose signature counts in S1 counts in S;
+     spaces, a signature that counts in S1 counts in S, and an entry valid
+     in S1 is valid in S unless it descends from a succeed whose signature
+     came to count only in S;
   R  recovery: if S is not frozen, every key in effect was kept by the
      latest recovery or added after it, and every root descends from it;
   B  backdating: no valid entry by a removed key is outside the removal's
-     causal past; no valid space entry descends from the end of its
-     membership;
+     causal past; no valid space entry descends from the end of its space;
   A  authors: every valid space entry has an author whose key counted;
   H  honest guardians: guardians following the chain rule, with an honest
      owner, never cause a freeze, whatever thieves do;
-  O  honest owner: an owner whose keys are not stolen keeps its membership
-     and every entry it wrote, in the whole and in every closed subset;
+  O  honest member: a member whose keys are not stolen keeps its place and
+     every entry it wrote, in the whole and in every closed subset;
   P  power: every removal in effect goes strictly down in power, except a
-     root replacing itself and a recovery;
+     root replacing itself and a recovery; a space has the one owner its
+     genesis named, or none, nobody is added to a space with no owner, and
+     a genesis that names its owner wrongly starts nothing;
   K  a key removed by a recovery gains nothing: every valid entry it signed
      is in the recovery's causal past, and no decision it signed descending
      from the recovery is in effect;
-  E  equal or lower: removing every space entry by one identity never makes
-     valid an entry under a membership of equal or higher role than any it
-     held, and a non-member's entries never matter at all;
-  F  freezing keeps what others built on: every entry by an author who is
-     not frozen that is valid when no one is treated as frozen is valid.
+  E  nobody ends another's work: without one identity's space entries, no
+     one else's entry becomes valid, unless that identity named a successor
+     the entry descends from;
+  N  nobody writes in a space before a valid entry in their causal past
+     added them;
+  W  a valid space entry by a key since removed was built on, or kept, by
+     an entry of the same author under another key, whose signature counts;
+  S  at most one successor stands, and only one that everyone who must
+     name a successor named in a valid entry: with an owner, the smallest
+     id the owner named.
 
 For guardian webs, D also covers the order in which identities are
 evaluated, and every evaluation must terminate without the same evaluation
@@ -777,22 +786,23 @@ def check_guardian_web(b, names, rng, stats):
 
 # ------------------------------------------------------------ spaces
 
-PEOPLE = ("Ana", "Ben", "Cy", "Dee", "Eve")       # Eve is never added
+PEOPLE = ("Ana", "Ben", "Cy", "Dee", "Eve")       # Eve is added by nobody honest
 
 
 def space_history(rng):
-    """Ana is an honest owner whose keys are never stolen."""
+    """Ana's keys are never stolen. She owns the space, or shares one that
+    has no owner with Ben. Her software is honest: it adds, writes, and may
+    name a successor, after which it writes nothing more in the space."""
     b = Builder()
     for p in PEOPLE:
         b.identity(p, "r" + p, admin="a" + p, devices=("p" + p, "q" + p))
-    if rng.random() < 0.35:                         # Dee becomes frozen, later
-        late_freeze = True
-    else:
-        late_freeze = False
     keys = {p: ["a" + p, "p" + p, "q" + p] for p in PEOPLE}
+    ownerless = rng.random() < 0.3
+    late_freeze = rng.random() < 0.35               # Dee becomes frozen, later
     stolen = []
     n = [0]
-    info = {"ana": ["S"]}
+    info = {"ana": ["S"], "ana_named": [], "ownerless": ownerless,
+            "deciders": ["Ana", "Ben"] if ownerless else ["Ana"]}
 
     def nid(p):
         n[0] += 1
@@ -804,18 +814,38 @@ def space_history(rng):
     def slog():
         return [x for x, e in b.w.entries.items() if e.log == "S"]
 
-    owner = b.space("S", "Ana", "aAna")
-    mems = [(owner, "Ana", 3)]
-    if late_freeze:                                 # Dee adds people before freezing
-        r = rng.choice([2, 3])
-        b.swrite("S", "dee", "Ana", "aAna", owner, [("add_member", "Dee", r)])
-        mems.append(("dee#0", "Dee", r))
-        info["ana"].append("dee")
-        b.swrite("S", "deeadd", "Dee", "pDee", "dee#0", [("add_member", "Cy", 1)])
-        mems.append(("deeadd#0", "Cy", 1))
-        if rng.random() < 0.7:
-            b.swrite("S", "cyw", "Cy", "pCy", "deeadd#0", [("app",)])
+    def anyone():
+        """Ops for an actor who does not follow the rules: any of them."""
+        c = rng.random()
+        if c < 0.25:
+            return [("add_member", rng.choice(PEOPLE), rng.randint(0, 3))]
+        if c < 0.45:
+            return [("succeed", rng.choice(["T1", "T1", "T2", "T2", "Z1", "A0"]))]
+        if c < 0.52:
+            return [("leave",)]
+        if c < 0.58:
+            return [("start",)]
+        if c < 0.66:
+            return [("reach",)]
+        return [("app",)]
 
+    if rng.random() < 0.06:                         # a genesis no space can start from
+        info["bad_genesis"] = True
+        b.space("S", "Ana", "aAna", members=rng.choice([
+            [("Ana", 3), ("Ben", 3)], [("Ana", 1), ("Ben", 3)], [("Ana", 1), ("Ben", 2)],
+            [("Ben", 1)], [("Ana", 3), ("Ana", 3)]]))
+    elif ownerless:
+        b.space("S", "Ana", "aAna", members=[("Ana", 1), ("Ben", 1)])
+    else:
+        b.space("S", "Ana", "aAna")
+        if late_freeze:                             # Dee adds people before freezing
+            b.swrite("S", "dee", "Ana", "aAna", [("add_member", "Dee", 2)])
+            info["ana"].append("dee")
+            b.swrite("S", "deeadd", "Dee", "pDee", [("add_member", "Cy", 1)])
+            if rng.random() < 0.7:
+                b.swrite("S", "cyw", "Cy", "pCy", [("app",)])
+
+    ana_done = False
     steps = rng.randint(6, 22)
     for step in range(steps):
         if late_freeze and step == steps // 2:
@@ -823,7 +853,6 @@ def space_history(rng):
             b.write("Dee", "dee2", "rDee", [("add", "rDee2", 3), ("rem", "rDee")],
                     parents=["Dee"])
         a = rng.random()
-        others = [m for m in mems if m[1] != "Ana"]
         if a < 0.08:                                   # a device is removed
             p = rng.choice(PEOPLE[1:])
             k = rng.choice(keys[p][1:])
@@ -835,84 +864,57 @@ def space_history(rng):
             stolen.append((p, rng.choice(keys[p])))
             continue
         x = nid("x")
-        if a < 0.38:                                   # Ana, honestly
+        if a < 0.40:                                   # Ana, honestly
+            if ana_done:
+                continue
             c = rng.random()
-            lower = [m for m in mems if m[1] != "Ana" and m[2] < 3]
-            if c < 0.3:
-                ops = [("add_member", rng.choice(PEOPLE[1:4]), rng.randint(0, 3))]
-            elif c < 0.42 and lower:
-                ops = [("remove_member", rng.choice(lower)[0])]
-            elif c < 0.52 and [m for m in lower if m[2] > 0]:
-                t = rng.choice([m for m in lower if m[2] > 0])
-                ops = [("remove_member", t[0]), ("add_member", t[1], t[2] - 1)]
-            elif c < 0.6:
+            heads = b.heads("S")
+            if c < 0.3 and not ownerless:
+                ops = [("add_member", rng.choice(PEOPLE[1:4]), rng.randint(0, 2))]
+            elif c < 0.38:
                 ops = [("reach",)]
+            elif c < 0.56 and step > steps // 2:
+                # she names a successor, and perhaps another of her devices
+                # names a second one before hearing of the first
+                ana_done = True
+                t = rng.choice(["T1", "T2"])
+                b.swrite("S", x, "Ana", rng.choice(keys["Ana"]), [("succeed", t)], heads,
+                         head=b.heads("Ana")[-1])
+                info["ana"].append(x)
+                info["ana_named"].append((t, x))
+                if rng.random() < 0.4:
+                    x2, t2 = nid("x"), rng.choice(["T1", "T2"])
+                    b.swrite("S", x2, "Ana", rng.choice(keys["Ana"]), [("succeed", t2)], heads,
+                             head=b.heads("Ana")[-1])
+                    info["ana"].append(x2)
+                    info["ana_named"].append((t2, x2))
+                continue
             else:
                 ops = [("app",)]
-            for i, op in enumerate(ops):
-                if op[0] == "add_member":
-                    mems.append((f"{x}#{i}", op[1], op[2]))
-            b.swrite("S", x, "Ana", rng.choice(keys["Ana"]), owner, ops, b.heads("S"),
+            b.swrite("S", x, "Ana", rng.choice(keys["Ana"]), ops, heads,
                      head=b.heads("Ana")[-1])
             info["ana"].append(x)
             continue
-        if a < 0.52 and stolen:                        # a thief, as the key's owner
+        if a < 0.54 and stolen:                        # a thief, as the key's owner
             p, k = rng.choice(stolen)
-            target = rng.choice(mems)
-            i = rng.choice([target[0]] + [m[0] for m in mems if m[1] == p])
-            c = rng.random()
-            if c < 0.3:
-                ops = [("remove_member", rng.choice(mems)[0])]
-            elif c < 0.45:
-                ops = [("succeed",)]
-            elif c < 0.6:
-                ops = [("add_member", rng.choice(PEOPLE), rng.randint(0, 3))]
-                mems.append((f"{x}#0", ops[0][1], ops[0][2]))
-            else:
-                ops = [("app",)]
             par = [rng.choice(slog())] if rng.random() < 0.7 else b.heads("S")
-            b.swrite("S", x, p, k, i, ops, par, head=rng.choice(ilog(p)))
+            b.swrite("S", x, p, k, anyone(), par, head=rng.choice(ilog(p)))
             continue
-        if a < 0.58:                                   # a stranger
-            i = rng.choice([m[0] for m in mems] + ["S#9"])
-            ops = rng.choice([[("remove_member", rng.choice(mems)[0])], [("succeed",)],
-                              [("app",)], [("add_member", "Eve", 3)]])
+        if a < 0.60:                                   # a stranger
             par = [rng.choice(slog())] if rng.random() < 0.5 else b.heads("S")
-            b.swrite("S", x, "Eve", rng.choice(keys["Eve"]), i, ops, par,
+            b.swrite("S", x, "Eve", rng.choice(keys["Eve"]), anyone(), par,
                      head=b.heads("Eve")[-1])
             continue
-        if not others:
-            continue
-        i, who, role = rng.choice(others)              # another member, any way
+        who = rng.choice(PEOPLE[1:4])                  # someone else, any way
         signer = rng.choice(keys[who])
         head = rng.choice(ilog(who)) if rng.random() < 0.3 else b.heads(who)[-1]
         par = b.heads("S") if rng.random() < 0.7 else [rng.choice(slog())]
-        c = rng.random()
-        if c < 0.25:
-            m, r = rng.choice(PEOPLE[:4]), rng.randint(0, 3)
-            ops = [("add_member", m, r)]
-            mems.append((f"{x}#0", m, r))
-        elif c < 0.38:
-            ops = [("remove_member", rng.choice(mems)[0])]
-        elif c < 0.46:
-            t = rng.choice(mems)
-            if t[2] > 0:
-                ops = [("remove_member", t[0]), ("add_member", t[1], t[2] - 1)]
-                mems.append((f"{x}#1", t[1], t[2] - 1))
-            else:
-                ops = [("app",)]
-        elif c < 0.52:
-            ops = [("remove_member", i)]
-        elif c < 0.56:
-            ops = [("succeed",)]
-        elif c < 0.64:
+        if rng.random() < 0.12:
             mine = [e for e in slog() if b.w.entries[e].author == who]
             ops = [("keep", rng.choice(keys[who]), tuple(rng.sample(mine, min(2, len(mine)))))]
-        elif c < 0.70:
-            ops = [("reach",)]
         else:
-            ops = [("app",)]
-        b.swrite("S", x, who, signer, i, ops, par, head=head)
+            ops = anyone()
+        b.swrite("S", x, who, signer, ops, par, head=head)
     b.info = info
     return b
 
@@ -921,89 +923,126 @@ def space_ids(w):
     return [x for x, e in w.entries.items() if e.log == "S"]
 
 
-def membership_roles(w, valid):
-    """Role of every membership created by a valid entry (or by genesis)."""
-    out = {}
-    for x in space_ids(w):
-        e = w.entries[x]
-        for i, op in enumerate(e.ops):
-            if op[0] == "create":
-                out[f"{x}#{i}"] = (e.author, 3)
-            elif op[0] == "add_member" and (x,) in valid:
-                out[f"{x}#{i}"] = (op[1], op[2])
-    return out
-
-
 def check_space(b, rng, stats):
     w = b.w
-    r = evaluate_space(w, "S", space_ids(w))
+    ids = space_ids(w)
+    info = b.info
+    deciders = info["deciders"]
+    r = evaluate_space(w, "S", ids)
 
     # D
     w2 = reorder(w, rng)
     r2 = evaluate_space(w2, "S", space_ids(w2))
-    for k in ("valid", "member", "author_ok"):
+    for k in ("valid", "member", "author_ok", "closed", "successor"):
         need(r[k] == r2[k], "D", f"space {k} differs with entry order")
 
+    if info.get("bad_genesis"):
+        need(not r["valid"] and not r["member"] and not r["successor"], "P",
+             "a space started from a genesis that names its owner wrongly")
+        stats["space_entries"] += len(ids)
+        return
+
     anc = anc_of(w, "S")
-    # B: nothing valid descends from the end of its membership
-    ends = {}
-    for k in ("rm2", "rm1", "rm0", "leave"):
-        for (i, y) in r[k] if k != "leave" else [(i, y) for (y, i) in r[k]]:
-            ends.setdefault(i, set()).add(y)
-    for (x,) in r["valid"]:
-        i = w.entries[x].membership
-        for y in ends.get(i, ()):
-            need(y not in anc[x], "B", f"{x} is valid after the end of {i} at {y}")
+    valid = {x for (x,) in r["valid"]}
+    counts = {x for (x,) in r["author_ok"]}
+    named = r["named"]                              # (who, successor, entry)
+
+    for x in valid:
         # A
-        need((x,) in r["author_ok"], "A", f"{x} is valid without a counted author")
+        need(x in counts, "A", f"{x} is valid without a counted author")
+        # N: nobody writes before a valid entry in their past added them
+        e = w.entries[x]
+        need(not e.parents or any(
+            y in valid and any(op[0] == "add_member" and op[1] == e.author
+                               for op in w.entries[y].ops) for y in anc[x]),
+            "N", f"{x} is valid, and nothing valid before it added {e.author}")
+        # B: nothing valid descends from the end of the space
+        for s in {s for (_, s, _) in named}:
+            behind = {m for (m, s2, y) in named if s2 == s and y in anc[x]}
+            need(len(behind) < len(deciders), "B", f"{x} is valid after the space ended for {s}")
 
-    # O: Ana keeps her membership and everything she wrote
-    def honest_owner(res, ids):
-        need(("S#0",) in res["member"], "O", "the honest owner lost her membership")
-        for x in b.info["ana"]:
-            if x in ids:
-                need((x,) in res["valid"], "O", f"the honest owner's {x} is invalid")
-    honest_owner(r, set(space_ids(w)))
+    # W: a valid entry by a key since removed was built on, or kept, by an
+    # entry of the same author under another key, whose signature counts
+    for x in valid:
+        e = w.entries[x]
+        gone = {k for (k,) in evaluate_identity(w, e.author, frozenset(w.entries))["removed"]}
+        if e.signer not in gone:
+            continue
+        saved = False
+        for y in counts:
+            f = w.entries[y]
+            if f.author != e.author:
+                continue
+            if f.signer != e.signer and x in anc[y]:
+                saved = True
+            for op in f.ops:
+                if op[0] == "keep" and op[1] == e.signer and any(
+                        t == x or (t in anc and x in anc[t]) for t in op[2]):
+                    saved = True
+        need(saved, "W", f"{x} is valid by a removed key that nothing of its author's vouches for")
 
-    authors = sorted({w.entries[x].author for x in space_ids(w)})
-    frozen = {a for a in authors if evaluate_identity(w, a, frozenset(w.entries))["frozen"]}
+    # one owner, or none: nobody is made an owner after the genesis
+    owners = {m for (m, ro) in r["member"] if ro == 3}
+    need(owners == (set() if info["ownerless"] else {"Ana"}), "P", f"owners are {owners}")
+    if info["ownerless"]:
+        need({m for (m, ro) in r["member"]} == {"Ana", "Ben"}, "P",
+             "someone was added to a space with no owner")
 
-    # M: signatures of authors who are not frozen keep counting; the honest
-    # owner in a subset
-    sub = w.closure([x for x in space_ids(w) if rng.random() < 0.6] + ["S"])
+    # O: Ana keeps her place and everything she wrote
+    def honest(res, sub):
+        need(("Ana", 1 if info["ownerless"] else 3) in res["member"], "O",
+             "the honest member lost her place")
+        for x in info["ana"]:
+            if x in sub:
+                need((x,) in res["valid"], "O", f"the honest member's {x} is invalid")
+    honest(r, set(ids))
+
+    # S: only those who must name a successor choose it
+    succ = {s for (s,) in r["successor"]}
+    mine = {t for (t, x) in info["ana_named"]}
+    need(len(succ) <= 1, "S", f"two successors stand: {succ}")
+    need(succ <= mine, "S", f"{succ} stands, and the honest member never named it")
+    if not info["ownerless"]:
+        need(succ == ({min(mine)} if mine else set()), "S",
+             f"the owner named {mine}, and {succ} stands")
+    for s in succ:
+        for d in deciders:
+            need(any(w.entries[x].author == d and ("succeed", s) in w.entries[x].ops
+                     for x in valid), "S", f"{s} stands without a valid succeed by {d}")
+    stats["succeeded"] += bool(succ)
+
+    # M: a space only grows. In a causally closed subset, a signature that
+    # counts keeps counting, and a valid entry stays valid, unless a succeed
+    # behind it had a signature that came to count only in the whole
+    sub = w.closure([x for x in ids if rng.random() < 0.6] + ["S"])
     r1 = evaluate_space(w, "S", sub)
-    for (x,) in r1["author_ok"]:
-        if w.entries[x].author not in frozen:
-            need((x,) in r["author_ok"], "M", f"{x} counts in a subset only")
-    honest_owner(r1, sub)
+    counts1 = {x for (x,) in r1["author_ok"]}
+    for x in counts1:
+        need(x in counts, "M", f"{x} counts in a subset only")
+    for (x,) in r1["valid"]:
+        if x not in valid:
+            late = [y for (_, _, y) in named if y in anc[x] and y not in counts1]
+            need(late, "M", f"{x} is valid in a subset only, with no late succeed behind it")
+    honest(r1, sub)
     stats["subsets"] += 1
 
-    # E: voiding one identity's entries never revives an equal or higher one
-    roles = membership_roles(w, r["valid"])
+    # E: nobody's entries end another's. Without one identity's entries, no
+    # one else's entry becomes valid, unless that identity named a successor
+    # the entry descends from
+    authors = sorted({w.entries[x].author for x in ids})
     for m in authors:
-        top = max([ro for (who, ro) in roles.values() if who == m], default=-1)
-        rm = evaluate_space(w, "S", space_ids(w), void={m}, kept=r["kept_frozen"])
+        rm = evaluate_space(w, "S", ids, void={m})
         for (x,) in rm["valid"]:
-            if (x,) in r["valid"] or w.entries[x].author == m:
+            if x in valid or w.entries[x].author == m:
                 continue
-            role = roles.get(w.entries[x].membership, (None, -1))[1]
-            if role < 0:
-                # created by an entry that is valid only without m's entries
-                role = membership_roles(w, rm["valid"]).get(w.entries[x].membership,
-                                                            (None, -1))[1]
-            need(role < top, "E",
-                 f"{m} (role {top}) invalidates {x} under a role-{role} membership")
+            need(any(y in anc[x] for (who, _, y) in named if who == m), "E",
+                 f"without {m}'s entries {x} becomes valid, and {m} ended nothing before it")
         stats["counterfactuals"] += 1
 
-    # F: freezing keeps what others built on
-    rf = evaluate_space(w, "S", space_ids(w), ignore_frozen=True)
-    for (x,) in rf["valid"]:
-        if w.entries[x].author not in frozen:
-            need((x,) in r["valid"], "F", f"{x} is invalid only because someone is frozen")
+    frozen = {a for a in authors if evaluate_identity(w, a, frozenset(w.entries))["frozen"]}
     stats["space_frozen"] += bool(frozen)
-
-    stats["space_valid"] += len(r["valid"])
-    stats["space_entries"] += len(space_ids(w))
+    stats["space_valid"] += len(valid)
+    stats["space_entries"] += len(ids)
 
 
 # ------------------------------------------------------------ digests
@@ -1060,6 +1099,7 @@ def main():
             return 1
     stats = dict(entries=0, frozen=0, contested=0, recovered=0, subsets=0,
                  space_entries=0, space_valid=0, space_frozen=0, counterfactuals=0,
+                 succeeded=0,
                  stalled=0)
     web = dict(entries=0, frozen=0, contested=0, recovered=0, subsets=0, depth=0,
                conf=0, conf_frozen=0, conf_contested=0, conf_recovering=0)
@@ -1110,7 +1150,7 @@ def main():
           f"{hon['contested']} contested, 0 frozen allowed")
     print(f"space: {n_sp} histories, {stats['space_entries']} entries, "
           f"{stats['space_valid']} valid, {stats['counterfactuals']} counterfactuals, "
-          f"{stats['space_frozen']} with a frozen member")
+          f"{stats['space_frozen']} with a frozen member, {stats['succeeded']} succeeded")
     print(f"guardian webs: {n_web} worlds, {web['entries']} entries, {web['subsets']} subsets; "
           f"{web['frozen']} frozen, {web['contested']} contested, {web['recovered']} recovered "
           f"identities; deepest nesting {web['depth']}")

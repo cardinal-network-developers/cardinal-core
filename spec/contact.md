@@ -12,8 +12,8 @@ document defines the only ways a connection starts:
 3. **Introduction**: a mutual contact vouches, and both sides accept.
 
 Each ends the same way: a session between two devices, an exchange of
-identity logs, and a **relationship space** with both identities as owners
-([profiles.md](profiles.md#relationship)).
+identity logs, and a **relationship space** with both identities as its
+members ([profiles.md](profiles.md#relationship)).
 
 Consent is two-sided. The inviter consents by issuing the invitation; the
 invitee consents by using it. Nothing else creates a relationship.
@@ -93,14 +93,14 @@ inviter's own.
    identity is [refused](#who-a-person-knows), or is already a contact. A
    session carries one exchange, however many streams ask for one.
 4. The inviter's device creates the relationship space, with a genesis entry
-   adding both identities as owners, wrapped for both encryption keys, and
-   sends it as `genesis`. The invitee MUST check what it was sent before
-   keeping it: the relationship profile, the inviter as owner, exactly these
-   two identities as members, and a space it does not already hold. Anyone can
-   seal a genesis to a public key. If the invitation is a [front door](#front-door),
-   the inviter's software instead holds the request until its person
-   accepts it, and creates the space only then. Until then, nothing the
-   requester sends reaches the person except the request itself.
+   naming both identities as writers and no owner, wrapped for both encryption
+   keys, and sends it as `genesis`. The invitee MUST check what it was sent
+   before keeping it: the relationship profile, no owner, exactly these two
+   identities as writers, and a space it does not already hold. Anyone can
+   seal a genesis to a public key. If the invitation is a
+   [front door](#front-door), the inviter's software instead holds the request
+   until its person accepts it, and creates the space only then. Until then,
+   nothing the requester sends reaches the person except the request itself.
 5. Each device whose person has a host writes its [reach node](profiles.md#reach)
    in the space, and the two reconcile the space. This session may be the only
    one they ever have: someone [through hosts only](#who-a-person-knows) has no
@@ -279,7 +279,9 @@ address**: `{0: 10, 1: space id, 2: list of {1: endpoint, 2: host static
 key, 3: label}}`, naming hosts that serve it publicly
 ([hosts.md](hosts.md#public-service)). Its text form is `cardinal:` and the
 base32 encoding, like an invitation. Public spaces link to each other by
-public address.
+public address. An address goes on working when its space is
+[succeeded](spaces.md#following): the old space's `succeed` carries the
+successor's address, and a reader follows it.
 
 Following does not let the followed person, or anyone else, send anything to
 the follower.

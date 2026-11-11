@@ -163,8 +163,10 @@ A space policy under which the space is
 [succeeded](spec/spaces.md#succession) every few days, carrying nothing
 forward, and every member's devices delete the old space and its keys. It
 gives disappearing conversations to those who want them, without imposing
-that on everyone. What remains to specify is the policy field and how
-members' software agrees on the schedule. See
+that on everyone. A conversation has no owner, so each successor is one
+both members' software names; what remains to specify is the policy field
+that lets it do so without asking each time, and how the two agree on the
+schedule. See
 [decisions.md](decisions.md) D4.
 
 ## Redundancy targets and archives
@@ -210,7 +212,7 @@ rule.
 
 What remains to specify: the policy fields, the place labels, and whether
 holders of a shared space make themselves known to all members or only to
-its owners, since a list of holders is a list of machines to seize.
+its owner, since a list of holders is a list of machines to seize.
 
 ## Starting over
 

@@ -301,6 +301,9 @@ Losing a phone, the common case, does not.
 
 
 Amended by D26: owners and roots no longer remove each other.
+
+Amended by D56: in a space nobody removes anyone. The order of removal now
+applies to identity logs only.
 ---
 
 ### D16. Guardians decide recoveries; owners can only delay them
@@ -531,6 +534,8 @@ succession expresses without any rule choosing a winner.
 **Cost.** An owner cannot expel a co-owner. They can only leave with the
 members who follow them.
 
+*Amended by D56:* a space has one owner, or none.
+
 ---
 
 ### D27. One kind of removal; the remover decides what to keep
@@ -680,6 +685,9 @@ and a removed member can be added again and write.
 change of role.
 
 *Amended by D40:* only a membership's own identity can leave it.
+
+*Superseded by D56:* roles are only given, so an entry has no membership to
+name.
 
 ---
 
@@ -831,6 +839,8 @@ entries, so a stranger cannot.
 **Cost.** A second evaluation of a space whose members include a frozen
 identity. A frozen author's last entries that nobody built on are lost.
 
+*Superseded by D58.*
+
 ---
 
 ### D40. Only a membership's own identity leaves it, and leaving voids only its own key's concurrent work
@@ -849,6 +859,9 @@ voiding still stops the device that left from writing on by backdating.
 
 **Cost.** A member's other devices can write concurrently with a leave they
 had not seen, and those entries stand.
+
+*Superseded by D56:* leaving is a statement and voids nothing. Only the
+owner's `succeed` ends a space.
 
 ---
 
@@ -1193,6 +1206,9 @@ and become mutuals. Trust by default will sometimes be misplaced, and a person
 has to say so when it is. Being moved down can be noticed if someone watches for
 it.
 
+*Amended by D56:* taking someone out of a space is a succession. There is no
+`remove_member`.
+
 ---
 
 ### D51. Calls go where they are quickest, carried by whoever can help
@@ -1249,3 +1265,186 @@ computing is small. A device
 that carries a call uses its uplink for others while plugged in. And a device
 cannot tell whether its network is metered on every system: Linux takes none to
 be, so a laptop on a phone's hotspot helps until its software says otherwise.
+
+---
+
+D52 to D55 are on branches that were not merged into this line when D56 was
+written: D52 and D53 on `space-validity`, D54 on `folder-durability`, and D55
+on `frozen-members`. D56 and D58 replace D52 and D55.
+
+### D56. A space only grows, and has one owner
+
+**Choice.** Nothing in a space takes anything away. Members are added and
+roles are given; no member is removed and no role is lowered in place.
+Removing someone, lowering a role, or dropping a member who can no longer be
+trusted is the owner [succeeding](spec/spaces.md#succession) the space with a
+new one. A space has one owner, the author of its genesis, or none; a space
+with no owner has fixed members, who end it together. `remove_member` is
+gone, `leave` is a member's statement, and an entry no longer names a
+membership.
+
+**Replaces.** Removal and lowering in place, judged entry by entry against
+whatever was written at the same time: the space half of D15, D32 and D40.
+Several owners, any of whom could succeed a space (D26). And D52 and D55,
+which were drafted and never merged.
+
+**Why.** Reconciling needs agreement, and taking something away is where
+agreement is hard. An entry written before its author heard of a removal and
+one written afterwards with old parents look the same, and no rule without
+trusted time tells them apart (D15). Every answer so far was a rule about
+what is concurrent with what: layers by role, memberships as objects, a
+leave that voids only its own key's work, a lowered admin's additions, and
+then messages kept if someone who had not heard built on them. Each closed a
+finding and left the next. A succession needs no such rule: the successor's
+genesis says who is in it and what it starts from, and nothing in it is
+older than that. The specification already had it, for owners who part and
+for bounding history. One way to take something away is enough, and
+[principles.md](principles.md) says to delete the other.
+
+What is left is settled by each entry's own causal past, so a device judges
+an entry once. That also removes, at its root, the cost a review found:
+judging every entry against every other, on each new message.
+
+One owner follows from the first choice. A succession has to be followed
+without asking, or each removal would stop to ask every member. With two
+owners, whose successor to follow would need a rule, and either of them, or
+a thief holding one of their devices, could win it, with nobody above them.
+With one owner every conflict is between one person's devices, which their
+identity log settles. This is D26 taken one step further: nobody at the top
+removes a peer, so at the top there is one.
+
+**Cost.**
+
+- The owner is the only one who can remove anyone. Two parents can both add
+  to a family group; one of them can remove. If the owner is gone or frozen,
+  the members can still talk and add, and any of them can start a new space
+  from what they hold, which the others join by hand.
+- A member who should go can keep writing until the owner acts. Sessions and
+  keys cut off a member who left or is frozen sooner than that (D58).
+- A removal costs a wrap for every member and a new snapshot of the state:
+  in proportion to the space, not to the change.
+- A removal changes the space's id, so everything that names a space has to
+  follow a succession (D57).
+- What a member wrote just before being left out, and nobody had seen,
+  stays in the old space. D52 would have kept the part someone had answered.
+- A relationship has no owner, so its policy and protocol are what its
+  genesis gave it until both members start afresh.
+- A member who was left out can go on writing in the old space, with old
+  parents, entries that are valid there. They are outside the cut, so nothing
+  carries them and no device that followed shows them, but a device that has
+  not yet followed takes them like any others. Removal in place voided them.
+
+---
+
+### D57. A succession carries a space across whole
+
+**Choice.** A member's device follows a successor made by the same owner
+without asking, after checking that its initial state is the old space's at
+the cut it names. That state is fixed for good: the genesis pins the
+identity logs it was judged with. A successor made by anyone else is an
+offer. The initial state carries every node under the id it had. Chunks keep
+their keys and stay where they are. The old space's tokens serve the
+successor until each member replaces its own, and what a person arranged for
+the old space holds for the new one.
+
+An entry the succession had not seen is posted again by the device that
+wrote it, and by no one else: application ops only, and a change is posted
+**beside** whatever its writer had not seen, never over it. What whoever
+ended the space had seen and left outside the cut stays behind. Of several
+successors that one owner's devices named, the one with the smallest id
+stands. A succession written by a device that is later removed is kept, or
+dropped, as one thing: the owner's own is kept and put right in the
+successor, and a hand-off is kept only if the person says it was theirs.
+
+**Replaces.** A successor that every member was offered and accepted;
+entries concurrent with a `succeed` shown as changes to re-apply by hand;
+and an initial state "computed from the `succeed` entry's causal past",
+which had no single meaning once two entries could name one successor, and
+which changed whenever a key was removed afterwards.
+
+**Why.** Once a succession is the ordinary way to remove someone, it has to
+be invisible to everyone it does not concern. Nothing bulky needs to move. A
+reference carries its key, and a member left out already held every key the
+old space had, so encrypting old content again would protect nothing.
+
+Devices must agree on whether to follow, or a removal splits the group. So
+what they check cannot depend on when they check it. The state at the cut is
+judged over the cut's own causal past, with the identity logs as the genesis
+pins them, and a key removed later changes nothing about it.
+
+Work by members who had not heard of the succession is moved by no rule,
+because only a holder of both spaces could check where it came from, and a
+member who joins later holds one. The author's own device can say it again
+with no question of authority. `beside` exists because a new entry in a
+successor descends from its genesis and from everything written there
+since: without it, an edit posted again would silently replace edits its
+writer never saw, where before the succession they would have stood in
+conflict. Control ops are not posted again, because the owner may have
+ended the space to undo exactly what they did.
+
+A stolen owner device can only act as the owner, so the owner still owns
+whatever it made, and can undo it there. Going forward loses nothing, and
+going back would move everyone twice. A hand-off is the one thing the owner
+could not undo from inside, so it is never followed, or kept, without a
+person saying so.
+
+**Cost.**
+
+- Three fields on `start`, two on `succeed`, one on `create`, and a flag on
+  `set` and on `delete`.
+- An entry that was valid at the cut and is voided afterwards, because its
+  key was removed later, stays in the successor's state until someone
+  deletes it there. Removal in place dropped it by rule.
+- A change posted beside can show a conflict that the full history would
+  have settled.
+- Posting again depends on the device that wrote an entry coming back. If it
+  never does, the entry stays in the old space. Members who answered each
+  other across a partition wait on each other's devices.
+- While tokens are being replaced, a member who was left out can still fetch
+  the successor's ciphertext from hosts, and fill a mailbox up to its quota,
+  as after any rotation.
+- Until the owner removes it, a stolen owner device can move a group, or
+  offer it to a stranger.
+- Two of an owner's devices that each succeed a space before hearing of the
+  other leave one side to move again.
+- In a space with no owner, a proposal that was not taken up cannot be
+  withdrawn. The other member can take it up later, and the proposer's
+  device then asks its person instead of following.
+- A public space's address changes with every succession. Readers follow
+  the old one forward.
+- A member who was away through several successions needs each space on the
+  way to check the next. Where one is gone, the member is asked instead.
+
+---
+
+### D58. A frozen member is cut off, not voided
+
+**Choice.** Whether an author is frozen plays no part in which space entries
+are valid. A frozen identity is cut off by what already cuts people off:
+devices open no session with it, writers leave it out when a space's keys
+next change, and the owner leaves it out of a successor. A succession
+written by a frozen owner is not followed without asking.
+
+**Replaces.** D39's second evaluation of a space, under which a frozen
+author's entries counted only as far as others had built on them; and D55.
+
+**Why.** D39 answered an earlier rule, "reject every entry of a frozen
+author", which let whoever could freeze an identity destroy its spaces.
+Holding nothing against a frozen author's entries gives the same protection
+with no rule at all. What freezing says is that someone else may hold the
+identity's keys for good. That is a reason to stop sharing with it, which
+keys and a succession do. It is rarely a reason to distrust what it writes:
+in both ways an identity freezes, the keys that sign space entries are still
+the person's own devices. A phrase thief's root cannot add keys while the
+identity is contested, and a recovery that is evidence of misbehaving
+guardians is not applied (D38). Voiding their new work protected nobody.
+
+**Cost.** One path is weaker than under D39. A recovery that was applied
+stops being applied when a decision that conflicts with it comes into effect
+(D38), so the keys it had removed count again, in an identity that is now
+frozen. Whoever holds one of those keys can write in that identity's spaces,
+and what reaches a member is valid, until writers change the keys and the
+owner succeeds the space. Under D39 such an entry counted only if a member
+who had not heard of the freeze built on it. Getting there takes a majority
+of an identity's guardians misbehaving or stolen from. In a space with no
+owner, the other member can only stop using it.

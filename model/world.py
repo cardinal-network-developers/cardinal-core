@@ -17,10 +17,12 @@ Identity log ops:
     ("object", D)                advisory
 
 Space ops:
-    ("create",)                  genesis; the author becomes an owner
-    ("add_member", M, role)      role 0 reader .. 3 owner
-    ("remove_member", I)         I is a membership id: "<entry id>#<op index>"
-    ("succeed",)
+    ("start",)                   genesis only
+    ("add_member", M, role)      role 0 reader, 1 writer, 2 admin; 3 owner,
+                                 which only a genesis gives, and only to its
+                                 own author
+    ("leave",)                   a member's statement; changes no validity
+    ("succeed", S)               names the space S as successor
     ("keep", K, entry ids)
     ("app",)                     application data; writers and up
     ("reach",)                   reach node; anyone
@@ -45,13 +47,6 @@ class Entry:
     # spaces only
     author: str = None
     head: str = None               # cited head of the author's identity log
-    membership: str = None
-
-
-def membership_id(entry_id, index):
-    """A membership is named by the entry and the position of the op that
-    created it, as in spaces.md."""
-    return f"{entry_id}#{index}"
 
 
 class World:
@@ -327,90 +322,90 @@ def evaluate_identity(world, ident, ids, known=None):
 # ------------------------------------------------------------------ spaces
 
 ROLE_OPS = {
-    3: {"create", "add_member", "remove_member", "succeed", "keep", "app", "reach"},
-    2: {"add_member", "remove_member", "keep", "app", "reach"},
-    1: {"remove_member", "keep", "app", "reach"},
-    0: {"remove_member", "keep", "reach"},
+    3: {"add_member", "succeed", "leave", "keep", "app", "reach"},
+    2: {"add_member", "leave", "keep", "app", "reach"},
+    1: {"leave", "keep", "app", "reach"},
+    0: {"leave", "keep", "reach"},
 }
+
+
+def genesis_shape(e):
+    """What a genesis says of its space: (owner or None, the identities it
+    names, whether it is formed as spaces.md requires)."""
+    named = [(op[1], op[2]) for op in e.ops if op[0] == "add_member"]
+    owners = {m for (m, r) in named if r == 3}
+    owner = e.author if owners == {e.author} else None
+    mine = [r for (m, r) in named if m == e.author]
+    ok = (sum(1 for op in e.ops if op[0] == "start") == 1
+          and bool(mine)
+          and owners <= {e.author}
+          and sum(1 for (m, r) in named if r == 3) <= 1
+          and all(0 <= r <= 3 for (m, r) in named)
+          and (owner is not None or all(r < 2 for (m, r) in named))
+          and all(op[0] in ("start", "add_member") or op[0] in ROLE_OPS[max(mine)] - {"succeed"}
+                  for op in e.ops))
+    return owner, sorted({m for (m, r) in named}), ok
 
 
 def space_facts(world, space, ids):
     entries = {x: world.entries[x] for x in sorted(ids) if world.entries[x].log == space}
     f, anc = graph_facts(entries, prefix="s_")
-    for k in ("author", "skey", "cites", "mem", "incarnation", "inc_from", "adds", "s_rem",
-              "replaces", "s_succeed", "s_keep", "s_badops"):
+    for k in ("author", "skey", "cites", "adds", "s_names", "s_keep", "s_badops",
+              "s_badgenesis", "decider", "quorum"):
         f[k] = set()
-    role = {}
-    for x, e in entries.items():
-        for n, op in enumerate(e.ops):
-            if op[0] == "create":
-                role[membership_id(x, n)] = (e.author, 3, x)
-            if op[0] == "add_member":
-                role[membership_id(x, n)] = (op[1], op[2], x)
-    for i, (m, r, x) in role.items():
-        f["incarnation"].add((i, m, r))
-        f["inc_from"].add((i, x))
-        f["adds"].add((x, i))
+    owner = None
+    if space in entries:
+        owner, first, ok = genesis_shape(entries[space])
+        deciders = [owner] if owner else first
+        f["decider"] = {(m,) for m in deciders}
+        f["quorum"] = {(len(deciders),)}
+        if not ok:
+            f["s_badgenesis"].add((space,))
     for x, e in entries.items():
         f["author"].add((x, e.author))
         f["skey"].add((x, e.signer))
         f["cites"].add((x, e.head))
-        if e.membership:
-            f["mem"].add((x, e.membership))
-        ended, made = [], []
-        for n, op in enumerate(e.ops):
-            if op[0] == "remove_member":
-                f["s_rem"].add((x, op[1]))
-                ended.append(op[1])
-            elif op[0] == "add_member":
-                made.append(membership_id(x, n))
+        for op in e.ops:
+            if op[0] == "add_member":
+                f["adds"].add((x, op[1], op[2]))
             elif op[0] == "succeed":
-                f["s_succeed"].add((x,))
+                f["s_names"].add((x, op[1]))
             elif op[0] == "keep":
                 for t in op[2]:
                     f["s_keep"].add((x, op[1], t))
-        for i in ended:
-            for j in made:
-                if i in role and role[i][0] == role[j][0] and role[j][1] < role[i][1]:
-                    f["replaces"].add((x, i, j))
+        if not e.parents:
+            continue                   # a genesis is judged by its shape
         for r in (0, 1, 2, 3):
             bad = False
             for op in e.ops:
-                if op[0] not in ROLE_OPS[r]:
-                    bad = True
-                elif op[0] == "create" and entries[x].parents:
-                    bad = True
-                elif op[0] == "add_member" and not (op[2] < r or (op[2] == r and r >= 2)):
-                    bad = True
-                elif op[0] == "remove_member":
-                    tgt = role.get(op[1])
-                    own = op[1] == e.membership
-                    if not own and (tgt is None or tgt[1] >= r):
-                        bad = True
+                if op[0] == "succeed":
+                    # the owner's alone; with no owner, every member's
+                    bad = bad or (owner is not None and r != 3)
+                elif op[0] not in ROLE_OPS[r]:
+                    bad = True         # includes a start outside a genesis
+                elif op[0] == "add_member" and not 0 <= op[2] <= 2:
+                    bad = True         # only a genesis names an owner
             if bad:
                 f["s_badops"].add((x, r))
     return f, entries
 
 
-def evaluate_space(world, space, ids, ignore_frozen=False, void=(), kept=None):
+def evaluate_space(world, space, ids, void=()):
     """Evaluate a space over the closure of `ids`.
 
-    A frozen author's entries count only as far as valid entries by authors
-    who are not frozen built on them, as judged with no author frozen; so a
-    space with a frozen author is evaluated twice. With ignore_frozen, every
-    author is treated as not frozen. Entries by authors in `void` count for
-    nothing; `kept` fixes the frozen entries kept. The fuzzer uses these
-    three to compare."""
+    Entries by authors in `void` count for nothing; the fuzzer uses that to
+    ask what one identity's entries did to everyone else's."""
     ids = world.closure(ids)
     f, entries = space_facts(world, space, ids)
     if void:
         f["author"] = {(x, ("void", a) if a in void else a) for (x, a) in f["author"]}
     authors = sorted({e.author for e in entries.values()})
-    for k in ("id_effective_at", "id_removed", "id_removed_at", "id_frozen", "kept_frozen"):
+    for k in ("id_effective_at", "id_removed", "id_removed_at"):
         f[k] = set()
     for a in authors:
         # the verifier's identity logs: everything it holds about the author,
-        # including guardians' confirmations
+        # including guardians' confirmations. Whether the author is frozen
+        # is not asked: a frozen member's entries are judged like anyone's.
         r = evaluate_identity(world, a, frozenset(world.entries))
         for (k, h) in r["effective_at"]:
             f["id_effective_at"].add((a, k, h))
@@ -418,21 +413,9 @@ def evaluate_space(world, space, ids, ignore_frozen=False, void=(), kept=None):
             f["id_removed"].add((a, k))
         for (k, h) in r["removed_at"]:
             f["id_removed_at"].add((a, k, h))
-        if r["frozen"] and not ignore_frozen:
-            f["id_frozen"].add((a,))
-    frozen = {a for (a,) in f["id_frozen"]}
-    if frozen and kept is None:
-        nf = evaluate_space(world, space, ids, ignore_frozen=True, void=void)
-        anc = ancestry(entries)
-        kept = {y for (y,) in nf["author_ok"] if entries[y].author in frozen
-                and any(y in anc[x] for (x,) in nf["valid"]
-                        if entries[x].author not in frozen)}
-    f["kept_frozen"] = {(y,) for y in (kept or ()) if y in entries}
     rel = evaluate(PROGRAMS["space"], f)
-    out = {k: rel.get(k, set()) for k in (
-        "valid", "member", "author_ok", "rm2", "rm1", "rm0", "leave", "closed", "ended")}
-    out["kept_frozen"] = {y for (y,) in f["kept_frozen"]}
-    return out
+    return {k: rel.get(k, set()) for k in (
+        "valid", "member", "author_ok", "named", "closed", "candidate", "successor")}
 
 
 # ----------------------------------------------------------------- builder
@@ -469,18 +452,23 @@ class Builder:
         self.last[log] = name
         return name
 
-    def space(self, name, author, signer, head=None):
-        e = Entry(name, name, (), signer, (("create",),), author=author,
-                  head=head or self.last[author], membership=membership_id(name, 0))
+    def space(self, name, author, signer, head=None, members=None):
+        """A genesis. Its author is the owner, unless `members`, a list of
+        (identity, role), names the first members instead."""
+        if members is None:
+            members = [(author, 3)]
+        ops = (("start",),) + tuple(("add_member", m, r) for (m, r) in members)
+        e = Entry(name, name, (), signer, ops, author=author,
+                  head=head or self.last[author])
         self.w.put(e, "space")
         self.last[name] = name
-        return membership_id(name, 0)
+        return name
 
-    def swrite(self, space, name, author, signer, membership, ops, parents=None, head=None):
+    def swrite(self, space, name, author, signer, ops, parents=None, head=None):
         if parents is None:
             parents = self.heads(space)
         e = Entry(name, space, tuple(parents), signer, tuple(ops), author=author,
-                  head=head or self.last[author], membership=membership)
+                  head=head or self.last[author])
         self.w.put(e, "space")
         self.last[space] = name
         return name

@@ -372,142 +372,250 @@ def people(b, *names):
         b.identity(n, "r" + n, admin="a" + n, devices=("p" + n,))
 
 
+def valid(r):
+    return {x for (x,) in r["valid"]}
+
+
+def successor(r):
+    return {s for (s,) in r["successor"]}
+
+
 @scenario
-def U7_witnessing_does_not_loop_through_membership():
+def U7_witnessing_does_not_loop_through_members():
     b = Builder()
     people(b, "Ana", "Bob")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "X", "Ana", "pAna", ana, [("add_member", "Bob", 1)])
-    bob = "X#0"
-    b.swrite("S", "W", "Ana", "aAna", ana, [("remove_member", bob)])
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "X", "Ana", "pAna", [("add_member", "Bob", 1)])
+    b.swrite("S", "W", "Ana", "aAna", [("app",)])
+    b.swrite("S", "bob", "Bob", "pBob", [("app",)])
     b.write("Ana", "lost", "aAna", [("rem", "pAna")], parents=["Ana"])
     r = b.sp("S")
-    assert {("X",), ("W",)} <= r["valid"] and (bob,) not in r["member"]
+    assert {"X", "W", "bob"} <= valid(r) and ("Bob", 1) in r["member"]
 
 
 @scenario
-def U8a_lowering_a_role_keeps_allowed_concurrent_work():
+def roles_are_only_given():
+    # adding someone again takes nothing away: there is no lowering, and an
+    # admin's additions stand whatever is written beside them or after
+    b = Builder()
+    people(b, "Ana", "Ben", "Cy")
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Ben", 2)])
+    b.swrite("S", "again", "Ana", "aAna", [("add_member", "Ben", 0)])
+    b.swrite("S", "add", "Ben", "pBen", [("add_member", "Cy", 1)])
+    b.swrite("S", "cy", "Cy", "pCy", [("app",)])
+    b.swrite("S", "old", "Ben", "pBen", [("add_member", "Cy", 2)], parents=["e1"])
+    r = b.sp("S")
+    assert {"add", "cy", "old"} <= valid(r)
+    assert {("Ben", 2), ("Ben", 0), ("Cy", 1), ("Cy", 2)} <= r["member"]
+
+
+@scenario
+def a_role_counts_from_the_entry_that_gave_it():
     b = Builder()
     people(b, "Ana", "Ben")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 2)])
-    ben = "e1#0"
-    b.swrite("S", "msg", "Ben", "pBen", ben, [("app",)], parents=["e1"])
-    b.swrite("S", "add", "Ben", "pBen", ben, [("add_member", "Cy", 1)], parents=["e1"])
-    b.swrite("S", "lower", "Ana", "aAna", ana,
-             [("remove_member", ben), ("add_member", "Ben", 1)], parents=["e1"])
-    b.swrite("S", "msg2", "Ben", "pBen", "lower#1", [("app",)], parents=["lower", "msg", "add"])
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Ben", 0)])
+    b.swrite("S", "e2", "Ana", "aAna", [("add_member", "Ben", 1)])
+    b.swrite("S", "early", "Ben", "pBen", [("app",)], parents=["e1"])   # still a reader there
+    b.swrite("S", "late", "Ben", "pBen", [("app",)], parents=["e2"])
     r = b.sp("S")
-    assert ("msg",) in r["valid"] and ("add",) not in r["valid"] and ("msg2",) in r["valid"]
+    assert "early" not in valid(r) and "late" in valid(r)
 
 
 @scenario
-def U8a_removed_member_can_be_added_again():
+def leaving_is_a_statement():
     b = Builder()
     people(b, "Ana", "Cy")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Cy", 1)])
-    b.swrite("S", "e2", "Ana", "aAna", ana, [("remove_member", "e1#0")])
-    b.swrite("S", "old", "Cy", "pCy", "e1#0", [("app",)])
-    b.swrite("S", "e3", "Ana", "aAna", ana, [("add_member", "Cy", 1)])
-    b.swrite("S", "new", "Cy", "pCy", "e3#0", [("app",)])
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Cy", 1)])
+    b.swrite("S", "bye", "Cy", "pCy", [("leave",)])
+    b.swrite("S", "back", "Cy", "pCy", [("app",)])
+    b.swrite("S", "old", "Cy", "pCy", [("app",)], parents=["e1"])
     r = b.sp("S")
-    assert ("old",) not in r["valid"] and ("new",) in r["valid"]
-
-
-@scenario
-def U8b_leaving_cannot_be_backdated_around():
-    b = Builder()
-    people(b, "Ana", "Cy")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Cy", 1)])
-    b.swrite("S", "bye", "Cy", "pCy", "e1#0", [("remove_member", "e1#0")])
-    b.swrite("S", "late", "Cy", "pCy", "e1#0", [("app",)], parents=["e1"])
-    r = b.sp("S")
-    assert ("bye",) in r["valid"] and ("late",) not in r["valid"]
+    assert {"bye", "back", "old"} <= valid(r) and ("Cy", 1) in r["member"]
 
 
 @scenario
 def succession_closes_the_old_space():
     b = Builder()
     people(b, "Ana", "Ben")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 2)])
-    b.swrite("S", "concurrent", "Ben", "pBen", "e1#0", [("app",)], parents=["e1"])
-    b.swrite("S", "succ", "Ana", "aAna", ana, [("succeed",)], parents=["e1"])
-    b.swrite("S", "after", "Ben", "pBen", "e1#0", [("app",)], parents=["succ", "concurrent"])
-    b.swrite("S", "anaback", "Ana", "aAna", ana, [("app",)], parents=["e1"])
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Ben", 2)])
+    b.swrite("S", "inflight", "Ben", "pBen", [("app",)], parents=["e1"])
+    b.swrite("S", "succ", "Ana", "aAna", [("succeed", "T")], parents=["e1"])
+    b.swrite("S", "after", "Ben", "pBen", [("app",)], parents=["succ", "inflight"])
+    b.swrite("S", "addafter", "Ben", "pBen", [("add_member", "Ben", 2)], parents=["succ"])
     r = b.sp("S")
-    assert ("concurrent",) in r["valid"] and ("after",) not in r["valid"]
-    assert ("anaback",) not in r["valid"]
+    assert {"succ", "inflight"} <= valid(r) and not {"after", "addafter"} & valid(r)
+    assert successor(r) == {"T"}
 
 
 @scenario
-def U9_adding_an_existing_member_changes_nothing():
+def only_the_owner_ends_a_space():
     b = Builder()
-    people(b, "Ana", "Ben")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 2)])
-    b.swrite("S", "e2", "Ben", "pBen", "e1#0", [("add_member", "Ana", 0)])
-    b.swrite("S", "e3", "Ana", "aAna", ana, [("app",)])
+    people(b, "Ana", "Ben", "Eve")
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Ben", 2)])
+    b.swrite("S", "coup", "Ben", "pBen", [("succeed", "B")])
+    b.swrite("S", "crown", "Ben", "pBen", [("add_member", "Ben", 3)], parents=["e1"])
+    b.swrite("S", "eve", "Eve", "pEve", [("succeed", "E")], parents=["S"])
+    b.swrite("S", "work", "Ana", "aAna", [("app",)])
     r = b.sp("S")
-    assert ("e3",) in r["valid"] and (ana,) in r["member"]
+    assert not {"coup", "crown", "eve"} & valid(r) and "work" in valid(r)
+    assert not successor(r) and {m for (m, ro) in r["member"] if ro == 3} == {"Ana"}
 
 
 @scenario
-def T3_owners_cannot_remove_owners():
+def of_two_successors_the_smallest_id_stands():
+    # two of the owner's devices each succeed before hearing of the other
     b = Builder()
     people(b, "Ana", "Ben")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 3)])
-    b.swrite("S", "coup", "Ben", "pBen", "e1#0", [("remove_member", ana)], parents=["S"] and ["e1"])
-    b.swrite("S", "e2", "Ana", "aAna", ana, [("app",)], parents=["e1"])
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Ben", 1)])
+    b.swrite("S", "s2", "Ana", "aAna", [("succeed", "T2")], parents=["e1"])
+    b.swrite("S", "s1", "Ana", "pAna", [("succeed", "T1")], parents=["e1"])
+    b.swrite("S", "x", "Ben", "pBen", [("app",)], parents=["s2"])
     r = b.sp("S")
-    assert ("coup",) not in r["valid"] and ("e2",) in r["valid"] and (ana,) in r["member"]
+    assert {"s1", "s2"} <= valid(r) and "x" not in valid(r) and successor(r) == {"T1"}
+    # a succeed that descends from one is invalid like any entry there, and
+    # names nothing, however small the id it names
+    b.swrite("S", "s0", "Ana", "aAna", [("succeed", "T0")], parents=["s1"])
+    r = b.sp("S")
+    assert "s0" not in valid(r) and successor(r) == {"T1"}
+
+
+@scenario
+def V2_a_stolen_phone_s_succession_stands_or_falls_with_its_key():
+    b = Builder()
+    people(b, "Ana", "Ben")
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Ben", 1)])
+    b.swrite("S", "b1", "Ben", "pBen", [("app",)])
+    # a thief holding Ana's phone succeeds the space, from an old point
+    b.swrite("S", "t", "Ana", "pAna", [("succeed", "T")], parents=["e1"])
+    b.swrite("S", "b2", "Ben", "pBen", [("app",)], parents=["t", "b1"])
+    r = b.sp("S")
+    assert successor(r) == {"T"} and "b1" in valid(r) and "b2" not in valid(r)
+    # Ana removes the phone. Nothing of hers built on the succeed, so it is
+    # void, the space is open again, and nothing honest was lost
+    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    r = b.sp("S")
+    assert not successor(r) and "t" not in valid(r) and {"e1", "b1", "b2"} <= valid(r)
+    # or she keeps it, and puts things right in the successor. A keep counts
+    # by its signature alone, so it works in the space it closes
+    b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("t",))], parents=["t"], head="rm")
+    r = b.sp("S")
+    assert successor(r) == {"T"} and "t" in valid(r) and not {"b2", "k"} & valid(r)
+
+
+@scenario
+def a_space_with_no_owner_ends_when_every_member_says_so():
+    b = Builder()
+    people(b, "Ana", "Ben", "Cy")
+    b.space("R", "Ana", "aAna", members=[("Ana", 1), ("Ben", 1)])
+    b.swrite("R", "m1", "Ben", "pBen", [("app",)])
+    b.swrite("R", "add", "Ana", "aAna", [("add_member", "Cy", 0)], parents=["m1"])
+    b.swrite("R", "pa", "Ana", "aAna", [("succeed", "T")], parents=["m1"])
+    b.swrite("R", "m2", "Ana", "aAna", [("app",)], parents=["pa"])
+    r = b.sp("R")
+    # nobody may add to it, and one member's word ends nothing
+    assert {"m1", "pa", "m2"} <= valid(r) and "add" not in valid(r) and not successor(r)
+    b.swrite("R", "pb", "Ben", "pBen", [("succeed", "T")], parents=["m2"])
+    b.swrite("R", "m3", "Ben", "pBen", [("app",)], parents=["pb"])
+    b.swrite("R", "m4", "Ana", "aAna", [("app",)], parents=["m2"])
+    r = b.sp("R")
+    # closed is what descends from both namings; what had seen only one stands
+    assert successor(r) == {"T"} and {"m2", "pb", "m4"} <= valid(r) and "m3" not in valid(r)
+    # naming different successors agrees on none
+    c = Builder()
+    people(c, "Ana", "Ben")
+    c.space("R", "Ana", "aAna", members=[("Ana", 1), ("Ben", 1)])
+    c.swrite("R", "pa", "Ana", "aAna", [("succeed", "T1")], parents=["R"])
+    c.swrite("R", "pb", "Ben", "pBen", [("succeed", "T2")], parents=["R"])
+    c.swrite("R", "m", "Ben", "pBen", [("app",)])
+    r = c.sp("R")
+    assert not successor(r) and "m" in valid(r)
+
+
+@scenario
+def a_genesis_names_one_owner_its_author_or_none():
+    for members in ([("Ana", 3), ("Ben", 3)],      # two owners
+                    [("Ana", 1), ("Ben", 3)],      # an owner who did not write it
+                    [("Ana", 1), ("Ben", 2)],      # no owner, yet an admin
+                    [("Ben", 1)]):                 # its author is not in it
+        b = Builder()
+        people(b, "Ana", "Ben")
+        b.space("S", "Ana", "aAna", members=members)
+        b.swrite("S", "x", "Ben", "pBen", [("app",)])
+        assert not valid(b.sp("S")), members
 
 
 @scenario
 def removed_device_entries_need_a_witness():
     b = Builder()
     people(b, "Ana")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "p1", "Ana", "pAna", ana, [("app",)])           # seen by the laptop
-    b.swrite("S", "w", "Ana", "aAna", ana, [("app",)])
-    b.swrite("S", "p2", "Ana", "pAna", ana, [("app",)], parents=["p1"])   # never seen
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "p1", "Ana", "pAna", [("app",)])           # seen by the laptop
+    b.swrite("S", "w", "Ana", "aAna", [("app",)])
+    b.swrite("S", "p2", "Ana", "pAna", [("app",)], parents=["p1"])   # never seen
     b.write("Ana", "rm", "aAna", [("rem", "pAna")])
     r = b.sp("S")
-    assert ("p1",) in r["valid"] and ("p2",) not in r["valid"]
-    b.swrite("S", "k", "Ana", "aAna", ana, [("keep", "pAna", ("p2",))], head="rm")
-    assert ("p2",) in b.sp("S")["valid"]
+    assert "p1" in valid(r) and "p2" not in valid(r)
+    b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("p2",))], head="rm")
+    assert "p2" in valid(b.sp("S"))
+
+
+@scenario
+def a_removed_device_s_additions_fall_with_it():
+    # the one way an entry is voided from outside its own past: a signature
+    # it rests on stops counting
+    b = Builder()
+    people(b, "Ana", "Ben")
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "add", "Ana", "pAna", [("add_member", "Ben", 1)])
+    b.swrite("S", "ben", "Ben", "pBen", [("app",)])
+    assert {"add", "ben"} <= valid(b.sp("S"))
+    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    r = b.sp("S")
+    assert not {"add", "ben"} & valid(r) and ("Ben", 1) not in r["member"]
+    b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("add",))], head="rm")
+    assert {"add", "ben"} <= valid(b.sp("S"))
 
 
 @scenario
 def U13_keep_after_recovery_from_nothing():
     b = Builder()
     guarded(b, "Ana")
-    ana = b.space("S", "Ana", "A0")
-    b.swrite("S", "old", "Ana", "D0", ana, [("app",)])
+    b.space("S", "Ana", "A0")
+    b.swrite("S", "old", "Ana", "D0", [("app",)])
     b.write("Ana", "rec", "N", [("recover", "N", (), "Ana")])
     confirm(b, "G1", "c1", "rec")
     confirm(b, "G2", "c2", "rec")
     b.write("Ana", "n1", "N", [("add", "A9", 2)])
     r = b.sp("S")
-    assert ("old",) not in r["valid"] and ("S",) not in r["valid"]
-    b.swrite("S", "k", "Ana", "A9", ana,
+    assert not {"old", "S"} & valid(r)
+    b.swrite("S", "k", "Ana", "A9",
              [("keep", "D0", ("old",)), ("keep", "A0", ("S",))], head="n1")
     r = b.sp("S")
-    assert {("S",), ("old",), ("k",)} <= r["valid"], r["valid"]
+    assert {"S", "old", "k"} <= valid(r), r["valid"]
 
 
 @scenario
-def frozen_author_writes_nothing():
+def a_frozen_member_is_judged_like_anyone():
+    # freezing cuts an identity off by sessions and by keys, and the owner
+    # succeeds the space without it. No rule voids what its keys wrote
     b = Builder()
     people(b, "Ana")
     b.identity("Tom", "R0", admin="aTom")
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "e1", "Ana", "aAna", [("add_member", "Tom", 1)])
+    b.swrite("S", "t1", "Tom", "aTom", [("app",)])
     b.write("Tom", "own", "R0", [("add", "R1", 3), ("rem", "R0")])
-    tom = b.space("S", "Tom", "aTom", head="Tom")
     b.write("Tom", "thief", "R0", [("add", "R2", 3), ("rem", "R0")], parents=["Tom"])
-    assert ("S",) not in b.sp("S")["valid"]
+    assert b.ident("Tom")["frozen"]
+    b.swrite("S", "t2", "Tom", "aTom", [("app",)], head="Tom")
+    assert {"t1", "t2"} <= valid(b.sp("S"))
 
 
 # ------------------------------------------------------------ guardian webs
@@ -611,39 +719,6 @@ def concession_thief_of_frozen_guardian_still_votes_once():
 
 
 # ------------------------------------------------------------ cold review V
-
-@scenario
-def V1_only_a_membership_s_own_identity_ends_it():
-    b = Builder()
-    people(b, "Ana", "Ben", "Eve")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 0)])
-    b.swrite("S", "work", "Ana", "aAna", ana, [("app",)])
-    # Ben writes under Ana's membership, ending it; Eve, a non-member, succeeds
-    b.swrite("S", "forge", "Ben", "pBen", ana, [("remove_member", ana)], parents=["S"])
-    b.swrite("S", "forge2", "Eve", "pEve", ana, [("succeed",)], parents=["S"])
-    r = b.sp("S")
-    assert {("S",), ("e1",), ("work",)} <= r["valid"], r["valid"]
-    assert (ana,) in r["member"] and not r["leave"]
-
-
-@scenario
-def V2_a_stolen_phone_cannot_erase_its_owner_s_history():
-    b = Builder()
-    people(b, "Ana", "Ben")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 1)])
-    b.swrite("S", "b1", "Ben", "pBen", "e1#0", [("app",)])
-    b.swrite("S", "a2", "Ana", "aAna", ana, [("app",)])
-    # a thief holding Ana's phone backdates a succeed to genesis; her laptop
-    # writes once more before she notices, which witnesses it
-    b.swrite("S", "t", "Ana", "pAna", ana, [("succeed",)], parents=["S"])
-    b.swrite("S", "a3", "Ana", "aAna", ana, [("app",)])
-    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
-    r = b.sp("S")
-    assert {("S",), ("e1",), ("b1",), ("a2",)} <= r["valid"], r["valid"]
-    assert ("e1#0",) in r["member"]
-
 
 @scenario
 def V3_power_is_fixed_by_the_first_add_and_removals_go_down():
@@ -763,16 +838,16 @@ def V5_a_root_removed_by_recovery_cannot_change_an_unguarded_policy():
 
 
 @scenario
-def V6_freezing_an_author_keeps_what_others_built_on():
+def V6_freezing_an_author_voids_nothing_in_a_space():
     b = Builder()
     guarded(b, "Ana")
     people(b, "Ben")
     for h in ("H1", "H2", "H3"):
         b.identity(h, "r" + h, admin="a" + h)
-    ana = b.space("S", "Ana", "A0")
-    b.swrite("S", "e1", "Ana", "A0", ana, [("add_member", "Ben", 1)])
-    b.swrite("S", "ben", "Ben", "pBen", "e1#0", [("app",)])
-    b.swrite("S", "last", "Ana", "A0", ana, [("app",)])
+    b.space("S", "Ana", "A0")
+    b.swrite("S", "e1", "Ana", "A0", [("add_member", "Ben", 1)])
+    b.swrite("S", "ben", "Ben", "pBen", [("app",)])
+    b.swrite("S", "last", "Ana", "A0", [("app",)])
     b.write("Ana", "s", "A0", [("policy", "Ana", ("H1", "H2", "H3"), 2)])
     confirm(b, "G1", "c1", "s")
     confirm(b, "G2", "c2", "s")
@@ -783,8 +858,9 @@ def V6_freezing_an_author_keeps_what_others_built_on():
     i = b.ident("Ana")
     assert i["frozen"] and "rec" not in {d for (d,) in i["applied"]}
     assert "A0" in keys(i), "a tainted recovery is not applied"
-    r = b.sp("S")
-    assert {("S",), ("e1",), ("ben",)} <= r["valid"] and ("last",) not in r["valid"], r
+    # those who can freeze an identity cannot destroy its spaces: nothing in
+    # them depends on whether an author is frozen
+    assert {"S", "e1", "ben", "last"} <= valid(b.sp("S"))
 
 
 @scenario
@@ -805,25 +881,6 @@ def V7_thresholds_must_be_a_majority():
 
 
 @scenario
-def V8_lowering_an_admin_discards_its_concurrent_adds():
-    # documented, not fixed: keeping them would let a lowered admin backdate
-    # additions forever. Software warns, and the owner adds the member again.
-    b = Builder()
-    people(b, "Ana", "Ben", "Cy")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 2)])
-    b.swrite("S", "addcy", "Ben", "pBen", "e1#0", [("add_member", "Cy", 1)], parents=["e1"])
-    b.swrite("S", "cy1", "Cy", "pCy", "addcy#0", [("app",)], parents=["addcy"])
-    b.swrite("S", "low", "Ana", "aAna", ana,
-             [("remove_member", "e1#0"), ("add_member", "Ben", 1)], parents=["e1"])
-    r = b.sp("S")
-    assert ("addcy",) not in r["valid"] and ("cy1",) not in r["valid"]
-    b.swrite("S", "again", "Ana", "aAna", ana, [("add_member", "Cy", 1)])
-    b.swrite("S", "cy2", "Cy", "pCy", "again#0", [("app",)])
-    assert ("cy2",) in b.sp("S")["valid"]
-
-
-@scenario
 def V10_decisions_are_alone_and_signed_by_a_key_in_effect():
     b = Builder()
     guarded(b)
@@ -839,17 +896,6 @@ def V10_decisions_are_alone_and_signed_by_a_key_in_effect():
     confirm(c, "G1", "c1", "s")
     confirm(c, "G2", "c2", "s")
     assert "s" not in effect(c.ident("I"))
-
-
-@scenario
-def V11_memberships_are_named_by_entry_and_position():
-    b = Builder()
-    people(b, "Ana", "Ben")
-    ana = b.space("S", "Ana", "aAna")
-    b.swrite("S", "e1", "Ana", "aAna", ana, [("add_member", "Ben", 0), ("add_member", "Ben", 2)])
-    b.swrite("S", "w", "Ben", "pBen", "e1#1", [("app",)])
-    r = b.sp("S")
-    assert {("e1#0",), ("e1#1",)} <= r["member"] and ("w",) in r["valid"]
 
 
 # ------------------------------------------------------------ evolution
