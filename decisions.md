@@ -1604,3 +1604,42 @@ never is.
 does the same, costs about 35 bytes an entry, and has to be done again for
 every kind. Leaving the formats alone and saying which of several keys counts
 keeps every form on every device for good.
+
+---
+
+### D60. An entry says which keys its wraps were made for
+
+**Choice.** An entry that carries wraps lists, inside the entry, the
+fingerprint of each encryption key they were made for (field 9). The keys an
+epoch was wrapped for are its holders. A writer rotates when the current
+epoch has a holder it should not have, or was never wrapped for someone it
+should have been.
+
+**Replaces.** Three reasons to rotate "since the epoch began": a member's
+key changed, a member left, the writer learned of a freeze.
+
+**Why.** Found by building it. Those reasons were about what one device
+remembered. Nothing in a space said whom an epoch had been wrapped for, so
+after a restart, or on the person's other device, software could not tell
+whether the current epoch already left someone out. It could rotate again to
+be sure, at a wrap for every member each time, or not rotate, and leave a
+removed device reading. The implementer chose a third rule, and said that
+another implementer would not choose the same.
+
+With the holders written down, the three reasons become one test that reads
+only the entries and the identity logs, so every device answers alike.
+Writing it that way also showed a case the old text missed: someone added at
+the same time as a rotation was never given the new key, and nothing told
+anyone to give it.
+
+**Cost.**
+
+- 32 bytes for each wrap, beside a wrap of about 1.2 KB.
+- Members can read which keys an epoch went to. They already know who the
+  members are. A host learns nothing: the list is inside the entry.
+- The list is its writer's word. A writer can leave out a key it wrapped
+  for, as it could always hand the key to anyone. It can list a key it did
+  not wrap for, and that member is shut out until it is noticed.
+- A writer whose copy of a member's identity log is behind sees a holder it
+  cannot place, and has to fetch that log before it can tell whether to
+  rotate.
