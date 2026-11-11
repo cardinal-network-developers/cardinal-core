@@ -29,17 +29,28 @@ this file. Where a note disagrees with [spec/](spec/) or
   outcomes they must give. *Tried:* Cardinal Node embeds a port of the
   evaluator, runs the model's scenarios and fuzzer histories through it and
   through the Python, and checks its own fast path against it.
+- **Compare in three orders of arrival.** A fast path keeps what it found
+  when each entry arrived, so most of its mistakes are about order. Feed
+  each history in the order it was written; shuffled, comparing after every
+  entry and not only at the end; and with the identity logs arriving late
+  and changing under entries already judged. *Tried:* Cardinal Node.
 - **Put a flaw in on purpose.** A test that has never failed has not been
   shown to test anything. Break one rule at a time and see that something
   notices ([model/README.md](model/README.md) lists the flaws tried on the
-  space rules). *Tried:* on the model.
+  space rules). *Tried:* twelve flaws in the model's rules, and sixteen in
+  Cardinal Node's fast path, two of which nothing noticed until a test was
+  added for them.
 
 ## Spaces
 
 ### Judging an entry once
 
 *For:* making a message cost the same in a long space as in a new one.
-*Untried.*
+*Tried:* Cardinal Node. Taking an entry that builds on everything held
+(opening it, checking its signature, judging it, applying it) took about
+50 µs at the 200th entry, the 2,000th and the 20,000th alike, in a space of
+two people on one laptop. Running the rules as written over the same
+history took 13 ms at 100 entries and 2 s at 800.
 
 Everything about an entry except its signature is settled by its own causal
 past ([spaces.md](spec/spaces.md#which-entries-are-valid)). So keep, with
@@ -56,44 +67,99 @@ whether it is valid, and which roles each identity held there.
   space with an owner is closed if its set holds a `succeed` of the owner
   whose signature counts. With no owner, count the members with a `succeed`
   naming one successor in the set.
-- **Spaces nobody can add to.** An account space, a files space with one
-  member, and a relationship have the members their genesis names, for good.
-  There the role of an author is a lookup in the genesis, and an entry is
-  valid if its signature counts, its ops are its role's, and the space had
-  not ended. Most of a person's spaces are of this kind. *Tried in part:*
-  Cardinal Node judges a space whose only member is its creator this way.
+- **Share the sets.** An entry with one parent, where that parent is neither
+  an addition nor a `succeed`, has its parent's set: point at it and copy
+  nothing. A merge whose sides hold the same set, or where one holds the
+  other's, points at the larger. Almost every entry then costs one pointer.
+- **Look in the genesis first.** The roles a genesis gives are in every
+  entry's past and need no bit. In a space nobody adds to, which is most of
+  a person's spaces, that is the whole of it: a role is a lookup in the
+  genesis.
 
 ### When a signature changes
 
-*For:* touching only what a change can reach. *Untried.*
+*For:* touching only what a change can reach. *Tried:* Cardinal Node, tested
+against the rules and not timed.
 
 A signature starts or stops counting when its author's identity log changes
-which keys count, or when a witness or a `keep` arrives. Index entries by
-author and signing key. When a key's standing changes, judge that key's
-entries again. Only two kinds of entry have anything resting on them: an
-`add_member`, on which everything written by the member it added rests, and
-a `succeed`, on which the closing of everything after it rests. If neither
-changed, stop. If one did, the bit sets above say which entries descend from
-it.
+which keys count, when a witness or a `keep` arrives, or when an entry
+arrives that a `keep` already held lists.
+
+- **Work out one author's signatures together.** An entry of one key can
+  witness an entry of another of the author's removed keys, which then
+  witnesses a third. Judging only the key that changed is not enough: go
+  round all of that author's keys until nothing changes.
+- **Keep the entries that are waiting, by author and key.** Only an entry
+  whose key was removed, and which nothing witnesses yet, can be witnessed.
+  Keep those apart. The table is usually empty, and a new entry that cites a
+  head already holding a key's removal can skip that key's entries whole.
+- **Then follow what rested on it.** Only two kinds of entry have anything
+  resting on them: an `add_member`, on which everything written by the
+  member it added rests, and a `succeed`, on which the closing of everything
+  after it rests. If neither changed, stop. If one did, the bit sets above
+  say which entries descend from it. Cardinal Node scans the log order from
+  the first changed entry instead, which is simple, correct, and as slow as
+  the space is long.
 
 ### Valid heads
 
-*For:* choosing parents without a search. *Untried.*
+*For:* choosing parents without a search, and for keeping the common case
+fast. *Tried:* Cardinal Node.
 
 A new entry's parents are the heads of what its writer holds valid. Keep
-that set as entries arrive: a valid entry enters it and its valid parents
-leave. When an entry stops being valid, its valid parents come back unless
-another valid entry descends from them, which is the only case that needs a
-walk.
+that set as entries arrive: a valid entry enters it, and every valid head
+the new entry descends from leaves. Those are usually its parents, but not
+always: another device may have built on an entry this one holds invalid,
+and the valid heads are then further back. When an entry stops being valid,
+its valid parents come back unless another valid entry descends from them,
+which is the only case that needs a walk.
+
+Use the same set to decide whether an entry can simply be applied on top of
+the state: it can if it descends from every *valid* head. An entry held
+invalid is a head for good, because nobody builds on it, so a test against
+all heads fails for every entry after the first invalid one.
+
+### Log order, one entry at a time
+
+*For:* keeping [log order](spec/identity.md#entries) without working it out
+again. *Tried:* Cardinal Node. Beside one invalid head, taking the 2,000th
+entry fell from 732 µs to 51 µs.
+
+A new entry has no descendants, so placing it moves nothing else. It goes
+after the last of its parents, immediately before the first entry from
+there on whose id is larger than its own, or at the end.
 
 ### An identity's keys at a cited head
 
-*For:* not evaluating an identity log once per space entry. *Untried.*
+*For:* not evaluating an identity log once per space entry. *Tried:*
+Cardinal Node, more simply than first suggested here.
 
-A space entry cites a head of its author's log, and the question asked of it
-is always the same: was this key in effect there, and has it been removed
-since. Authors cite few distinct heads. Keep the answer per identity and
-head, and throw it away when that identity's log changes.
+A space asks one thing of an identity log: was this key in effect at this
+head, and has it been removed since. The evaluation of the log already
+answers that for every key and head. Keep its result. When the log changes,
+evaluate it again and compare: if the answers are the same, nothing in any
+space has to be looked at.
+
+### More than one sealed form
+
+*For:* not assuming that a sealed entry and an entry are one to one.
+*Untried.*
+
+An author can sign an entry twice, which gives it two sealed forms
+([spaces.md](spec/spaces.md#entries-and-sealed-entries)). Keep a table from
+sealed id to entry id, hold every sealed form for reconciling, and judge
+and apply by entry id.
+
+### Whether to rotate
+
+*For:* answering [when to rotate](spec/spaces.md#when-to-rotate) without a
+walk. *Untried.*
+
+Keep the holders of the current epoch as a set, added to as entries that
+wrap it arrive, and an index from each member's encryption keys, current
+and earlier, to the member. The test is then a pass over that set, made
+when a member's identity log changes, when a `leave` arrives, and when a
+freeze is learned of.
 
 ## Succession
 
