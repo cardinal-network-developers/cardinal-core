@@ -23,13 +23,13 @@ Kinds below are profile-local uints. Fields are numbered per kind.
 ## Shared rules (normative)
 
 - **Author-owned nodes.** A node created with field 15 = 1 may be set,
-  moved, deleted, or restored only by its creator's identity. Messages,
-  reach nodes, and read markers are author-owned. Anyone may create a node
+  moved, deleted, or restored only by its creator's identity. Messages
+  and read markers are author-owned. Anyone may create a node
   under one, as a reaction under a message. An entry with any other op on
   such a node by anyone else is not accepted for state, as a whole
   ([state.md](state.md#operations)).
-- **Reach.** Every profile except account may contain one reach node per
-  member (see [Reach](#reach)).
+- **Reach.** Every space has one reach node for each identity, which only
+  that identity sets (see [Reach](#reach)).
 
 ## Account
 
@@ -176,7 +176,7 @@ the same [successor](spaces.md#following).
 | 4 | read marker | 1: id of the last message read; 15: author-owned = 1. One per member. |
 | 5 | folder, 6 file, 7 link | as in the files profile, for the [shared folder](#shared-folder) |
 | 8 | introduction | 1: introducer identity; 2: introduced identity; 3: suggested name; 4: note; 5: invitation ([contact.md](contact.md#introductions)); 6: the group it comes through; 7: declined (bool). Made by someone other than the introducer, it asks the introducer to make it |
-| 9 | reach | see [Reach](#reach) |
+| 9 | | not used |
 | 10 | offer | 1: id of a space the author added the other member to; 2: its name, as the author gives it; 3: its profile |
 
 The genesis creates one conversation node. Messages are created under it. A
@@ -356,8 +356,8 @@ member node: software ignores the others.
   member's own petname for anyone who is their contact as well.
 - **The offer** goes in the relationship space the adder shares with them, as
   an offer node ([spaces.md](spaces.md#holding-a-space)). Their software shows
-  "Ana added you to Garden club"; joining writes their reach node, or a read
-  marker if they have no host, which is the first entry of theirs. Declining
+  "Ana added you to Garden club"; joining sets their reach node, to an
+  empty list if they have no host, which is the first entry of theirs. Declining
   writes nothing there. Their devices fetch the group from the adder's, and give
   nothing of it to anyone until it opens and shows them both as members: an
   offer can name any space at all.
@@ -396,12 +396,21 @@ being made a member.
 
 ## Reach
 
-A reach node (normative) is author-owned and lists how to reach its author
-about this space:
+A reach node (normative) lists how to reach one identity about this space:
 
 | Field | Value |
 |---|---|
 | 1 | list of `{1: endpoints, 2: host static X25519 key, 3: delivery token}`, one per host |
+
+Every identity has one in every space, from the start
+([state.md](state.md#nodes)): it is not created, moved or deleted, its id
+follows from the identity's, and only that identity sets it. So a member has
+exactly one, a [successor](spaces.md#succession) has the same ones, and
+whether an op is a member setting its own reach node can be read from the
+entry alone, which is what lets a
+[reader](spaces.md#members-and-roles) write it. Where two of a person's
+devices set field 1 at the same moment, it holds both lists, and both count.
+An account space has no use for one.
 
 Tokens in a reach node are valid only for this space ([hosts.md](hosts.md#delivery-tokens)).
 The endpoints are the host's, as its grant gives them now: a host whose

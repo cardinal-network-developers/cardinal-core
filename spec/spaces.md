@@ -171,11 +171,20 @@ the roles it was given.
 
 | Role | Value | May |
 |---|---|---|
-| reader | 0 | read; write its own reach node, `keep`, and `leave` |
+| reader | 0 | read; set its own [reach node](profiles.md#reach); write `keep` and `leave` |
 | writer | 1 | also write application ops, and `rotate` |
 | admin | 2 | also add readers, writers, and admins |
 | owner | 3 | also change policy and protocol, and [succeed](#succession) the space |
 
+- **What a role may write is read from the entry alone**, so that whether
+  an entry is valid never waits for [state](state.md). A `set` on the
+  author's own reach node, whose id follows from the author's, is the one
+  op numbered 32 or above that a reader may write. Every other such op is
+  an application op, a writer's, whether or not the profile defines it:
+  what it does, if anything, is for state to say. A control op that
+  [the table below](#control-operations) does not define is allowed to no
+  role, and an op an extension names is judged as
+  [evolution.md](evolution.md#critical-and-ignorable) says.
 - **The genesis names the first members**, with `add_member` like any other
   entry, and names its own author among them.
 - **One owner, or none.** Only a genesis names an owner, only one, and only
@@ -222,7 +231,7 @@ ones).
 |---|---|---|
 | 1 | `start` | 1: profile (uint or bytes(32)); 2: policy; 3: id of the space this one [succeeds](#succession), if any; 4: initial state: [blob reference](blobs.md#references) to a [canonical state](state.md#canonical-state); 5: [protocol record](evolution.md#declaring-what-you-speak); 6: the [cut](#the-successor): list of entry ids of the space this one succeeds; 7: old keys: list of `{1: epoch id, 2: key}`, the current epochs of the space this one succeeds, only if history is shared; 8: judged with: list of `{1: identity id, 2: list of entry ids}`, the identity logs the [state at the cut](#the-successor) was judged with; 9: fresh start (bool). Genesis only, and exactly one. |
 | 2 | `add_member` | 1: identity id; 2: role; 3: agent of: the identity this member acts for ([apps.md](apps.md#agents-normative-where-marked)), display only. |
-| 3 | | reserved |
+| 3 | | not used |
 | 4 | `leave` | none |
 | 5 | `rotate` | 1: list of `{1: epoch id, 2: key}`: the keys of every epoch this one supersedes, only if history is shared |
 | 6 | `set_policy` | 1: policy. The owner only. |

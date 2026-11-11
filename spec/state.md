@@ -31,6 +31,12 @@ position. A node's id is the first 16 bytes of
 that created it, and `i` is the zero-based position of the `create` op in
 that entry's op list.
 
+Each identity has a **reach node** in every space
+([profiles.md](profiles.md#reach)). Its id is the first 16 bytes of
+`derive("reach node", identity id)`. Like the root it always exists, is
+never created, and has no kind and no position. Only that identity writes to
+it, and only with `set`.
+
 Names need not be unique within a parent. Two nodes created concurrently
 with the same name in the same folder both exist; views disambiguate them
 ([profiles.md](profiles.md#files)).
@@ -53,9 +59,10 @@ exist.
 
 A valid entry is **accepted for state** unless any of its ops violates the
 profile, breaks the author-owned rule
-([profiles.md](profiles.md#shared-rules-normative)), or names a node whose
-`create` is not in an accepted entry in the entry's causal past or in the
-entry itself. A rejected entry is ignored as a whole for state, though it
+([profiles.md](profiles.md#shared-rules-normative)), names a reach node
+other than by its own identity's `set`, or names a node whose `create` is
+not in an accepted entry in the entry's causal past or earlier in the
+entry itself. The root and the reach nodes need no `create`. A rejected entry is ignored as a whole for state, though it
 still syncs. A node is **named** by:
 
 - field 1 of `set`, `move`, `delete`, and `restore`;
@@ -168,7 +175,9 @@ light holder treats such a change as one of its triggers below.
 ### Canonical state
 
 The **canonical state** is the record `{0: 13, 1: list of node records}`,
-sorted by node id. Each node record is `{1: id, 2: kind, 3: parent, 4: name,
+sorted by node id. The root has no record. A reach node has one only if a
+field of it was ever set, holding fields 1 and 5 alone. Each other node
+record is `{1: id, 2: kind, 3: parent, 4: name,
 5: fields as a list of {1: key, 2: list of {1: entry id, 2: value}}, 6:
 deleted, 7: position writer, 8: delete conflict, 9: creator identity, 10:
 rank, 11: created}`.

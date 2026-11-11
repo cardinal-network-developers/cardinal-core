@@ -48,7 +48,7 @@ the common case, and needs no other party.
 
 ## Telling others where to reach you
 
-Each member of a space SHOULD publish a **reach node** in that space
+Each member of a space SHOULD set its **reach node** in that space
 ([profiles.md](profiles.md#reach)). It lists the member's hosts (endpoints
 and static key) and a **delivery token** for each host, issued for that
 space. The reach node is part of the space, so it is encrypted to the other

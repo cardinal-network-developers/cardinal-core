@@ -1643,3 +1643,32 @@ anyone to give it.
 - A writer whose copy of a member's identity log is behind sees a holder it
   cannot place, and has to fetch that log before it can tell whether to
   rotate.
+
+---
+
+### D61. A reach node is its member's from the start
+
+**Choice.** Every identity has one reach node in every space. It is not
+created: its id follows from the identity's id, it always exists, and only
+that identity sets it.
+
+**Replaces.** A reach node that a member created, of a kind only the
+relationship profile numbered.
+
+**Why.** Found by building it. A reader may write nothing but its own reach
+node, a `keep` and a `leave`, so whether a reader's entry is valid depends
+on telling that op from every other. A created node is known by its kind,
+and the kind is in the state, which is worked out from the valid entries.
+Validity waited on state, and state on validity. The implementer broke the
+circle with a search of the author's earlier entries, and said another
+implementer would break it differently. The search also fails in a
+successor, where the node came across in the initial state and no entry
+there created it.
+
+With an id that follows from the author's, the test reads one op and
+nothing else. The same change gives each member exactly one reach node,
+which nothing enforced before, gives a successor the same ones, and gives
+every profile a reach node without each profile numbering a kind for it.
+
+**Cost.** One more node, beside the root, that exists without being
+created. A reach node cannot be deleted; a member empties it.

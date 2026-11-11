@@ -57,6 +57,7 @@ the specification is listed here:
 | `entry key` | space entry encryption key, from an epoch key | [spaces.md](spaces.md) |
 | `epoch id` | epoch identifier, from an epoch key | [spaces.md](spaces.md) |
 | `convergence` | per-epoch convergence secret for chunks | [blobs.md](blobs.md) |
+| `reach node` | id of an identity's reach node, from its identity id | [state.md](state.md#nodes) |
 | `mailbox` | envelope key, from an epoch key | [hosts.md](hosts.md) |
 | `discovery` | LAN discovery MAC key | [hosts.md](hosts.md) |
 | `invite` | invitation keys | [contact.md](contact.md) |
