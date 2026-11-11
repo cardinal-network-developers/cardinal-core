@@ -1607,42 +1607,68 @@ keeps every form on every device for good.
 
 ---
 
-### D60. An entry says which keys its wraps were made for
+### D60. When to rotate is each device's own account
 
-**Choice.** An entry that carries wraps lists, inside the entry, the
-fingerprint of each encryption key they were made for (field 9). The keys an
-epoch was wrapped for are its holders. A writer rotates when the current
-epoch has a holder it should not have, or was never wrapped for someone it
-should have been.
+**Choice.** A writer rotates for what it has seen happen since the current
+epoch reached it: a member's encryption key changed, or it learned of a
+freeze. It keeps the record that lets it tell. Two more reasons are read
+from the entries, the same on every device: a member left by a `leave` the
+epoch's first entry does not descend from, and a member was added at the
+same time as a rotation.
 
-**Replaces.** Three reasons to rotate "since the epoch began": a member's
-key changed, a member left, the writer learned of a freeze.
+**Replaces.** "Since the epoch began", which did not say by whose account.
+And a draft, kept under the tag `superseded/wrapped-for`, in which each
+entry listed the keys its wraps were made for and rotation was one test
+over those lists.
 
-**Why.** Found by building it. Those reasons were about what one device
-remembered. Nothing in a space said whom an epoch had been wrapped for, so
-after a restart, or on the person's other device, software could not tell
-whether the current epoch already left someone out. It could rotate again to
-be sure, at a wrap for every member each time, or not rotate, and leave a
-removed device reading. The implementer chose a third rule, and said that
-another implementer would not choose the same.
+**Why.** Found by building it. Nothing in a space says whom an epoch was
+wrapped for, so after a restart, or on a person's other device, software
+could not tell whether the current epoch already left someone out. The
+implementer chose a rule of its own, which never rotated on learning that
+a key had changed, and said another implementer would choose differently.
 
-With the holders written down, the three reasons become one test that reads
-only the entries and the identity logs, so every device answers alike.
-Writing it that way also showed a case the old text missed: someone added at
-the same time as a rotation was never given the new key, and nothing told
-anyone to give it.
+The draft made the answer the same on every device by writing the keys
+down. A review of it found, among others:
+
+- any member, a reader included, could attach such a list to any entry and
+  make every writer rotate, as often as it liked;
+- a key set by an entry that later stopped counting was neither current
+  nor earlier, so a thief who had set one kept the epoch and the owner was
+  shut out;
+- one public key can be named in two identity logs, so a bare key did not
+  say whose it was;
+- a member left out for a reason that later lapsed, such as a `leave`
+  written by a stolen phone, was never wrapped for again;
+- two devices, each behind on a different member's log, rotated against
+  each other.
+
+Each has a patch, and the patches meet. Epochs are not in the model, so
+nothing would have checked the result. The rule kept is the old one with
+its account named. It errs one way: it can rotate twice for one change. It
+does not depend on a list anyone can write, and a key change that is seen
+late still rotates, which is what healed the cases above before.
+
+The addition made at the same time as a rotation is new. The old text gave
+that member the old key and nothing gave them the new one.
 
 **Cost.**
 
-- 32 bytes for each wrap, beside a wrap of about 1.2 KB.
-- Members can read which keys an epoch went to. They already know who the
-  members are. A host learns nothing: the list is inside the entry.
-- The list is its writer's word. A writer can leave out a key it wrapped
-  for, as it could always hand the key to anyone. It can list a key it did
-  not wrap for, and that member is shut out until it is noticed.
-- A writer whose copy of a member's identity log is behind sees a holder it
-  cannot place, and has to fetch that log before it can tell whether to
-  rotate.
+- Two of a person's devices, or two writers, can each rotate for one
+  change: a wrap for every member, twice.
+- A device has to keep a record with each epoch. One that loses it rotates
+  for nothing it missed, and relies on another writer that saw the change.
+- A writer that learned of a freeze before an epoch arrived, from a writer
+  that had not, does not rotate again. The frozen member reads until that
+  writer learns (D58).
+- An addition that came to count only after an epoch was started on top of
+  it is still not given the key. That waits for the next rotation.
+- When to rotate stays outside the model.
+
+**Later.** Making the test the same on every device needs, at least: who
+may write such a list and on which entries; identity and key together, not
+a key alone; a rule for keys set by entries that stopped counting; a way to
+tell someone left out on purpose from someone missed; and epochs in the
+model first.
 
 ---
 

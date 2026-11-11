@@ -150,16 +150,18 @@ An author can sign an entry twice, which gives it two sealed forms
 sealed id to entry id, hold every sealed form for reconciling, and judge
 and apply by entry id.
 
-### Whether to rotate
+### What an epoch found when it arrived
 
-*For:* answering [when to rotate](spec/spaces.md#when-to-rotate) without a
-walk. *Untried.*
+*For:* answering [when to rotate](spec/spaces.md#when-to-rotate) after a
+restart. *Untried.*
 
-Keep the holders of the current epoch as a set, added to as entries that
-wrap it arrive, and an index from each member's encryption keys, current
-and earlier, to the member. The test is then a pass over that set, made
-when a member's identity log changes, when a `leave` arrives, and when a
-freeze is learned of.
+The test compares now with when the epoch reached the device, so that
+moment has to be kept. Store, with each epoch, the current encryption key
+of each member and whether each was frozen, as the device held them when
+the epoch's first entry arrived. It is a few dozen bytes a member, written
+once an epoch. The two reasons that are read from the entries need no
+record: both ask only whether the entry that started the epoch descends
+from another.
 
 ## Succession
 

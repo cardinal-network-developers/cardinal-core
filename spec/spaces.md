@@ -33,7 +33,7 @@ with exactly one signature, by a device or admin key of the author.
 | 6 | time | uint | author's clock in milliseconds; display only |
 | 7 | epoch | bytes(16) | id of the epoch this entry is encrypted under |
 | 8 | wraps hash | bytes(32) | `BLAKE3` of the encoded wraps list, when the sealed entry carries wraps |
-| 9 | wrapped for | list of bytes(32) | the [fingerprint](crypto.md#hybrid-public-keys) of each encryption key the wraps were made for, sorted as bytes, when the sealed entry carries wraps |
+| 9 | | | reserved |
 
 - The **entry id** is the id of the signed object. Parents, node ids, and
   deduplication all use entry ids. The id covers the signing key
@@ -74,9 +74,8 @@ A **sealed entry** is what is stored and transferred:
   [blobs](blobs.md).
 - A member MUST reject a sealed entry whose nonce is not the one derived
   from what it opens to, whose signature does not verify, whose inner field
-  7 differs from its sealed field 1, whose inner field 8 differs from the
-  hash of its sealed wraps, or whose inner field 9 does not list one key for
-  each wrap.
+  7 differs from its sealed field 1, or whose inner field 8 differs from
+  the hash of its sealed wraps.
 
 So a signed entry has exactly one sealed form, and no two plaintexts are
 ever sealed under one nonce. A member who re-seals someone else's entry
@@ -670,22 +669,14 @@ An entry distributes an epoch key by carrying, in sealed-entry field 4, one
 [sealed record](crypto.md#sealing) per recipient, made with that recipient
 identity's current encryption key and the context `"space key" || epoch id`.
 The list is in random order and names no recipients; each recipient tries
-each record. The entry's field 8 binds the list. Its field 9 tells the
-members, and no one else, which encryption keys the list was made for.
-
-The **holders** of an epoch are the keys its key was wrapped for: those
-listed in field 9 of the valid entry that started it, and of each valid
-entry that has wrapped it for someone since. A writer **would wrap for**
-every member who has not left, except one it knows to be frozen, and one
-that a frozen member added and that it had not heard of before
-([A member who can no longer be trusted](#a-member-who-can-no-longer-be-trusted)).
+each record. The entry's field 8 binds the list.
 
 - **Genesis** starts epoch 0, wrapped for every member it names.
 - **`add_member`** wraps the current epoch key for the new member. If the
   policy does not share history, the adding entry MUST instead `rotate` and
   wrap the new key for all members.
-- **`rotate`** starts a new epoch, wrapped for every member the writer
-  would wrap for. If history is
+- **`rotate`** starts a new epoch, wrapped for every member who has not
+  left, and whom the writer does not know to be frozen. If history is
   shared, field 1 carries the key of every epoch it supersedes, that is,
   every epoch current in its causal past. A member holding the latest key
   can therefore walk back to every earlier one, across concurrent branches.
@@ -696,27 +687,33 @@ need the key tree described in [later.md](../later.md#large-groups).
 
 ### When to rotate
 
-A writer MUST rotate, in the same entry as or before its next write, when
-the current epoch has:
+A writer MUST rotate, in the same entry as or before its next write, when,
+since the current epoch reached it:
 
-- **a holder that should not be one**: a key that, by the identity logs the
-  writer holds, is an earlier encryption key of its identity and no longer
-  the current one, as happens when one of that identity's devices is
-  removed; or a key of someone the writer would not wrap for; or
-- **a member it was never wrapped for**: one the writer would wrap for,
-  whose addition the entry that started the epoch does not descend from,
-  and none of whose keys is a holder. That is someone who was added at the
-  same time as a rotation.
+- a member identity's encryption key changed, as it does when one of its
+  devices is removed;
+- a member left; or
+- the writer learned that a member is frozen.
 
-A holder that appears in no identity log the writer holds is no reason to
-rotate. The writer is missing part of a member's log, and gets it.
+**Since the epoch reached it** is each device's own account. Nothing in a
+space says whom an epoch was wrapped for, or with which of a member's keys.
+So a device keeps, with each epoch, what it held when the entry that
+started the epoch arrived: each member's encryption key, who had left, and
+whom it knew to be frozen. It keeps that record as it keeps the space, and
+compares. A device with no record, such as one that has just been added,
+takes the epoch to have reached it now. Two devices can therefore rotate
+for the same change, when each saw it after the epoch; that costs wraps and
+nothing else.
 
-Both tests read only the entries and the identity logs. So a device that
-restarts, and a person's other device, come to the same answer as the device
-that first noticed, and a writer that has rotated has put right what it saw.
-Field 9 is its writer's word, and nobody but its recipient can check a
-wrap. A member whose key is listed, and who can open none of the wraps, has
-been shut out by whoever wrote them, and its software tells its person.
+Two reasons need no record, and are the same on every device that holds the
+same entries. A writer MUST also rotate when:
+
+- a member has [left](#members-and-roles) by a `leave` from which the entry
+  that started the epoch does not descend: the epoch came before it; or
+- a member's `add_member` was written under another epoch, and the entry
+  that started the current epoch does not descend from it. That is someone
+  who was added at the same time as a rotation, and was never given the
+  key.
 
 A writer SHOULD rotate when the policy's entry limit is reached.
 
