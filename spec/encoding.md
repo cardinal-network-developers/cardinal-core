@@ -113,8 +113,8 @@ Signature record:
 - Each signature is Ed25519 over the 46-byte message
   `"cardinal sig 1" || id`.
 - Signatures MUST be sorted by key and keys MUST be unique.
-- An object with a signature that does not verify is not that object. A
-  device rejects it, and keeps nothing of it.
+- An object with a signature that does not verify is not that object, and
+  a device that can check it rejects it.
 
 **An id says what was signed, and by whom.** The same body signed by another
 key is another object, with another id. So nobody can put their own

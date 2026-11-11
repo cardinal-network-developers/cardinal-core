@@ -676,7 +676,8 @@ members, and no one else, which encryption keys the list was made for.
 The **holders** of an epoch are the keys its key was wrapped for: those
 listed in field 9 of the valid entry that started it, and of each valid
 entry that has wrapped it for someone since. A writer **would wrap for**
-every member who has not left and whom it does not know to be frozen
+every member who has not left, except one it knows to be frozen, and one
+that a frozen member added and that it had not heard of before
 ([A member who can no longer be trusted](#a-member-who-can-no-longer-be-trusted)).
 
 - **Genesis** starts epoch 0, wrapped for every member it names.
@@ -701,12 +702,11 @@ the current epoch has:
 - **a holder that should not be one**: a key that, by the identity logs the
   writer holds, is an earlier encryption key of its identity and no longer
   the current one, as happens when one of that identity's devices is
-  removed; or the key of someone the writer would not wrap for, because
-  they left or are frozen; or
+  removed; or a key of someone the writer would not wrap for; or
 - **a member it was never wrapped for**: one the writer would wrap for,
   whose addition the entry that started the epoch does not descend from,
-  and whose key is not a holder. That is someone who was added at the same
-  time as a rotation.
+  and none of whose keys is a holder. That is someone who was added at the
+  same time as a rotation.
 
 A holder that appears in no identity log the writer holds is no reason to
 rotate. The writer is missing part of a member's log, and gets it.
