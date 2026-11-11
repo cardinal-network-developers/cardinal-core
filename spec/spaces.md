@@ -39,7 +39,10 @@ with exactly one signature, by a device or admin key of the author.
   deduplication all use entry ids. The id covers the signing key
   ([encoding.md](encoding.md#signed-objects)), so an entry has one signer:
   the same body signed by another key is another entry, judged on its own.
-- The **space id** is the entry id of the genesis entry.
+- The **space id** is the entry id of the genesis entry. An entry with
+  neither field 1 nor field 2 is a genesis, of the space its own id names.
+  An entry with one of the two and not the other is malformed, and a device
+  rejects it. So a space has one genesis.
 - An entry is **atomic**: all of its ops apply or none do. Applications put
   changes that must not be seen half-done, such as a folder rename with its
   contents, or a git commit's objects, in one entry.
@@ -105,8 +108,12 @@ member, so it cannot loop through members:
 
 - the signing key must be a device or admin key of the author, in effect at
   the cited head of the author's identity log, as
-  [evaluated](identity.md#evaluating-a-log) from the whole log the verifier
-  holds. A key whose adding entry is invalid was never added;
+  [evaluated](identity.md#evaluating-a-log) from everything the verifier
+  holds: the whole of that log, and of the guardians' logs its evaluation
+  reads. A key whose adding entry is invalid was never added. Where the
+  verifier cannot judge part of a log
+  ([evolution.md](evolution.md#what-a-device-does-with-a-critical-extension-it-does-not-know)),
+  it uses the result it is left with;
 - if the key has since been removed, the entry must be **witnessed**.
 
 A key may have been sold, broken, or stolen; the space cannot tell which,
@@ -118,6 +125,10 @@ signature counts and that:
 - is signed by another key, and cites a head that does not contain the
   removal of `K`; or
 - contains a `keep` op for `K` that lists it or one of its descendants.
+
+Before a key is removed, an entry of it is **not yet witnessed** if it
+would not be witnessed were the key removed now: no entry of the same
+author under another key descends from it, and no `keep` covers it.
 
 A device's entries are thus kept if its own identity built on them while it
 still trusted the device, or if the person chose to keep them afterwards.
@@ -156,10 +167,11 @@ thing ([below](#a-succession-by-a-device-that-is-later-removed)).
 
 An entry whose signature does not count is set aside, not dropped: the
 device keeps it as it keeps any sealed entry, does not show it or apply it,
-and judges it again when a witness or a `keep` arrives. Software MUST show
-the person when entries are discarded for these reasons. Validity converges
-as identity logs spread. Members MAY hold an entry back until they have the
-author's log.
+and judges it again when a witness or a `keep` arrives. A `keep` can arrive
+before an entry it lists, and then takes effect when that entry does.
+Software MUST show the person when entries are discarded for these reasons.
+Validity converges as identity logs spread. Members MAY hold an entry back
+until they have the author's log.
 
 Whether an author is [frozen](identity.md#frozen-identities) plays no part
 here ([A member who can no longer be trusted](#a-member-who-can-no-longer-be-trusted)).
@@ -202,13 +214,15 @@ the roles it was given.
   lower one, the owner [succeeds](#succession) the space with one whose
   genesis says so.
 - **Leaving** is `leave`: a member's own statement that it has stopped. It
-  changes nothing about what is valid. The member's software then drops the
-  space's keys and revokes the tokens it gave out for it. The others'
+  changes nothing about what is valid. The member's software then stops
+  reading and writing the space, revokes the tokens it gave out for it, and
+  keeps or deletes what it holds of it as its person chooses. The others'
   software shows that the member left, stops sending to it, and leaves it
   out when the space's keys next change ([When to rotate](#when-to-rotate)).
   A member has left while it has a valid `leave` that no valid `add_member`
-  of it descends from, so one who is added again is back. `leave` asks the
-  others to stop sharing. It cannot make them, and it proves nothing about
+  of it descends from. Adding it again is an [offer](#holding-a-space) like
+  the first, wrapped for it like the first, and it is back when it accepts.
+  `leave` asks the others to stop sharing. It cannot make them, and it proves nothing about
   what the member kept; an owner who needs either succeeds the space.
 
 **Why one owner.** A succession has to be followed without asking, or every
@@ -253,7 +267,8 @@ A space with no owner keeps the policy and protocol its genesis gave it.
 
 The genesis is valid if its signature counts as its author's, it is formed
 as [above](#members-and-roles), and it holds, besides its `start` and its
-`add_member` ops, no op that the role it gives its author may not perform.
+`add_member` ops, no op that the highest role it gives its author may not
+perform.
 Any other entry is valid if:
 
 - its signature counts as its author's ([Authors](#authors));
@@ -307,9 +322,13 @@ naming the same successor.
 
 - **Closed.** An entry that descends from the `succeed` that ended the
   space, or, where there is no owner, from every member's `succeed` naming
-  that successor, is invalid: the space is closed, and software writes
-  nothing more in it. Entries that do not descend from it were written by
-  members who had not seen the end. They stay valid in the old space
+  that successor, is invalid: the space is closed. Software writes nothing
+  more in a space once an entry with its valid heads as parents would be
+  closed, except a
+  [`keep`](#a-succession-by-a-device-that-is-later-removed), which counts
+  without being valid there. Entries that do not descend from it were
+  written by members who had not seen the end. They stay valid in the old
+  space
   ([What the successor does not carry](#what-the-successor-does-not-carry)).
 - **A `succeed` in a closed space names nothing.** It descends from the end,
   so it is invalid like any entry there.
@@ -744,7 +763,9 @@ identity accepts, it holds the space only for reading the offer, and the
 rules below do not apply to it, in either direction. The adder delivers the
 offer through a relationship it already has with that identity; with no
 relationship, the offer never arrives. A member who accepted a space has
-accepted the successors its owner makes of it ([Following](#following)).
+accepted the successors its owner makes of it ([Following](#following)). A
+member who left has taken its acceptance back: added again, it accepts by
+an entry that descends from that addition.
 
 **Sharing a space does not open a connection.** Sharing it is consent given by
 whoever added the member and by the member who accepted, but it says nothing

@@ -70,7 +70,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `group-create` `name` `people` | makes a group this person owns, with contacts, each offered it in the relationship space with them |
 | `group-join` `group`, `group-decline` `group`, `group-leave` `group` | joins a group offered to this person, says no to it, or leaves one |
 | `group-add` `group` `people`, and `shown`; `group-remove` `group` `who` | an admin adds contacts, with the name the others see for one; the owner takes someone out, by [succeeding](spaces.md#succession) the group without them, which the others' devices follow |
-| `group-members` `group` | who is in a group, by what this person calls them, and each one's role |
+| `group-members` `group` | who is in a group, by what this person calls them, each one's role, and whether they have left |
 | `group-set` `group`, and `name`, `introductions`; `group-member` `group` `who`, and `shown`, `introduce` | an admin renames a group or says whether it introduces its members, or changes what one member is shown as and whether they are introduced |
 | `contact` `who` `setting`, `who` `name`, or `who` `category` | how this person regards someone, what they call them, or where they are listed |
 | `invite`, `accept`, and `via` | makes or uses an invitation; `via` says how it came, such as a QR code, to remember how the two met |

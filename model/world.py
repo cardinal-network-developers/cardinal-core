@@ -350,6 +350,8 @@ def genesis_shape(e):
 def space_facts(world, space, ids):
     entries = {x: world.entries[x] for x in sorted(ids) if world.entries[x].log == space}
     f, anc = graph_facts(entries, prefix="s_")
+    # a space has one genesis: the entry whose id is the space's
+    f["s_genesis"] = {(space,)} if space in entries else set()
     for k in ("author", "skey", "cites", "adds", "s_names", "s_keep", "s_structural",
               "s_badops", "s_badgenesis", "decider", "quorum"):
         f[k] = set()

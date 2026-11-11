@@ -95,9 +95,10 @@ inviter's own.
 4. The inviter's device creates the relationship space, with a genesis entry
    naming both identities as writers and no owner, wrapped for both encryption
    keys, and sends it as `genesis`. The invitee MUST check what it was sent
-   before keeping it: the relationship profile, no owner, exactly these two
-   identities as writers, and a space it does not already hold. Anyone can
-   seal a genesis to a public key. If the invitation is a
+   before keeping it: a genesis that is valid by the inviter's log, with the
+   relationship profile and exactly two `add_member` ops, one naming each of
+   these two identities as a writer; and a space it does not already hold.
+   Anyone can seal a genesis to a public key. If the invitation is a
    [front door](#front-door), the inviter's software instead holds the request
    until its person accepts it, and creates the space only then. Until then,
    nothing the requester sends reaches the person except the request itself.

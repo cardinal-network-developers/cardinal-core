@@ -62,8 +62,9 @@ profile, breaks the author-owned rule
 ([profiles.md](profiles.md#shared-rules-normative)), names a reach node
 other than by its own identity's `set`, or names a node whose `create` is
 not in an accepted entry in the entry's causal past or earlier in the
-entry itself. The root and the reach nodes need no `create`. A rejected entry is ignored as a whole for state, though it
-still syncs. A node is **named** by:
+entry itself. The root and the reach nodes need no `create`. A rejected
+entry is ignored as a whole for state, though it still syncs. A node is
+**named** by:
 
 - field 1 of `set`, `move`, `delete`, and `restore`;
 - field 2 of `create` and of `move` (the parent);
@@ -135,6 +136,8 @@ count: they were written knowing about it. If the delete is touched:
 A `delete` written **beside** (field 2) deletes nothing. It flags the node
 delete conflict, as a delete that concurrent work had touched does. It is
 for a delete posted again after a succession, like a `set` written beside.
+On a node that is already deleted it does nothing: the flag says that a node
+stayed which someone meant to delete.
 
 Deleted nodes keep their fields. `restore` clears the flag. History is the
 undo.

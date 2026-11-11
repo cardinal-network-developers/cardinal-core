@@ -12,11 +12,17 @@ seeing anything else is in [apps.md](apps.md).
 
 | Profile | Value | Members |
 |---|---|---|
-| account | 1 | one identity: yourself |
-| files | 2 | usually yourself; any members to share a folder |
+| account | 1 | one identity, its owner: yourself |
+| files | 2 | its owner, usually alone; any members to share a folder |
 | relationship | 3 | exactly two identities, both writers; no owner |
 | group | 4 | one owner, and any number of members |
-| public | 5 | writers you choose; readable by anyone |
+| public | 5 | its owner, and the writers they choose; readable by anyone |
+
+The members column is what software makes. The rules of a space do not hold
+it to its profile: a group whose genesis names no owner is a valid space
+whose members are fixed, and software shows it as what its genesis makes it.
+A relationship is the exception, because whoever is invited into one
+[checks it](contact.md#accepting) before keeping it.
 
 Kinds below are profile-local uints. Fields are numbered per kind.
 
@@ -181,7 +187,9 @@ the same [successor](spaces.md#following).
 
 The genesis creates one conversation node. Messages are created under it. A
 device shows them in the order they became valid on it, and what became
-valid together, such as a new device's first sync, in log order. An entry
+valid together, such as a new device's first sync, in log order. It keeps
+that order with the messages: the order is a record of what its person was
+shown, and a restart does not work it out again. An entry
 waits for its parents, so a reply always comes after the message it
 answers; and a message written with old parents appears when it arrives,
 not among what people have already read. Two devices may show messages
