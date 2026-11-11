@@ -255,14 +255,13 @@ what its author could do.
 
 ### Cost
 
-A device judges an entry once, when it arrives, from what its parents were
-found to be, and judges it again only when a signature it rests on starts or
-stops counting. For each `add_member` and each `succeed`, a device keeps
-which entries descend from it: a new entry descends from one if any of its
-parents does. Those entries are few, so a message costs the same at the
-twenty-thousandth entry as at the twentieth.
-[model/rules.md](../model/rules.md) is the reference an implementation is
-tested against.
+The rules define a result, not a method. Because an entry is settled by its
+own causal past, a device can judge it once, when it arrives, and judge it
+again only when a signature it rests on starts or stops counting. A message
+then costs the same at the twenty-thousandth entry as at the twentieth.
+[implementing.md](../implementing.md#judging-an-entry-once) has one way to
+do it, and [model/rules.md](../model/rules.md) is the reference an
+implementation is tested against.
 
 ## Succession
 

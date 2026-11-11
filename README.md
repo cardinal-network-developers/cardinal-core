@@ -41,7 +41,9 @@ cryptographer before anything is frozen.
    is normative for which identity and space entries are valid, with a
    checker, scenarios for every review finding, and an adversarial fuzzer.
    See [model/README.md](model/README.md).
-7. [later.md](later.md): designed for, not yet specified.
+7. [implementing.md](implementing.md): notes to implementers. Not
+   normative: ways to build a node, never what a node must do.
+8. [later.md](later.md): designed for, not yet specified.
 
 ## The five concepts
 
