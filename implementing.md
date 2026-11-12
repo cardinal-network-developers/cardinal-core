@@ -197,6 +197,34 @@ into; a device looks there before posting anything again. The other maps the
 as entries arrive, so that an op waiting to name a node finds it when it
 comes.
 
+## Storage
+
+### The store says which format it is
+
+*For:* never opening a store written under other rules. *Untried:* Cardinal
+Node writes no marker.
+
+A change such as [D59](decisions.md#d59-an-id-says-who-signed) leaves old
+entries that verify under no current rule. A device that opens such a store
+finds nothing valid in it, shows nothing, and keeps every chunk, because
+nothing it can read names them. Write a marker when a store is made. On
+start, refuse a store with another marker, or with none, and say plainly
+what it is and what to do with it. Never open it as far as it goes.
+
+### Chunks that nothing names
+
+*For:* leaving no chunk behind. *Untried.*
+
+A chunk store keyed by content does not say which space a chunk belongs to.
+A pass that deletes only what it knows to be old, as Cardinal Node's does,
+is the right default: a mistake in finding what is current then deletes
+nothing. But it never frees the chunks of a space the device has stopped
+holding, or can no longer read. Add a second pass that is run on purpose.
+Mark every object reachable from a blob reference in any space held, old
+versions still kept included, and from files being written. Whatever else
+is older than the time a commit takes to name its chunks is named by
+nothing. Report its count and size first, and delete on the person's word.
+
 ## Sync
 
 ### Fingerprints of any range

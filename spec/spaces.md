@@ -17,6 +17,17 @@ who is in it and where it starts. So what an entry means is settled by the
 entries before it, and no rule has to judge what was written at the same
 time as a removal.
 
+**A space is held whole.** Whether an entry is valid depends on everything
+before it, so each member who wants a space to last needs a device, or a
+storage host, that holds every entry of it
+([state.md](state.md#light-holders)). Only content is fetched as it is
+wanted. The space is therefore the unit a person follows, ignores, or is let
+into. Something too large for one device to follow, such as a large
+community or a publisher's catalogue, is many spaces: one for each part a
+person might want without the rest, each with its own members and its own
+[profile](profiles.md). How they are listed and found is for the profile to
+say.
+
 ## Entries and sealed entries
 
 A **space entry** is the body of a [signed object](encoding.md#signed-objects)

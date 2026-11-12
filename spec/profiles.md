@@ -364,8 +364,10 @@ member node: software ignores the others.
   member's own petname for anyone who is their contact as well.
 - **The offer** goes in the relationship space the adder shares with them, as
   an offer node ([spaces.md](spaces.md#holding-a-space)). Their software shows
-  "Ana added you to Garden club"; joining sets their reach node, to an
-  empty list if they have no host, which is the first entry of theirs. Declining
+  "Ana added you to Garden club"; joining sets their reach node, which is
+  the first entry of theirs. The list is empty if they have no host, or do
+  not want every member to have it
+  ([hosts.md](hosts.md#telling-others-where-to-reach-you)). Declining
   writes nothing there. Their devices fetch the group from the adder's, and give
   nothing of it to anyone until it opens and shows them both as members: an
   offer can name any space at all.

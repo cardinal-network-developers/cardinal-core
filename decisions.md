@@ -1594,7 +1594,13 @@ never is.
 **Cost.**
 
 - Every id changes, and with it every stored object. Nothing written before
-  this can be read after it.
+  this can be read after it, and nothing can be converted: an entry would
+  have to be signed again by the key that signed it, and those keys are on
+  other devices, or gone. What was stored before is cleared and set up
+  again. That is acceptable only while nothing important is stored, and
+  only if an old store is cleared whole. An implementation that opened one
+  would be left holding chunks it could no longer account for
+  ([implementing.md](implementing.md#storage)).
 - An object signed by several keys must know them all before any signs. No
   object is.
 - The author of an entry can still sign it again, as often as it likes, and

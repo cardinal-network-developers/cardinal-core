@@ -55,6 +55,18 @@ space. The reach node is part of the space, so it is encrypted to the other
 members, merges like any other state, and is emptied by a `set` like any
 other.
 
+**Every member of the space reads it.** A reach node tells each of them
+where its member's hosts are, and for a host at home that is a home
+address: what [contact.md](contact.md#who-a-person-knows) keeps from people
+a person has only been told about. A person's contacts have a host of
+theirs already, from the relationship they share. So software sets a reach
+node unasked only in a space whose other members are all its person's
+contacts. In any other it MUST ask first, and say who will learn what. A
+member who leaves it empty is still reached directly by trusted contacts
+who are members, and by the rest through any member connected to both
+([sync.md](sync.md#passing-news-on)). Nothing waits for them while they are
+offline.
+
 When a person changes hosts, their devices SHOULD also deposit the new reach
 node in each contact's mailbox, so contacts offline at the time of the change
 can still find them.
