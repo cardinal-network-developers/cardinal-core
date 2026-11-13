@@ -1721,3 +1721,98 @@ every profile a reach node without each profile numbering a kind for it.
   a succession is not there to empty theirs, so the state at the cut leaves
   it out, which is one more thing every follower has to do alike.
 - Relationship kind 9 is spent.
+
+### D62. A space is public from its genesis or never
+
+**Choice.** Whether a space publishes its keys is read from its genesis
+alone. `set_policy` does not change it. Making a private space public, or
+the reverse, is a succession, and a member's device does not follow a
+successor that is public where the old space was not until its person
+agrees. Someone invited into a relationship refuses one whose genesis makes
+it public, and an offer of a group says so if the group is public.
+
+**Replaces.** A public flag the owner could set at any time, read "as the
+entry and its causal past give it".
+
+**Why.** Found by building it. A member must reject an entry that shows its
+key in a space that is not public, and one that does not in a space that
+is. With the flag changeable, that depended on which `set_policy` entries
+were valid, which can change later, on parents that had not arrived, and on
+two changes made at once, for which there was no rule; and an entry once
+rejected is not judged again. The implementer read the genesis and said no
+second implementer could do otherwise.
+
+It was also a hole. An owner could turn a private group public, and from
+then on every member's device published what its person wrote, without
+asking them. And an inviter could make a conversation public from its
+first entry, since the invitee checked the profile and the members and not
+the policy.
+
+**Cost.**
+
+- Publishing a space that was private makes every member answer once.
+- What the space held at the cut is published by the owner alone. That was
+  always in an owner's power: they can read it.
+
+### D63. A node of an unknown kind is kept and not shown
+
+**Choice.** A `create` is accepted whatever its kind and wherever it puts
+the node, unless a profile says in so many words that it is not, and the
+core profiles do not. Such a node is in the state and the canonical state
+like any other. Software that does not know the kind does not show it.
+
+**Replaces.** Silence. The text said what an undefined op does and nothing
+of an undefined kind.
+
+**Why.** Found by building it. The implementer accepted any kind in a
+conversation or a group, and in a files space dropped from the state any
+entry that created something other than a folder, a file or a link. That
+is the opposite of what unknown fields and ignorable extensions already
+do: older software would discard, whole, an entry that newer software
+applies, and the two would disagree about the folder.
+
+"Ignore" has to mean kept in the state and not shown. Devices compare
+canonical states when they follow a succession and when they take a
+checkpoint, so software that left such a node out would not agree with
+software that kept it.
+
+An op is different, and stays strict: nobody can apply an op they do not
+know, so an undefined one violates the profile for everyone, and new ops
+come as extensions.
+
+**Cost.**
+
+- A writer can fill a space with nodes nobody shows. A writer could
+  already fill it with nodes everybody shows.
+- Software that maps a space to a folder has to step over what it does not
+  know, at any depth.
+
+### D64. Whether a space names a person's hosts is theirs to say, and to change
+
+**Choice.** Three additions to
+[D61](#d61-a-reach-node-is-its-members-from-the-start) and to asking first.
+A person's answer to "name my hosts here" is kept with the space in their
+account, and they may say no anywhere, among contacts too. The entry that leaves a space empties its author's reach node. When
+someone who is not a contact is added to a space where a person's hosts are
+named, software tells the person and offers to empty it.
+
+**Replaces.** An answer nothing recorded, a reach node that went on naming
+its member's hosts after they left, and silence on who comes later.
+
+**Why.** Found by building it. With nowhere to keep the answer, the
+implementer's software filled a reach node in again wherever every other
+member was a contact, and so had to refuse to empty one there. A member who
+left stopped writing, so their hosts stayed named to everyone, and to
+whoever was added afterwards. And a group of contacts, where hosts are
+named unasked, can gain a stranger at any time by an admin's act.
+
+None of this unsays anything. A space only grows, so what a reach node held
+is in its history for whoever can read that. Emptying it changes what the
+space says from then on, which is what software reads.
+
+**Cost.**
+
+- One more field in the account, and one more thing software has to tell
+  its person.
+- The history still holds the old value, and a new member who is given the
+  history can read it.

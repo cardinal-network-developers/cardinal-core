@@ -96,8 +96,10 @@ inviter's own.
    naming both identities as writers and no owner, wrapped for both encryption
    keys, and sends it as `genesis`. The invitee MUST check what it was sent
    before keeping it: a genesis that is valid by the inviter's log, with the
-   relationship profile and exactly two `add_member` ops, one naming each of
-   these two identities as a writer; and a space it does not already hold.
+   relationship profile, a policy that is not
+   [public](spaces.md#public-spaces), and exactly two `add_member` ops, one
+   naming each of these two identities as a writer; and a space it does not
+   already hold.
    Anyone can seal a genesis to a public key. If the invitation is a
    [front door](#front-door), the inviter's software instead holds the request
    until its person accepts it, and creates the space only then. Until then,

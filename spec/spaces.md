@@ -91,8 +91,8 @@ A **sealed entry** is what is stored and transferred:
   from what it opens to; whose signature does not verify; whose inner field
   7 differs from its sealed field 1; that has a field 4 and no inner field
   8, or the reverse, or whose inner field 8 differs from the hash of its
-  field 4; or that has a field 5 where the space's policy, as the entry and
-  its causal past give it, is not public, or none where it is. A field 4
+  field 4; or that has a field 5 where the space is not
+  [public](#public-spaces), or none where it is. A field 4
   that lists no wraps is still a field 4. The hash is taken over the list
   as it came, so a wrap that someone has added a key to fails it.
 
@@ -240,7 +240,11 @@ the roles it was given.
   lower one, the owner [succeeds](#succession) the space with one whose
   genesis says so.
 - **Leaving** is `leave`: a member's own statement that it has stopped. It
-  changes nothing about what is valid. The member's software then stops
+  changes nothing about what is valid. The entry that carries it also sets
+  its author's [reach node](profiles.md#reach) to an empty list, so that
+  the space stops naming their hosts to whoever is in it or comes to it
+  later. That does not unsay them: what the node held before is in the
+  history. The member's software then stops
   showing the space and writing in it, revokes the tokens it gave out for
   it, and keeps or deletes what it holds of it as its person chooses. The
   others' software shows that the member left, stops sending to it, and
@@ -290,6 +294,13 @@ ones).
 | 3 | rotate after this many entries in one epoch | 10000 |
 
 A space with no owner keeps the policy and protocol its genesis gave it.
+
+**Public is the genesis's to say, for good.** Field 2 is read from the
+genesis alone. A `set_policy` does not change it, whatever it carries
+there. So whether an entry must show its key never depends on which entries
+have arrived or which are valid, and nobody's writing is published by an
+entry written after they joined. To make a private space public, or a
+public one private, the owner [succeeds](#succession) it.
 
 ## Which entries are valid
 
@@ -425,8 +436,9 @@ person, when:
 2. the genesis names the old space, and its cut is in the causal past of
    each valid `succeed` that names it;
 3. its initial state is the old space's state at the cut, as the device
-   computes it; and
-4. the genesis names this member.
+   computes it;
+4. the genesis names this member; and
+5. it is not [public](#public-spaces) where the old space was not.
 
 Following is not a new acceptance ([Holding a space](#holding-a-space)): the
 person accepted this owner's space, and this is that space going on. The
@@ -455,6 +467,12 @@ Otherwise:
   shows it as an offer, "Ana handed Garden club to Ben", which the person
   accepts or declines like any offer of a space. The old space is closed
   either way.
+- **Made public.** A successor that is public where the old space was not
+  would publish whatever its members went on to write. Software does not
+  follow it on its own. It shows it as an offer, "Ana made Garden club
+  public", and writes nothing there until its person accepts. What the
+  space held at the cut is published by the owner's act alone: an owner
+  could always publish what they can read.
 - **Not what it says.** A device follows nothing that fails 2 or 3. It
   tells its person that the space has ended, and that what was put in its
   place does not match it.
@@ -772,8 +790,9 @@ epoch. Readers keep every key they have received.
 
 ## Public spaces
 
-A space whose policy is public publishes each epoch key in sealed-entry
-field 5. Anyone who obtains the entries can read them; only members can
+A space whose genesis makes its [policy](#control-operations) public
+publishes each epoch key in sealed-entry field 5. It is public from its
+genesis or never. Anyone who obtains the entries can read them; only members can
 write. Public spaces are how people publish.
 
 ## Ephemeral messages

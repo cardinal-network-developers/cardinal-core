@@ -66,8 +66,20 @@ contact here is anyone the person has connected with and has not
 [refused](contact.md#who-a-person-knows), trusted or not. Setting an empty
 list tells nobody anything, and needs no asking. Neither does keeping
 current what the person has agreed to share: when a host's endpoints
-change, software sets them wherever that host is already named. A
-member who leaves it empty is still reached directly by trusted contacts
+change, software sets them wherever that host is already named.
+
+**The answer is the person's, and is kept.** Asked or not, a person may
+always say no, among contacts too. Their answer is kept with the space in
+their account ([profiles.md](profiles.md#account)), so that each of their
+devices goes by it and none fills in what another emptied.
+
+**Whoever is added later reads what is already there.** Nothing takes that
+back. When someone who is not the person's contact is added to a space
+where the person's reach node names their hosts, software MUST tell the
+person, and offer to empty it. Emptying stops the space naming the hosts
+from then on; what it named before is in the history.
+
+A member who leaves it empty is still reached directly by trusted contacts
 who are members, and by the rest through any member connected to both
 ([sync.md](sync.md#passing-news-on)). Nothing waits for them while they are
 offline.
