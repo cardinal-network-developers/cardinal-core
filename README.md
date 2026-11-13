@@ -44,6 +44,9 @@ cryptographer before anything is frozen.
 7. [implementing.md](implementing.md): notes to implementers. Not
    normative: ways to build a node, never what a node must do.
 8. [later.md](later.md): designed for, not yet specified.
+9. [basics/](basics/README.md): applications the authors endorse and build
+   into their own software first, such as mail and the sound of a call.
+   Not normative, and under the same rules as anyone's application.
 
 ## The five concepts
 

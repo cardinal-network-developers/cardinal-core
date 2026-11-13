@@ -29,6 +29,30 @@ the base knows every small integer it will ever meet.
 Until the base is frozen, the base hash of drafts is 32 zero bytes, and
 drafts make no promise of compatibility.
 
+### What belongs in the base
+
+Every implementation carries the base for good, so it holds as little as it
+can. Something is part of it only if both are true:
+
+- **It is needed.** The service has to understand it with no application
+  installed, or two people whose software came from different makers could
+  not get started without it.
+- **It is settled.** Its shape was the same ten years ago, and is expected
+  to be the same ten years on.
+
+By that test the base holds the mechanisms of this specification, and of
+what people do with them only this much: a person's account, with their
+devices, hosts and [contacts](contact.md#who-a-person-knows); files and
+shared folders; a conversation between two people or in a group, with plain
+messages; and ringing someone and carrying a call, whatever the call holds.
+The tables in [profiles.md](profiles.md) say exactly what.
+
+Everything else is an application ([apps.md](apps.md)). Its kinds and ops
+are named by hash, like anyone's, and no small integer is ever set aside
+for one. What an application adds to something the base defines, it adds so
+that software without it still shows the plain thing: a letter is still a
+message, and a call nobody here can decode still says that someone called.
+
 ## Extensions are named by hash
 
 Anything new is an **extension**: a document that defines new kinds, ops, or
@@ -145,6 +169,14 @@ an extension when it has an implementation of it and a followed publisher
 endorses its hash. Software comes with a default list of publishers, which
 the person can change. The authors of this specification would be one
 publisher among many, with no special standing in the protocol.
+
+**Basics** is the name for what the authors endorse as such a publisher
+and build into their own software first: mail, the sound of a call, and
+whatever follows ([basics/](../basics/README.md)). None of it is normative,
+and nothing in this specification depends on it. Basics are applications
+like any other and keep the same rules: no number is set aside for them,
+and there is nothing in them a device must know. What makes one a standard
+is that implementers take it up, and it is a standard among those who do.
 
 Implementations are distributed the same way as other software
 ([later.md](../later.md#software-distribution)): a publisher's space holds

@@ -1816,3 +1816,56 @@ space says from then on, which is what software reads.
   its person.
 - The history still holds the old value, and a new member who is given the
   history can read it.
+
+### D65. Two lines: a small base, and Basics that are endorsed and not normative
+
+**Choice.** Something is part of the base only if the service needs it with
+no application installed, or two people on different makers' software could
+not get started without it; and only if its shape has been settled for ten
+years. By that test the base holds a person's account with their contacts,
+files, conversations with plain messages, and ringing someone and carrying
+a call. Everything else is an application.
+
+**Basics** are the applications the authors endorse and build into their
+own software first: mail, and the sound of a call. They are not normative.
+No number is set aside for them and there is nothing in them a device must
+know. One is a standard among the implementers who take it up, and for
+nobody else.
+
+**Replaces.** No stated line. profiles.md held whatever had been built.
+
+**Why.** Daniel, 2026-11-13: without a clean cutoff the scope grows too
+large, and with too little shared, software stops working together; and
+what a call holds will change, with VR and with codecs made on the fly. His
+condition on Basics: "What implementers end up accepting is the standard
+for those who decide to use those implementations", and they keep the same
+"no special codes" rule as anyone.
+
+The two things that seemed to sit on the line each came apart. Contacts
+are a trust record the service decides every connection from, which is
+base, and an address book, which is an application. A call is a ring and a
+road, which only the service can provide, since no application is running
+when someone calls, and what travels on the road, which the service
+already carries without looking.
+
+Others have been here. XMPP kept a small core of contacts, presence and
+messages with everything else as extensions, and its clients disagreed
+about which extensions they had until a baseline was named each year. Here
+the naming is an endorsement by a publisher, which
+[evolution.md](spec/evolution.md#who-decides-which-extensions-to-adopt)
+already had: the authors are one publisher among many.
+
+Reactions, read markers and edits do not pass the first test strictly.
+They are built, small, and the same in every messenger, and they stay. The
+test is for what is new.
+
+**Cost.**
+
+- Two clients from different makers are promised only the base: text,
+  files, and a ring. They talk by voice if both took up the same document.
+- Mail's subject cannot be a field of the base message, which would be a
+  number set aside. It is a node of mail's own kind under the message, and
+  that needs an op to name a node made earlier in the same entry, which
+  the base allows and gives no way to write.
+- Ringing is still guidance. Making it normative, with the formats a
+  caller offers given by name, is owed before the base is frozen.

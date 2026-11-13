@@ -8,7 +8,11 @@ they have, and who may change what. The core profiles are listed here. An
 application can define its own profile, named by the hash of its schema
 document, and it gets sync, history, encryption, membership, and backup
 without writing any of them. How an application reaches its spaces without
-seeing anything else is in [apps.md](apps.md).
+seeing anything else is in [apps.md](apps.md). Why these profiles and no
+others are part of the base is in
+[evolution.md](evolution.md#what-belongs-in-the-base). Applications the
+authors endorse and build first, such as mail, are in
+[basics/](../basics/README.md), and are not normative.
 
 | Profile | Value | Members |
 |---|---|---|
@@ -219,10 +223,18 @@ they arrive so that a conversation can show them.
 
 ### Calls (guidance)
 
+Guidance for now. Ringing someone and carrying a call belong to
+[the base](evolution.md#what-belongs-in-the-base), and are to be normative
+before it is frozen, together with a way for a `ring` to say which formats
+its caller offers. What a call holds never will be.
+
 A call needs no new mechanism. One device sends a `ring` on the space's
 ephemeral service to the other members' online devices. Media then flows over
 link datagram channels labeled `first16(BLAKE3(space id || call id))`, in
-the real-time priority class. Codecs are an application choice.
+the real-time priority class. What a frame holds is an application's
+choice, and the service carries it without looking:
+[basics/voice.md](../basics/voice.md) is the one Cardinal's own clients
+use.
 
 A signal on the ephemeral service is one message on its own stream, the record
 `{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer`,
