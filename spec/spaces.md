@@ -43,7 +43,7 @@ with exactly one signature, by a device or admin key of the author.
 | 5 | ops | list of op records | applied atomically, in list order |
 | 6 | time | uint | author's clock in milliseconds; display only |
 | 7 | epoch | bytes(16) | id of the epoch this entry is encrypted under |
-| 8 | wraps hash | bytes(32) | `BLAKE3` of the encoded wraps list, when the sealed entry carries wraps |
+| 8 | wraps hash | bytes(32) | `BLAKE3` of the wraps list (sealed-entry field 4) as it is carried, byte for byte, when the sealed entry has one |
 | 9 | | | reserved |
 
 - The **entry id** is the id of the signed object. Parents, node ids, and
@@ -89,22 +89,29 @@ A **sealed entry** is what is stored and transferred:
   1 names.
 - A member MUST reject a sealed entry whose nonce is not the one derived
   from what it opens to; whose signature does not verify; whose inner field
-  7 differs from its sealed field 1; that has wraps and no inner field 8,
-  or the reverse, or whose inner field 8 differs from the hash of its
-  wraps; or that has a field 5 where the space's policy, as the entry and
-  its causal past give it, is not public, or none where it is.
+  7 differs from its sealed field 1; that has a field 4 and no inner field
+  8, or the reverse, or whose inner field 8 differs from the hash of its
+  field 4; or that has a field 5 where the space's policy, as the entry and
+  its causal past give it, is not public, or none where it is. A field 4
+  that lists no wraps is still a field 4. The hash is taken over the list
+  as it came, so a wrap that someone has added a key to fails it.
 
-So a signed entry has exactly one sealed form, and no two plaintexts are
-ever sealed under one nonce. A member who re-seals someone else's entry
-produces the same bytes, not a new object to store and sync. No holder can
-make a second form of it by adding to it, and no member can alter the wraps
-it carried or the signature it bears.
+So a signed entry has exactly one sealed form that a member takes for it,
+and no two plaintexts are ever sealed under one nonce. A member who
+re-seals someone else's entry produces the same bytes, not a new object to
+store and sync. No holder can make a second form of it by adding to it, and
+no member can alter the wraps it carried or the signature it bears.
 
 Only an entry's author can sign it again
 ([encoding.md](encoding.md#signed-objects)), and each signing gives the one
 entry another sealed form. A device keeps each sealed form it is given, as
 a host that cannot open them does, so that their sets
 [reconcile](sync.md); it judges and applies the entry once.
+
+What only a member can reject, a member keeps in the same way. A host
+cannot make a member's checks, so it holds the thing and goes on offering
+it, and a member that dropped it would be sent it again at every reconcile.
+To the member it is no entry: it is never shown, applied or built on.
 
 A host sees how many sealed entries it holds, their sizes, when epochs
 change, and how many wraps an entry carries. It does not see members,
@@ -146,7 +153,8 @@ signature counts and that:
 Before a key is removed, an entry of it is **not yet witnessed** if it
 would not be witnessed were the key removed now: no entry of the same
 author under another key, whose signature counts, descends from it, and no
-`keep` covers it.
+`keep` in such an entry covers it. A `keep` the key writes for itself would
+need a witness of its own.
 
 A device's entries are thus kept if its own identity built on them while it
 still trusted the device, or if the person chose to keep them afterwards.
@@ -212,8 +220,8 @@ the roles it was given.
   op numbered 32 or above that a reader may write. Every other such op is
   an application op, a writer's, whether or not the profile defines it:
   what it does, if anything, is for state to say. A control op that
-  [the table below](#control-operations) does not define is allowed to no
-  role, and an op an extension names is judged as
+  [the table below](#control-operations) does not define, or marks as not
+  used, is allowed to no role, and an op an extension names is judged as
   [evolution.md](evolution.md#critical-and-ignorable) says.
 - **The genesis names the first members**, with `add_member` like any other
   entry, and names its own author among them.
@@ -346,7 +354,8 @@ naming the same successor.
   more in a space once an entry with its valid heads as parents would be
   closed, except what witnesses or keeps its own person's work
   ([Authors](#authors)): an empty entry, or a `keep`. Those count without
-  being valid there. Entries that do not descend from it were
+  being valid there, and no epoch is started for them, whatever is
+  [due](#when-to-rotate). Entries that do not descend from it were
   written by members who had not seen the end. They stay valid in the old
   space
   ([What the successor does not carry](#what-the-successor-does-not-carry)).
@@ -720,25 +729,27 @@ A writer MUST rotate, in the same entry as or before its next write, when,
 since the current epoch reached it:
 
 - a member identity's encryption key changed, as it does when one of its
-  devices is removed;
-- a member left; or
+  devices is removed; or
 - the writer learned that a member is frozen.
 
 **Since the epoch reached it** is each device's own account. Nothing in a
 space says whom an epoch was wrapped for, or with which of a member's keys.
-So a device keeps, with each epoch, what it held when the entry that
-started the epoch arrived: each member's encryption key, who had left, and
-whom it knew to be frozen. It keeps that record as it keeps the space, and
-compares. A device with no record, such as one that has just been added,
-takes the epoch to have reached it now. Two devices can therefore rotate
-for the same change, when each saw it after the epoch; that costs wraps and
-nothing else.
+An epoch reaches a device when the device first holds its key. So a device
+keeps, with each epoch, what it held then: each member's encryption key,
+and whom it knew to be frozen. A member added afterwards joins the record
+with the first key the device holds for them. The device keeps that record
+as it keeps the space, and compares. A device with no record, such as one
+that has just been added, takes the epoch to have reached it now. Two
+devices can therefore rotate for the same change, when each saw it after
+the epoch; that costs wraps and nothing else.
 
 Two reasons need no record, and are the same on every device that holds the
 same entries. A writer MUST also rotate when:
 
 - a member has [left](#members-and-roles) by a `leave` from which the entry
-  that started the epoch does not descend: the epoch came before it; or
+  that started the epoch does not descend: the epoch came before it. That
+  is every `leave` the epoch was started without, whenever it arrives, so
+  leaving needs no record; or
 - a member's `add_member` was written under another epoch, and the entry
   that started the current epoch does not descend from it. That is someone
   who was added at the same time as a rotation, and was never given the
@@ -791,7 +802,8 @@ offer through a relationship it already has with that identity; with no
 relationship, the offer never arrives. A member who accepted a space has
 accepted the successors its owner makes of it ([Following](#following)). A
 member who left has taken its acceptance back: added again, it accepts by
-an entry that descends from that addition.
+an entry that descends from that addition, and so once more after each time
+it leaves. An admin who adds itself again has accepted by doing so.
 
 **Sharing a space does not open a connection.** Sharing it is consent given by
 whoever added the member and by the member who accepted, but it says nothing

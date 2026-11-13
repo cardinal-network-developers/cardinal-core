@@ -420,7 +420,8 @@ whether an op is a member setting its own reach node can be read from the
 entry alone, which is what lets a
 [reader](spaces.md#members-and-roles) write it. Where two of a person's
 devices set field 1 at the same moment, it holds both lists, and both count.
-An account space has no use for a reach node.
+A `set` of any field of it is its identity's to write, whether or not this
+table lists the field. An account space has no use for a reach node.
 
 Tokens in a reach node are valid only for this space ([hosts.md](hosts.md#delivery-tokens)).
 The endpoints are the host's, as its grant gives them now. When they

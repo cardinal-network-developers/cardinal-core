@@ -33,13 +33,23 @@ this file. Where a note disagrees with [spec/](spec/) or
   when each entry arrived, so most of its mistakes are about order. Feed
   each history in the order it was written; shuffled, comparing after every
   entry and not only at the end; and with the identity logs arriving late
-  and changing under entries already judged. *Tried:* Cardinal Node.
+  and changing under entries already judged. *Tried:* Cardinal Node. One
+  limit: both sides are handed the same reading of each op, so the
+  comparison cannot catch a wrong reading, such as which op is a reader's.
+  Test those by named cases.
 - **Put a flaw in on purpose.** A test that has never failed has not been
   shown to test anything. Break one rule at a time and see that something
   notices ([model/README.md](model/README.md) lists the flaws tried on the
-  space rules). *Tried:* twelve flaws in the model's rules, and sixteen in
-  Cardinal Node's fast path, two of which nothing noticed until a test was
-  added for them.
+  space rules). When the original goes back, give the file its old
+  modification time too, or the build system keeps the flawed build and the
+  next flaw's result is the last one's. *Tried:* twelve flaws in the
+  model's rules, and seventy-five in Cardinal Node, six of which nothing
+  noticed until a test was added for them.
+- **Do not let a test hang on log order.** Ids are hashes, so which of two
+  concurrent entries comes first changes from run to run, and a test that
+  depends on it fails now and then. Order the entries, or assert for both
+  orders. *Tried:* one such test in Cardinal Node failed about one run in
+  forty.
 
 ## Spaces
 
@@ -143,23 +153,29 @@ space has to be looked at.
 ### More than one sealed form
 
 *For:* not assuming that a sealed entry and an entry are one to one.
-*Untried.*
+*Tried:* Cardinal Node.
 
 An author can sign an entry twice, which gives it two sealed forms
-([spaces.md](spec/spaces.md#entries-and-sealed-entries)). Keep a table from
-sealed id to entry id, hold every sealed form for reconciling, and judge
-and apply by entry id.
+([spaces.md](spec/spaces.md#entries-and-sealed-entries)). Hold every sealed
+form for reconciling, and judge and apply by entry id. No table from sealed
+id to entry id is needed: a form has to be opened to be checked, and
+opening it gives the entry id. If that entry is already held, keep the form
+beside it and do nothing more. Take the wraps hash over the list as it
+came, not over a list built again from what was parsed.
 
 ### What an epoch found when it arrived
 
 *For:* answering [when to rotate](spec/spaces.md#when-to-rotate) after a
-restart. *Untried.*
+restart. *Tried:* Cardinal Node.
 
 The test compares now with when the epoch reached the device, so that
-moment has to be kept. Store, with each epoch, the current encryption key
-of each member and whether each was frozen, as the device held them when
-the epoch's first entry arrived. It is a few dozen bytes a member, written
-once an epoch. The two reasons that are read from the entries need no
+moment has to be kept. Store, with each epoch, a fingerprint of the current
+encryption key of each member and whether each was frozen, as the device
+held them when it first held the epoch's key. Take it then, and not when an
+entry arrives: an entry the device cannot open yet is not known to start an
+epoch. It is a few dozen bytes a member. It is not written only once: a
+member who is added later has to be added to it, or their key changing is
+never noticed. The two reasons that are read from the entries need no
 record: both ask only whether the entry that started the epoch descends
 from another.
 
@@ -201,8 +217,8 @@ comes.
 
 ### The store says which format it is
 
-*For:* never opening a store written under other rules. *Untried:* Cardinal
-Node writes no marker.
+*For:* never opening a store written under other rules. *Tried:* Cardinal
+Node.
 
 A change such as [D59](decisions.md#d59-an-id-says-who-signed) leaves old
 entries that verify under no current rule. A device that opens such a store
@@ -211,19 +227,49 @@ nothing it can read names them. Write a marker when a store is made. On
 start, refuse a store with another marker, or with none, and say plainly
 what it is and what to do with it. Never open it as far as it goes.
 
+- **Say what "none" is.** A service makes keys and empty directories before
+  anyone is set up, and that is not a store. Cardinal Node takes a
+  directory with no marker to be an old store when it holds an identity, a
+  space or an object.
+- **Write the marker in one place.** Setting up, pairing in and restoring
+  each make a store. Find the one function they share and write it there,
+  first.
+- **Refuse from every command.** If only the service refuses, the person
+  hears that no service is running and nothing more. A client that talks
+  only to the service needs the words too.
+- **Have a way to remove an old store that parses none of it**, by the
+  names of the files alone. Remove the marker first and the identity last,
+  so that a removal cut short leaves something nothing opens, and running
+  it again finishes.
+- An updater that checks the new version starts, and puts the old one back
+  when it does not, does the right thing here by itself.
+
 ### Chunks that nothing names
 
-*For:* leaving no chunk behind. *Untried.*
+*For:* leaving no chunk behind. *Tried:* Cardinal Node.
 
 A chunk store keyed by content does not say which space a chunk belongs to.
 A pass that deletes only what it knows to be old, as Cardinal Node's does,
 is the right default: a mistake in finding what is current then deletes
 nothing. But it never frees the chunks of a space the device has stopped
 holding, or can no longer read. Add a second pass that is run on purpose.
-Mark every object reachable from a blob reference in any space held, old
-versions still kept included, and from files being written. Whatever else
-is older than the time a commit takes to name its chunks is named by
-nothing. Report its count and size first, and delete on the person's word.
+Report its count and size first, and delete on the person's word.
+
+- **Mark from every blob reference in every op of every entry held**, by
+  looking for records shaped like one. That needs no knowledge of profiles,
+  covers a profile the build does not know, and errs toward keeping. An old
+  version past its keep period is still named this way; the first pass
+  frees those.
+- **A missing index hides its chunks.** Where an index named by an entry is
+  not on the device, its chunks look as if nothing named them. Then the
+  pass can only count, and must not delete. That is the usual state of a
+  device that keeps files on demand. An evictor that never dropped an index
+  while it held one of its chunks would let the pass delete there too.
+- **Do not delete while anything is unread**: a space that will not open,
+  or entries still waiting, may name what looks unnamed.
+- Leave out whatever is newer than the time a commit takes to name its
+  chunks, stop commits for the length of the pass, and before deleting look
+  again at what arrived meanwhile.
 
 ## Sync
 

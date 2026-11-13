@@ -104,6 +104,8 @@ inviter's own.
    nothing the requester sends reaches the person except the request itself.
 5. Each device sets its [reach node](profiles.md#reach) in the space, to an
    empty list if its person has no host, and the two reconcile the space.
+   It does not ask first: the only other member is the contact this
+   exchange makes.
    This session may be the only one they ever have: someone
    [through hosts only](#who-a-person-knows) has no other way to learn where
    to reach the other.

@@ -66,9 +66,10 @@ event it misses, or two that arrive as one, lose nothing.
 | `edit-message` `who` `id` `text`, `delete-message` `who` `id` | changes or takes back a message of this person's own |
 | `react` `who` `id` `text` | sets this person's reaction to a message, or takes it away with empty text |
 | `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
-| `groups` | the [groups](profiles.md#group) this person is in, most recent first, as `conversations` gives contacts, and those offered to them, by whom |
+| `groups` | the [groups](profiles.md#group) this person is in, most recent first, as `conversations` gives contacts, and those offered to them, by whom. Each has `reach`: whether this person's hosts are `shared` there, whether the person must be asked first (`ask`), and then `who` would learn `what` ([hosts.md](hosts.md#telling-others-where-to-reach-you)) |
 | `group-create` `name` `people` | makes a group this person owns, with contacts, each offered it in the relationship space with them |
-| `group-join` `group`, `group-decline` `group`, `group-leave` `group` | joins a group offered to this person, says no to it, or leaves one |
+| `group-join` `group`, and `reach`; `group-decline` `group`; `group-leave` `group` | joins a group offered to this person, says no to it, or leaves one. Where the person must be asked, joining needs their answer in `reach`, and without it fails with the question and writes nothing |
+| `group-reach` `group` `share` | shares this person's hosts with a group's members, or stops |
 | `group-add` `group` `people`, and `shown`; `group-remove` `group` `who` | an admin adds contacts, with the name the others see for one; the owner takes someone out, by [succeeding](spaces.md#succession) the group without them, which the others' devices follow |
 | `group-members` `group` | who is in a group, by what this person calls them, each one's role, and whether they have left |
 | `group-set` `group`, and `name`, `introductions`; `group-member` `group` `who`, and `shown`, `introduce` | an admin renames a group or says whether it introduces its members, or changes what one member is shown as and whether they are introduced |

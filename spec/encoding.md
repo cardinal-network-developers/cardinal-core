@@ -116,6 +116,9 @@ Signature record:
 - Each signature is Ed25519 over the 46-byte message
   `"cardinal sig 1" || id`.
 - Signatures MUST be sorted by key and keys MUST be unique.
+- Every signature is over the one id, and the id covers every key. So who
+  signs is settled before anyone does, and a signature added afterwards
+  makes another object.
 - A signed object and a signature record hold only the keys in these
   tables. Neither the id nor a signature covers anything else in them, so
   anyone could add to them or change it: a decoder MUST reject one that

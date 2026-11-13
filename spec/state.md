@@ -25,7 +25,8 @@ A node has:
 - a **deleted** flag.
 
 The **root node** has id sixteen zero bytes, always exists, and has no
-position. A node's id is the first 16 bytes of
+kind, no position and no fields: it is only ever a parent. A node's id is
+the first 16 bytes of
 `BLAKE3(entry id || varint(i))`, where `entry id` is the id of the
 [space entry](spaces.md#entries-and-sealed-entries) (not the sealed entry)
 that created it, and `i` is the zero-based position of the `create` op in
@@ -61,7 +62,8 @@ defines violates the profile.
 A valid entry is **accepted for state** unless any of its ops violates the
 profile, breaks the author-owned rule
 ([profiles.md](profiles.md#shared-rules-normative)), names a reach node
-other than by its own identity's `set`, or names a node whose `create` is
+other than by its own identity's `set`, names the root other than as a
+parent, or names a node whose `create` is
 not in an accepted entry in the entry's causal past or earlier in the
 entry itself. The root and the reach nodes need no `create`. A rejected
 entry is ignored as a whole for state, though it still syncs. A node is
@@ -179,8 +181,8 @@ light holder treats such a change as one of its triggers below.
 ### Canonical state
 
 The **canonical state** is the record `{0: 13, 1: list of node records}`,
-sorted by node id. The root has no record. A reach node has one only while
-it has a field to record, and it holds fields 1 and 5 alone. Each other
+sorted by node id. The root has no record. A reach node has one once any
+field of it has been set, and it holds fields 1 and 5 alone. Each other
 node record is `{1: id, 2: kind, 3: parent, 4: name,
 5: fields as a list of {1: key, 2: list of {1: entry id, 2: value}}, 6:
 deleted, 7: position writer, 8: delete conflict, 9: creator identity, 10:
@@ -188,13 +190,15 @@ rank, 11: created}`.
 
 - Fields are sorted by key, and values by the id of the entry that wrote
   them. A `set` with no value is a value like any other: it is recorded as
-  `{1: entry id}`, with no field 2. A field with no values is left out.
+  `{1: entry id}`, with no field 2. So a field that was ever set has a
+  value from then on, and only a field never set is left out.
 - Field 7 is the id of the entry whose `create` or `move` set the current
   position.
 - Field 10 is the node's place in the order the state's nodes were created
   in, counting from 0: log order, with the nodes of an initial state first,
   in the order that state ranks them.
-- Field 11 is the time (entry field 6) of the entry that created the node.
+- Field 11 is the time (entry field 6) of the entry that created the node,
+  and is left out where that entry gave none.
 - A value or a position that a [successor](spaces.md#succession) carried
   keeps the entry id it had in the space it was written in, through any
   number of successions.

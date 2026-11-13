@@ -62,6 +62,11 @@ a person has only been told about. A person's contacts have a host of
 theirs already, from the relationship they share. So software sets a reach
 node unasked only in a space whose other members are all its person's
 contacts. In any other it MUST ask first, and say who will learn what. A
+contact here is anyone the person has connected with and has not
+[refused](contact.md#who-a-person-knows), trusted or not. Setting an empty
+list tells nobody anything, and needs no asking. Neither does keeping
+current what the person has agreed to share: when a host's endpoints
+change, software sets them wherever that host is already named. A
 member who leaves it empty is still reached directly by trusted contacts
 who are members, and by the rest through any member connected to both
 ([sync.md](sync.md#passing-news-on)). Nothing waits for them while they are

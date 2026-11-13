@@ -112,7 +112,18 @@ is accepted.
 One departure from ZIP-215: a signature MUST be rejected if its public key
 `A` is a point of small order. For such a key the equation holds whatever
 was signed, so anyone could sign as it. A key of that kind therefore signs
-nothing, wherever it is named.
+nothing, wherever it is named. `A` is of small order when the point it
+decodes to, decoded as ZIP-215 decodes it, gives the identity when
+multiplied by eight. There are eight such points and fourteen encodings of
+them, six of them not canonical, and all fourteen are refused: an
+implementation that tested only the canonical eight would accept what
+another rejects.
+
+ZIP-215's own published cases all have a key of small order, so here each
+of them is a signature to reject. The test vectors MUST also include what
+only ZIP-215's rules accept under a key that is not of small order: an `R`
+that is not canonically encoded, and an `R` with a part of small order,
+which only the cofactored equation accepts.
 
 ## Random numbers
 
