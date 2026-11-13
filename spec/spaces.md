@@ -56,7 +56,9 @@ with exactly one signature, by a device or admin key of the author.
   rejects it. So a space has one genesis.
 - An entry is **atomic**: all of its ops apply or none do. Applications put
   changes that must not be seen half-done, such as a folder rename with its
-  contents, or a git commit's objects, in one entry.
+  contents, or a git commit's objects, in one entry. That includes a new
+  node and what goes under it: an op puts a node under one made earlier in
+  the same entry by its [index](state.md#a-node-made-in-the-same-entry).
 - Ancestor, concurrent, and log order are defined as in
   [identity.md](identity.md#entries), over entry ids.
 - The **parents** of a new entry SHOULD be the heads of what its writer
@@ -577,7 +579,10 @@ often the space that stands changes.
 - **New nodes get new ids.** A `create` posted again carries, in field 5,
   every id its node has had: the one it was created with, and each one it
   was given when posted again before. A device posting again an op that
-  named the node by any of them writes the new id in its place. Field 5 is
+  named the node by any of them writes the new id in its place. An op that
+  named its parent by [index](state.md#a-node-made-in-the-same-entry)
+  names it by the index that `create` has in the new entry, which differs
+  wherever an op before it was not posted again. Field 5 is
   read only by devices posting again, and changes nothing in the state: an
   op in the successor names a node by the id it has there. A device posting
   again an op that names a node someone else created waits for the `create`

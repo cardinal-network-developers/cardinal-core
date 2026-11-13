@@ -150,6 +150,19 @@ answers that for every key and head. Keep its result. When the log changes,
 evaluate it again and compare: if the answers are the same, nothing in any
 space has to be looked at.
 
+### An index becomes an id on the way in
+
+*For:* keeping an [index](spec/state.md#a-node-made-in-the-same-entry) out
+of everything but one step. *Untried.*
+
+As soon as an entry's id is known, replace each index in its parsed ops
+with the id it names, and keep the entry's bytes as they came. Nothing
+after that step needs to know an index exists, except posting again, which
+writes them afresh for the new entry. Hash the varint of the index, not the
+encoded integer the op holds: for 1 those are the bytes `01` and `08`. Read
+the integer at its full width, so that a huge one names nothing instead of
+wrapping round to an op that is there.
+
 ### More than one sealed form
 
 *For:* not assuming that a sealed entry and an entry are one to one.

@@ -55,6 +55,10 @@ Profile op numbers start at 32. These are shared by every profile:
 | 36 | `restore` | 1: node id |
 | 37 | `checkpoint` | see [Checkpoints](#checkpoints) |
 
+Where `create` or `move` holds a parent id, it may hold an
+[index](#a-node-made-in-the-same-entry) instead, to put a node under one
+made earlier in the same entry.
+
 A profile may restrict which kinds may be created where, and which fields
 exist. An op numbered 32 or above that neither this table nor the profile
 defines violates the profile.
@@ -74,16 +78,63 @@ A valid entry is **accepted for state** unless any of its ops violates the
 profile, breaks the author-owned rule
 ([profiles.md](profiles.md#shared-rules-normative)), names a reach node
 other than by its own identity's `set`, names the root other than as a
-parent, or names a node whose `create` is
-not in an accepted entry in the entry's causal past or earlier in the
-entry itself. The root and the reach nodes need no `create`. A rejected
-entry is ignored as a whole for state, though it still syncs. A node is
-**named** by:
+parent, or names a node that does not exist for it: one whose `create` is
+not in an accepted entry in the entry's causal past, and that is not a
+parent named by [index](#a-node-made-in-the-same-entry). The root, the
+reach nodes, and the nodes a successor's
+[initial state](spaces.md#the-successor) carried need no `create`. A
+rejected entry is ignored as a whole for state, though it still syncs. A
+node is **named** by:
 
 - field 1 of `set`, `move`, `delete`, and `restore`;
 - field 2 of `create` and of `move` (the parent);
 - any field a profile declares to hold a node id, such as a message's "in
   reply to".
+
+### A node made in the same entry
+
+A node's id follows from the id of the entry that creates it, and that id
+covers every op in the entry. So no op can hold the id of a node its own
+entry creates: the id does not exist until the entry is finished.
+
+Where `create` or `move` holds a parent (field 2), it may therefore hold an
+unsigned integer in place of an id. It is an **index**: the zero-based
+place, in the entry's op list, of a `create` that comes earlier in the same
+entry. Every op in the list is counted, as for a node's id. The node that
+`create` makes is the parent.
+
+```
+5: [{0: 32, 1: 1, 2: h'00000000000000000000000000000000', 3: "Trip"},
+    {0: 32, 1: 2, 2: 0, 3: "plan.txt", 4: {1: h'6869'}}]
+```
+
+These are the ops of one entry in a files space. The first makes a folder
+under the root. The second makes a file in that folder: its field 2 is
+`0`, the first op.
+
+- **Told apart by type.** An id is sixteen bytes and an index is an
+  unsigned integer. Anything else where a node id belongs names no node:
+  another type, bytes of another length, an integer where only an id is
+  taken. Then the entry is not accepted for state, as with an id that
+  nothing was created with. It is not malformed, and whether it is valid
+  does not turn on this.
+- **Turned into the id on arrival.** A device works out the parent's id
+  when it takes the entry: the first 16 bytes of
+  `BLAKE3(entry id || varint(index))`, as for any node. What is hashed is
+  the varint, not the encoded integer the op holds. Everything the device
+  keeps holds the id, the [canonical state](#canonical-state) included. The
+  entry keeps its bytes.
+- **Earlier, and a `create`.** An index that is not smaller than the place
+  of the op holding it, or at which there is no `create`, names nothing,
+  and the entry is not accepted for state.
+- **Bound like an id.** The entry's id and its one signature cover the op
+  list and its order. Nobody can move an op to another entry, or put
+  another `create` in its place, without making another entry.
+- **A parent, and nothing else.** A `create` already gives its node its
+  fields and its position, so nothing else in the same entry needs to name
+  it. Field 1 of `set`, `move`, `delete` and `restore` holds an id.
+  So does a field of a node that holds a node id: a reply cannot answer a
+  message made in the same entry.
 
 These checks depend on the entry, its causal past, and which entries are
 valid, so every device that holds the same entries and identity logs makes
@@ -139,7 +190,9 @@ recomputes. The result is the same on every device.
 A `delete` of node `N` takes effect unless an op in a concurrent entry
 **touches** `N`. An op touches `N` if any node it names (as target, parent,
 or new parent) is `N`, or is beneath `N` in the state computed from the
-delete's causal past. Ops in entries that descend from the delete do not
+delete's causal past and the ops before it in its own entry: what one
+entry does means what the same ops in two entries would. Ops in entries
+that descend from the delete do not
 count: they were written knowing about it. If the delete is touched:
 
 - the node stays, and is flagged **delete conflict**;
@@ -200,7 +253,8 @@ deleted, 7: position writer, 8: delete conflict, 9: creator identity, 10:
 rank, 11: created}`.
 
 - Fields are sorted by key, and values by the id of the entry that wrote
-  them. A `set` with no value is a value like any other: it is recorded as
+  them, and where one entry wrote several, by the place of the op that
+  wrote each. A `set` with no value is a value like any other: it is recorded as
   `{1: entry id}`, with no field 2. So a field that was ever set has a
   value from then on, and only a field never set is left out.
 - Field 7 is the id of the entry whose `create` or `move` set the current

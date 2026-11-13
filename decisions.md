@@ -1869,3 +1869,55 @@ test is for what is new.
   the base allows and gives no way to write.
 - Ringing is still guidance. Making it normative, with the formats a
   caller offers given by name, is owed before the base is frozen.
+
+### D66. A node goes under one made earlier in its entry, named by index
+
+**Choice.** Where `create` and `move` hold a parent id, they may hold an
+unsigned integer: the index, in the same entry's op list, of an earlier
+`create`. The node that `create` makes is the parent. A device turns the
+index into the id when it takes the entry.
+
+**Replaces.** A sentence that could not be carried out. state.md accepted
+an op naming a node whose `create` was "earlier in the entry itself", but a
+node's id is made from its entry's id, which covers the op that would have
+to hold it.
+
+**Why.** Recorded as a gap by the first implementer and again by the
+second, and then needed: a letter is a message with a heading under it
+([D65](#d65-two-lines-a-small-base-and-basics-that-are-endorsed-and-not-normative)),
+and the two must not arrive apart. So must a calendar event and its
+attendees, or a new folder and the files in it. Without this each is two
+entries, and what an entry promises, all or nothing, does not cover the
+pair.
+
+Daniel asked whether the pointer or the thing it points to is what gets
+signed. The pointer is, and it cannot be otherwise: the id comes from the
+hash. It is bound all the same. Nothing in an entry is hashed or signed on
+its own; the op list and its order are, once. An index and the entry's id
+are exactly what the node's id is computed from.
+
+The earlier design, his Hashable String Bundles, bound related records the
+other way: each record had its own hash, the same inside a bundle or out of
+it, so one could name another by hash and the bundle could be taken apart.
+A node cannot be named by its content, because it changes, and because two
+new empty folders with one name must be two things.
+
+The first draft allowed an index wherever an op holds a node id, six fields
+in all. A review found nothing broken in it, and found that four of the six
+did no work: a `create` already gives its node its fields, name and place,
+so nothing in the same entry needs to set, move, delete or restore it. Kept
+to the two parent fields, the rule needs no word about what a reader may
+write, and cannot make a `delete` that nothing concurrent could touch. The
+same review found three older gaps, closed with it: values one entry writes
+to one field had no order in the canonical state; a delete's "causal past"
+did not say whether it took in the entry's own earlier ops; and a wrong
+type where a node id belongs was undecided.
+
+**Cost.**
+
+- Two fields take two types.
+- An index names a parent and nothing else. A value inside a node's fields
+  is not rewritten, since the service cannot know which fields of a kind it
+  does not know hold ids. So a reply cannot answer a message made in the
+  same entry.
+- Posting again has to renumber, because the ops left out move the rest.

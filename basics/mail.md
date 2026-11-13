@@ -18,8 +18,11 @@ A letter is an ordinary message
 ([profiles.md](../spec/profiles.md#relationship), kind 2) in the
 conversation of the person or group it is for. Its text is the body.
 
-Under that message its author creates one node of this document's kind,
-the **heading**:
+Under that message, and in the same entry, its author creates one node of
+this document's kind, the **heading**. The heading's `create` names the
+message as its parent by index
+([state.md](../spec/state.md#a-node-made-in-the-same-entry)), so the two
+arrive together or not at all:
 
 | Field | Value |
 |---|---|
@@ -75,18 +78,12 @@ ordinary message, short or long. It needs no heading of its own.
 
 ## Still to settle
 
-1. **One entry, or two.** The heading names the message it is under, and a
-   node's id comes from the id of the entry that creates it. So the
-   message and its heading cannot yet be created in one entry: the base
-   says an op may name a node made earlier in the same entry, and gives no
-   way to write that. Until it does, a letter is two entries, and between
-   them it is a plain message.
-2. **What is the reader's own.** Whether a thread has been opened, whether
+1. **What is the reader's own.** Whether a thread has been opened, whether
    it is done, and a letter not yet sent are private to one person and
    should be the same on all their devices. Where an application keeps
    such things is not yet said ([apps.md](../spec/apps.md)).
-3. **People who are not already a group.** A letter to several people who
+2. **People who are not already a group.** A letter to several people who
    share no conversation would make a small group named by its subject.
    Not designed.
-4. **Ordinary email.** Nothing here speaks to it. A bridge would be an
+3. **Ordinary email.** Nothing here speaks to it. A bridge would be an
    agent with an identity of its own, and another document.
