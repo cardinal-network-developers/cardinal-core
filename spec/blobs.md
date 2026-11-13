@@ -152,6 +152,12 @@ space in the account space ([profiles.md](profiles.md#account)):
 - **on demand**: keep what was opened recently, up to a size budget;
 - **history**: also keep chunks referenced only by older versions.
 
+Current state references every [blob reference](#references) that a field
+of one of its nodes holds, whatever the node's kind. A reference is known
+by its shape, so a device does not need to know a kind to keep what it
+holds, and a full holder fetches and keeps the content of kinds it does not
+know.
+
 ### Dropping a chunk
 
 Whatever its policy, a device drops a chunk that current state references

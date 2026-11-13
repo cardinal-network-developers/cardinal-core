@@ -246,7 +246,8 @@ the roles it was given.
   its author's [reach node](profiles.md#reach) to an empty list, so that
   the space stops naming their hosts to whoever is in it or comes to it
   later. That does not unsay them: what the node held before is in the
-  history. The member's software then stops
+  history. A `leave` whose entry does not do this is a `leave` all the
+  same. The member's software then stops
   showing the space and writing in it, revokes the tokens it gave out for
   it, and keeps or deletes what it holds of it as its person chooses. The
   others' software shows that the member left, stops sending to it, and
@@ -298,8 +299,8 @@ ones).
 A space with no owner keeps the policy and protocol its genesis gave it.
 
 **Public is the genesis's to say, for good.** Field 2 is read from the
-genesis alone. A `set_policy` does not change it, whatever it carries
-there. So whether an entry must show its key never depends on which entries
+`start` of the genesis and from nothing else. A `set_policy` does not
+change it, in the genesis or after, whatever it carries there. So whether an entry must show its key never depends on which entries
 have arrived or which are valid, and nobody's writing is published by an
 entry written after they joined. To make a private space public, or a
 public one private, the owner [succeeds](#succession) it.

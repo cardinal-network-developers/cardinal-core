@@ -36,7 +36,9 @@ this file. Where a note disagrees with [spec/](spec/) or
   and changing under entries already judged. *Tried:* Cardinal Node. One
   limit: both sides are handed the same reading of each op, so the
   comparison cannot catch a wrong reading, such as which op is a reader's.
-  Test those by named cases.
+  Test those by named cases. The same goes for comparing state kept as
+  entries arrive with state worked out from scratch: both use one rule for
+  what is accepted, so a wrong rule passes.
 - **Put a flaw in on purpose.** A test that has never failed has not been
   shown to test anything. Break one rule at a time and see that something
   notices ([model/README.md](model/README.md) lists the flaws tried on the
@@ -58,7 +60,7 @@ this file. Where a note disagrees with [spec/](spec/) or
 *For:* making a message cost the same in a long space as in a new one.
 *Tried:* Cardinal Node. Taking an entry that builds on everything held
 (opening it, checking its signature, judging it, applying it) took about
-50 µs at the 200th entry, the 2,000th and the 20,000th alike, in a space of
+60 µs at the 200th entry, the 2,000th and the 20,000th alike, in a space of
 two people on one laptop. Running the rules as written over the same
 history took 13 ms at 100 entries and 2 s at 800.
 
@@ -191,6 +193,40 @@ member who is added later has to be added to it, or their key changing is
 never noticed. The two reasons that are read from the entries need no
 record: both ask only whether the entry that started the epoch descends
 from another.
+
+### What is not shown still counts
+
+*For:* nodes of kinds a device does not know, and nodes in places where
+their kind means nothing ([state.md](spec/state.md#operations)). *Tried:*
+Cardinal Node.
+
+- **One test for "belongs", used at every level.** A files view shows a
+  node if its kind is known and every node above it is a folder. Listing,
+  finding a path and reporting conflicts all go through that one test. A
+  check of the folder asked about alone lists what is inside a folder that
+  sits inside a file.
+- **Whatever cleans up must count what is not shown as current.** Once a
+  move into a meaningless place is accepted, a cleaner that compares what
+  the folder shows with what history names takes a file moved into a file
+  for an old version, and frees content that is live.
+
+### The answer about hosts as one function
+
+*For:* [asking before naming a person's hosts](spec/hosts.md#telling-others-where-to-reach-you).
+*Tried:* Cardinal Node.
+
+Make the decision one pure function of the answer on record, whether there
+is a host, whether the space is joined, whether the hosts are named now,
+who is not a contact, and who came late. Asking, naming unasked, emptying
+and keeping current all read off it, and it tests without a service.
+
+- The answer is in the account and its effect is in the space, and the two
+  sync apart. Write the answer first, and have every device empty a reach
+  node that names hosts against a no. Otherwise the first device to see
+  half of it fills the node in again for good.
+- Who came late needs no storage: it is whoever has no addition in the
+  causal past of the entry that last set the reach node. That works only
+  if software sets nothing there on its own while someone is new.
 
 ## Succession
 

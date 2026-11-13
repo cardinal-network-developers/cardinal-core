@@ -71,13 +71,22 @@ change, software sets them wherever that host is already named.
 **The answer is the person's, and is kept.** Asked or not, a person may
 always say no, among contacts too. Their answer is kept with the space in
 their account ([profiles.md](profiles.md#account)), so that each of their
-devices goes by it and none fills in what another emptied.
+devices goes by it and none fills in what another emptied. A device that
+finds the hosts named against a no empties the node. Where two devices
+recorded different answers, the no stands. A yes covers the members there
+were when it was given: before a host is named to someone who came since
+and is not a contact, software asks again. Leaving a space forgets the
+answer, and a later offer of it asks afresh.
 
 **Whoever is added later reads what is already there.** Nothing takes that
 back. When someone who is not the person's contact is added to a space
 where the person's reach node names their hosts, software MUST tell the
-person, and offer to empty it. Emptying stops the space naming the hosts
-from then on; what it named before is in the history.
+person, and offer to empty it. It tells them on each of their devices until
+one has their answer, and until then it sets nothing in that reach node,
+endpoints that have changed included. The same holds when the person
+[refuses](contact.md#who-a-person-knows) someone who is already a member
+there. Emptying stops the space naming the hosts from then on; what it
+named before is in the history.
 
 A member who leaves it empty is still reached directly by trusted contacts
 who are members, and by the rest through any member connected to both

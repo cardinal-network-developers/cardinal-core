@@ -65,14 +65,17 @@ defines violates the profile.
 
 A kind is not like an op. Nobody can apply an op they do not know, but any
 device can make a node of a kind it does not know. So a `create` is
-accepted whatever its kind and wherever it puts the node, unless the
-profile says in so many words that it is not. The core profiles say so
+accepted whatever its kind and wherever it puts the node, and a `move`
+wherever it takes one, unless the profile says in so many words that it is
+not. The core profiles say so
 nowhere: their tables tell what a kind means and where it belongs. A node
 of a kind a device does not know, or in a place where its kind means
 nothing, is in the state and in the
 [canonical state](#canonical-state) like any other, and is kept and synced.
-Software does not show it. So software that predates a kind computes the
-same state as software that knows it, and passes on what it cannot read.
+Software does not show it, nor a conflict in it. So software that predates
+a kind computes the same state as software that knows it, and passes on
+what it cannot read, content included
+([blobs.md](blobs.md#retention)).
 
 A valid entry is **accepted for state** unless any of its ops violates the
 profile, breaks the author-owned rule
