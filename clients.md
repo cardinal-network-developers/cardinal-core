@@ -46,11 +46,14 @@ shown above them all until answered.
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 | a group | New group, Name, Who is in it, Make group; *n* people; Members, Add people, Remove from group, Leave group |
 | a group offered | *name* added you to *group*. Join, No thanks |
-| a group offered with people in it the person has not connected with, when they have an always-on device | You have not connected with *names*. If you share your always-on device with this group, they can see its address, *address*. Join and share it, Join without sharing it |
+| a group offered with people in it the person has not connected with, when they have an always-on device | You have not connected with *names*. If you share your always-on device with this group, they can see its address, *address*. Join and share it, Join without sharing it, No thanks |
 | a group anyone can read | Anyone can read what is written in *group*, not only the people in it. |
-| someone new in a group who can see the address | *name* joined *group*. You have not connected with them, and they can see your always-on device's address. Keep sharing it, Stop sharing it |
-| the same choice later, in About the group | Share my always-on device with this group |
-| Cardinal's data from another version | Cardinal's data on this device was written by an earlier version, and this version cannot read it. Nothing was changed. Keep using the earlier version, or copy out the files you want with it and then start again here. Where the window starts the service itself: Start again on this device, which says what will be removed and asks first |
+| someone in a group who can see the address, and whom the person has not been asked about | *name* is in *group*, and you are not connected with them. They can see your always-on device's address. Keep sharing it, Stop sharing it |
+| the same choice later, in About the group | Share my always-on device with this group; shown only where there is one to share |
+| someone who left a group | not among Members; beneath them, Left the group: *names* |
+| Cardinal's data from an earlier version | Cardinal's data on this device was written by an earlier version, and this version cannot read it. Nothing was changed. Keep using the earlier version, or copy out the files you want with it and then start again here. Where the window starts the service itself: Start again on this device |
+| starting again | Start again on this device? This removes Cardinal's data from this device: who you are on it, the people you know and your conversations, and the files Cardinal keeps here (*size*). It cannot be undone. Where there are any: *n* files kept only on this device stay. Start again, Cancel |
+| Cardinal's data from a later version, or one it cannot tell | Cardinal's data on this device was written by a later version, and this version cannot read it. Nothing was changed. Update Cardinal on this device to use it. Or, where it cannot tell: …was written by another version… Nothing was changed. Starting again is not offered for either |
 | taken out of a group | *name* removed you from *group*. You keep what was shared with you until now. |
 | a group handed on | *name* handed *group* to *name*. Stay in it, No thanks |
 | an introduction | *name* would like you to meet *name*. Meet, No thanks; *name* introduced you to *name*, who said yes. Connect, No thanks; Introduce to…; Ask to meet |
@@ -70,6 +73,13 @@ A call rings wherever the person is. On a phone it rings as a phone call does,
 with the screen off or another app open: it turns the screen on and shows over
 the lock screen, until answered or declined. The window shows over the lock
 screen only while there is a call. Held to the ear, the screen goes dark.
+
+When the service does not answer, a window asks which data is there
+([apps.md](spec/apps.md#the-local-interface)) and shows why it will not
+start: the phone's and Windows' ask the service's program, which they start
+themselves, and the Linux window asks the `cardinal` command. A window that
+starts the service offers to start again, and only over data from an
+earlier version, since data from a later one is what an update would read.
 
 A person's always-on device is shown to a group only on their say, wherever
 someone in the group is not a person they have connected with
@@ -140,6 +150,14 @@ by what the service holds rather than by what the window shows.
 | An introduction, said yes to on both sides, connects two people | service | | logic |
 | How two people met is kept | service | | logic |
 | A group call carries every voice, each decoded apart and mixed | | | logic |
+| A group with someone the person has not connected with asks before sharing the always-on device, and joins with either answer | window | window | logic |
+| Someone in a group who can see the address is told of; Keep sharing keeps it, Stop sharing empties what the group sees | window | window | logic |
+| The same choice is made later in About the group | window | window | logic |
+| Data from an earlier version is refused in words, and nothing is changed | window | window | logic |
+| Data from a later version, or one it cannot tell, is refused in its own words, with no way to start again | window | window | logic |
+| Start again says what will be removed, asks first, and clears | | window | logic |
+| Someone who left a group is listed beneath its members, and is not counted | window | window | logic |
+| Remove from group says what the service says, and takes nobody out | window | window | logic |
 | A plugged-in device carries a group call its person is not on | service | | |
 | A group where everyone knows everyone settles into a tree | service | | |
 | Someone who left a group call joins it again | service | | |

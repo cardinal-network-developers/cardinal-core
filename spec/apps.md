@@ -48,6 +48,14 @@ service, so that every client behaves the same.
 `hello` returns `api`, a number that rises when the interface changes in a way
 a client must know of, and the service's version.
 
+A service does not start on data that another version wrote, and then
+there is nobody to ask why. So the service's program says, without
+starting, which data is there: in whose version's form, what it holds, and
+the refusal in words. Where a device has a command line, the command says
+the same. Asked to, the service's program removes data this version cannot
+read. It never removes data it can read that way: nothing there asks the
+person.
+
 `watch` turns a connection into a stream of events,
 `{"event": "changed", "seq": n}`, sent once at the start and whenever something
 changed. An event carries nothing else. The client asks for what it shows, so an
@@ -66,7 +74,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `edit-message` `who` `id` `text`, `delete-message` `who` `id` | changes or takes back a message of this person's own |
 | `react` `who` `id` `text` | sets this person's reaction to a message, or takes it away with empty text |
 | `mark-read` `who` | moves this person's [read marker](profiles.md#relationship) to the last message from `who` |
-| `groups` | the [groups](profiles.md#group) this person is in, most recent first, as `conversations` gives contacts, and those offered to them, by whom, and whether each is `public`. Each has `reach`: whether this person's hosts are `shared` there, whether the person must be asked first (`ask`), and then `who` would learn `what`; and `added`, the members who are not their contacts and came since their hosts were last named there, or whom they have refused since, of whom the person is to be told ([hosts.md](hosts.md#telling-others-where-to-reach-you)) |
+| `groups` | the [groups](profiles.md#group) this person is in, most recent first, as `conversations` gives contacts, with how many are in each, not counting who has left; and those offered to them, by whom, and whether each is `public`. Each has `reach`: whether this person's hosts are `shared` there, whether the person must be asked first (`ask`), and then `who` would learn `what`; and `added`, the members who are not their contacts and came since their hosts were last named there, or whom they have refused since, of whom the person is to be told ([hosts.md](hosts.md#telling-others-where-to-reach-you)) |
 | `group-create` `name` `people` | makes a group this person owns, with contacts, each offered it in the relationship space with them |
 | `group-join` `group`, and `reach`; `group-decline` `group`; `group-leave` `group` | joins a group offered to this person, says no to it, or leaves one. Where the person must be asked, joining needs their answer in `reach`, and without it fails with the question and writes nothing |
 | `group-reach` `group` `share` | shares this person's hosts with a group's members, or stops, which is also their answer about anyone in `added`. With no host, a yes is kept for when there is one |
