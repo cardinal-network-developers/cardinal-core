@@ -38,7 +38,9 @@ this file. Where a note disagrees with [spec/](spec/) or
   comparison cannot catch a wrong reading, such as which op is a reader's.
   Test those by named cases. The same goes for comparing state kept as
   entries arrive with state worked out from scratch: both use one rule for
-  what is accepted, so a wrong rule passes.
+  what is accepted, so a wrong rule passes. A third way of working out the
+  state, written from the text and kept apart from the other two, caught
+  what they could not.
 - **Put a flaw in on purpose.** A test that has never failed has not been
   shown to test anything. Break one rule at a time and see that something
   notices ([model/README.md](model/README.md) lists the flaws tried on the
@@ -155,7 +157,7 @@ space has to be looked at.
 ### An index becomes an id on the way in
 
 *For:* keeping an [index](spec/state.md#a-node-made-in-the-same-entry) out
-of everything but one step. *Untried.*
+of everything but one step. *Tried:* Cardinal Node.
 
 As soon as an entry's id is known, replace each index in its parsed ops
 with the id it names, and keep the entry's bytes as they came. Nothing
@@ -164,6 +166,28 @@ writes them afresh for the new entry. Hash the varint of the index, not the
 encoded integer the op holds: for 1 those are the bytes `01` and `08`. Read
 the integer at its full width, so that a huge one names nothing instead of
 wrapping round to an op that is there.
+
+- An op built with an index means nothing until it is in its entry. Have
+  the code that builds an entry read its ops through the same step as an
+  entry that arrives.
+- A writer that cuts a long run of ops into several entries cuts first and
+  numbers after: what follows a cut names by id what an earlier entry
+  made.
+- Write what is new first. A move into a folder made in the same run finds
+  the folder's `create` earlier in the entry only if new nodes come before
+  changes to old ones.
+
+### One function for what is current
+
+*For:* fetching, cleaning up and counting copies by one rule
+([blobs.md](spec/blobs.md#retention)). *Tried:* Cardinal Node, where the
+three had drifted apart.
+
+Whatever fetches for a full holder, whatever frees old content, and
+whatever counts copies each need "the content current state references".
+Give them one function. If the device also limits what it serves a contact,
+widen that by the same function, or the contact's full holder asks for ever
+for content it is refused.
 
 ### More than one sealed form
 

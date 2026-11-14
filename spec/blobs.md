@@ -153,10 +153,12 @@ space in the account space ([profiles.md](profiles.md#account)):
 - **history**: also keep chunks referenced only by older versions.
 
 Current state references every [blob reference](#references) that a field
-of one of its nodes holds, whatever the node's kind. A reference is known
-by its shape, so a device does not need to know a kind to keep what it
-holds, and a full holder fetches and keeps the content of kinds it does not
-know.
+holds, in a node of whatever kind that is not deleted and not beneath one
+that is. A reference is known by its shape: a record whose fields 1 to 4
+are a reference's, whatever else it holds. One is looked for at any depth
+inside a field's value, and in every value of a field in conflict. So a
+device does not need to know a kind to keep what it holds, and a full
+holder fetches and keeps the content of kinds it does not know.
 
 ### Dropping a chunk
 

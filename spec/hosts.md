@@ -85,7 +85,8 @@ person, and offer to empty it. It tells them on each of their devices until
 one has their answer, and until then it sets nothing in that reach node,
 endpoints that have changed included. The same holds when the person
 [refuses](contact.md#who-a-person-knows) someone who is already a member
-there. Emptying stops the space naming the hosts from then on; what it
+there, except in the relationship with that person, where there is nothing
+left to keep from them. Emptying stops the space naming the hosts from then on; what it
 named before is in the history.
 
 A member who leaves it empty is still reached directly by trusted contacts
