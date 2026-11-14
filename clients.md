@@ -46,6 +46,11 @@ shown above them all until answered.
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 | a group | New group, Name, Who is in it, Make group; *n* people; Members, Add people, Remove from group, Leave group |
 | a group offered | *name* added you to *group*. Join, No thanks |
+| a group offered with people in it the person has not connected with, when they have an always-on device | You have not connected with *names*. If you share your always-on device with this group, they can see its address, *address*. Join and share it, Join without sharing it |
+| a group anyone can read | Anyone can read what is written in *group*, not only the people in it. |
+| someone new in a group who can see the address | *name* joined *group*. You have not connected with them, and they can see your always-on device's address. Keep sharing it, Stop sharing it |
+| the same choice later, in About the group | Share my always-on device with this group |
+| Cardinal's data from another version | Cardinal's data on this device was written by an earlier version, and this version cannot read it. Nothing was changed. Keep using the earlier version, or copy out the files you want with it and then start again here. Where the window starts the service itself: Start again on this device, which says what will be removed and asks first |
 | taken out of a group | *name* removed you from *group*. You keep what was shared with you until now. |
 | a group handed on | *name* handed *group* to *name*. Stay in it, No thanks |
 | an introduction | *name* would like you to meet *name*. Meet, No thanks; *name* introduced you to *name*, who said yes. Connect, No thanks; Introduce to…; Ask to meet |
@@ -65,6 +70,13 @@ A call rings wherever the person is. On a phone it rings as a phone call does,
 with the screen off or another app open: it turns the screen on and shows over
 the lock screen, until answered or declined. The window shows over the lock
 screen only while there is a call. Held to the ear, the screen goes dark.
+
+A person's always-on device is shown to a group only on their say, wherever
+someone in the group is not a person they have connected with
+([hosts.md](spec/hosts.md#telling-others-where-to-reach-you)). The service
+says when to ask and who would see what; the window asks in the words above
+and sends the answer. It never decides this itself, and it asks again when
+the service says someone new can see the address.
 
 A message in a group says who wrote it, by what the person calls them if they
 know them, and by the name the group gives them if not. In a group call the

@@ -300,10 +300,11 @@ A space with no owner keeps the policy and protocol its genesis gave it.
 
 **Public is the genesis's to say, for good.** Field 2 is read from the
 `start` of the genesis and from nothing else. A `set_policy` does not
-change it, in the genesis or after, whatever it carries there. So whether an entry must show its key never depends on which entries
-have arrived or which are valid, and nobody's writing is published by an
-entry written after they joined. To make a private space public, or a
-public one private, the owner [succeeds](#succession) it.
+change it, in the genesis or after, whatever it carries there. So whether
+an entry must show its key never depends on which entries have arrived or
+which are valid, and nobody's writing is published by an entry written
+after they joined. To make a private space public, or a public one private,
+the owner [succeeds](#succession) it.
 
 ## Which entries are valid
 
