@@ -100,7 +100,11 @@ say. So that no device fills in what another emptied:
   their yes to itself, and names the host once it has registered the token.
   It gives that up if the list is set in the meantime, by any device: what
   was set is later than the yes it kept. No other device acts on it, and
-  nothing in the space or the account records it.
+  nothing in the space or the account records it. So a no is always
+  written, as a `set` of an empty list, where the list is empty already
+  too: a yes kept on another device gives way to nothing else. Where the
+  person has several hosts and only some can be reached, the device names
+  those and has finished; the others are the person's to add.
 - **What software does on its own** is keep current the hosts a list
   already names: endpoints that changed, a new token, and taking out a host
   that serves the person no longer.
