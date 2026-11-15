@@ -21,7 +21,10 @@ A node has:
 - an **id**, 16 bytes;
 - a **kind**, a uint or bytes(32), set at creation and never changed;
 - a **position**: a parent node id and a name (text);
-- **fields**: a map from uint keys to values;
+- **fields**: a map from uint keys to values. A field key is an
+  [integer](encoding.md#values), so it is below 2^60, though a record's own
+  keys may be larger: an op that gives a node a field with a larger key
+  violates the profile;
 - a **deleted** flag.
 
 The **root node** has id sixteen zero bytes, always exists, and has no

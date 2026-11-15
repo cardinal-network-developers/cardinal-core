@@ -56,17 +56,19 @@ members, merges like any other state, and is emptied by a `set` like any
 other.
 
 **Every member of the space reads it.** A reach node tells each of them
-where its member's hosts are, and for a host at home that is a home
-address: what [contact.md](contact.md#who-a-person-knows) keeps from people
-a person has only been told about. A person's contacts have a host of
-theirs already, from the relationship they share. So software sets a reach
-node unasked only in a space whose other members are all its person's
-contacts. In any other it MUST ask first, and say who will learn what. A
-contact here is anyone the person has connected with and has not
-[refused](contact.md#who-a-person-knows), trusted or not. Setting an empty
-list tells nobody anything, and needs no asking. Neither does keeping
-current what the person has agreed to share: when a host's endpoints
-change, software sets them wherever that host is already named.
+where its member's hosts are, and for a host at home that is a home address:
+what [contact.md](contact.md#who-a-person-knows) keeps from people a person
+has only been told about. A person's contacts have a host of theirs already,
+from the relationship they share. So software sets a reach node unasked only
+in a space whose other members are all its person's contacts. In any other
+it MUST ask first, and say who will learn what. In a
+[public](spaces.md#public-spaces) space that is anyone at all, so software
+never sets a reach node there unasked, whoever its members are, and says so
+when it asks. A contact here is anyone the person has connected with and has
+not [refused](contact.md#who-a-person-knows), trusted or not. Setting an
+empty list tells nobody anything, and needs no asking. Neither does keeping
+current what the person has agreed to share: when a host's endpoints change,
+software sets them wherever that host is already named.
 
 **The answer is the person's, and is kept.** Asked or not, a person may
 always say no, among contacts too. Their answer is kept with the space in
@@ -79,15 +81,16 @@ and is not a contact, software asks again. Leaving a space forgets the
 answer, and a later offer of it asks afresh.
 
 **Whoever is added later reads what is already there.** Nothing takes that
-back. When someone who is not the person's contact is added to a space
-where the person's reach node names their hosts, software MUST tell the
-person, and offer to empty it. It tells them on each of their devices until
-one has their answer, and until then it sets nothing in that reach node,
-endpoints that have changed included. The same holds when the person
+back. When someone who is not the person's contact is added to a space where
+the person's reach node names their hosts, software MUST tell the person,
+and offer to empty it. Someone who had left and is added again has been
+added. It tells them on each of their devices until one has their answer,
+and until then it sets nothing in that reach node, endpoints that have
+changed included. The same holds when the person
 [refuses](contact.md#who-a-person-knows) someone who is already a member
 there, except in the relationship with that person, where there is nothing
-left to keep from them. Emptying stops the space naming the hosts from then on; what it
-named before is in the history.
+left to keep from them. Emptying stops the space naming the hosts from then
+on; what it named before is in the history.
 
 A member who leaves it empty is still reached directly by trusted contacts
 who are members, and by the rest through any member connected to both

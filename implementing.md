@@ -173,6 +173,10 @@ wrapping round to an op that is there.
 - A writer that cuts a long run of ops into several entries cuts first and
   numbers after: what follows a cut names by id what an earlier entry
   made.
+- Number last of all. Anything put in front of the ops after they were
+  numbered, such as a rotation that came due and is started in the same
+  entry, moves every index and every node id by one. Cardinal Node did
+  this: a burst written as a key changed was not accepted anywhere.
 - Write what is new first. A move into a folder made in the same run finds
   the folder's `create` earlier in the entry only if new nodes come before
   changes to old ones.

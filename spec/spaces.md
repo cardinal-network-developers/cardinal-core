@@ -247,7 +247,10 @@ the roles it was given.
   the space stops naming their hosts to whoever is in it or comes to it
   later. That does not unsay them: what the node held before is in the
   history. A `leave` whose entry does not do this is a `leave` all the
-  same. The member's software then stops
+  same. If the node names hosts again afterwards, as it does when another
+  of the person's devices set it at the same moment, a device of theirs
+  that still holds the space empties it again: that is the one thing a
+  member who has left still writes. The member's software then stops
   showing the space and writing in it, revokes the tokens it gave out for
   it, and keeps or deletes what it holds of it as its person chooses. The
   others' software shows that the member left, stops sending to it, and
@@ -275,6 +278,19 @@ frozen.
 Op numbers 1–31 are control operations, defined here. Op numbers 32 and above
 are defined by the space's profile ([state.md](state.md) defines the shared
 ones).
+
+**An op is what its table says only if it is written as the table says.**
+Every field the table gives an op has the type the table gives it, a field
+marked display only included; a field the op must have is there. An op that
+is not so is an op nobody defined. Numbered below 32, it is allowed to no
+role, so its entry is invalid. Numbered 32 or above, it is an application
+op, a writer's, that [violates the profile](state.md#operations). Keys the
+table does not list are [unknown fields](encoding.md#unknown-fields) and
+change nothing. The one exception is a field that holds a node id, where
+anything that is not one names no node and the op is still that op
+([state.md](state.md#a-node-made-in-the-same-entry)). An entry is malformed,
+and rejected, if a parent is listed twice or an item of its op list is not a
+record.
 
 | Op | Name | Fields |
 |---|---|---|
@@ -761,8 +777,14 @@ since the current epoch reached it:
 space says whom an epoch was wrapped for, or with which of a member's keys.
 An epoch reaches a device when the device first holds its key. So a device
 keeps, with each epoch, what it held then: each member's encryption key,
-and whom it knew to be frozen. A member added afterwards joins the record
-with the first key the device holds for them. The device keeps that record
+and whom it knew to be frozen. A member who was added by an entry that
+descends from the one that started the epoch joins the record with the
+first key the device holds for them: their `add_member` gave them the key.
+Any other member the record has no key for was a member when the epoch
+started and may not have been wrapped for: one whose identity log the
+device did not yet hold, or whose `leave` has since stopped counting. For
+them the record says so, and the first key the device holds for them is a
+change. The device keeps that record
 as it keeps the space, and compares. A device with no record, such as one
 that has just been added, takes the epoch to have reached it now. Two
 devices can therefore rotate for the same change, when each saw it after
@@ -823,13 +845,19 @@ A member **accepts** a space by writing any valid entry in it, usually its
 reach node. Being added is an offer, not consent: software shows "Ana added
 you to Garden club" and writes nothing until the person accepts. Until an
 identity accepts, it holds the space only for reading the offer, and the
-rules below do not apply to it, in either direction. The adder delivers the
-offer through a relationship it already has with that identity; with no
-relationship, the offer never arrives. A member who accepted a space has
-accepted the successors its owner makes of it ([Following](#following)). A
-member who left has taken its acceptance back: added again, it accepts by
-an entry that descends from that addition, and so once more after each time
-it leaves. An admin who adds itself again has accepted by doing so.
+rules below do not apply to it, in either direction, and that includes
+[rotating](#when-to-rotate): whatever becomes due, a device writes nothing
+in a space its person has not accepted, or has declined. The adder delivers
+the offer through a relationship it already has with that identity; with no
+relationship, the offer never arrives. An offer is never of an account space
+or a relationship: software refuses one whose genesis has either profile
+([profiles.md](profiles.md#account), [contact.md](contact.md#accepting)),
+and shows the offer as coming from whoever added the person, not from
+whoever made the space. A member who accepted a space has accepted the
+successors its owner makes of it ([Following](#following)). A member who
+left has taken its acceptance back: added again, it accepts by an entry that
+descends from that addition, and so once more after each time it leaves. An
+admin who adds itself again has accepted by doing so.
 
 **Sharing a space does not open a connection.** Sharing it is consent given by
 whoever added the member and by the member who accepted, but it says nothing

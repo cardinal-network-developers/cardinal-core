@@ -1921,3 +1921,44 @@ type where a node id belongs was undecided.
   does not know hold ids. So a reply cannot answer a message made in the
   same entry.
 - Posting again has to renumber, because the ops left out move the rest.
+
+### D67. What the review of the node found in the text
+
+**Choice.** Seven gaps closed, each found by reviewers reading Cardinal
+Node against the specification.
+
+- **Which space is the account.** The one a device made, was given by its
+  person's own device, or found under its person's own labels: account
+  profile, written by the identity, naming it as owner and nobody else. No
+  other space is ever taken for it.
+- **What an offer may be.** Never an account space or a relationship. It
+  is shown as coming from whoever added the person.
+- **Nothing is written before acceptance,** a rotation included.
+- **What makes an op the op its table says:** every field of the type the
+  table gives, display fields included. Otherwise it is an op nobody
+  defined.
+- **A field key is below 2^60.**
+- **Rotation.** A member the device held no key for when an epoch reached
+  it, and who was not added under that epoch, may not have been wrapped
+  for; their first key is a change.
+- **Reach nodes.** Someone added again has been added. A public space is
+  never set unasked. A member who has left still empties a reach node that
+  names their hosts again.
+
+**Replaces.** Silence in each case, except the rotation record, which
+said a member added afterwards joins it with their first key, and so
+took a member whose log was late for one who had been given the key.
+
+**Why.** Three reviewers, 2026-11-14. The worst: a contact could offer a
+"group" whose genesis claimed the account profile, and the device took the
+first space with that profile for its own account, because nothing said
+which space the account is. The rest let two implementations differ on
+validity (which bad field voids an op), crash on a field key the canonical
+state cannot write, or leave a member without the key for good.
+
+**Cost.**
+
+- A device has to remember which space is its account, where it used to
+  look for one.
+- A member whose log arrives late costs one more epoch from each device
+  that was missing it.

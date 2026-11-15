@@ -48,6 +48,17 @@ right after the identity's genesis entry. It is
 where a person's devices keep everything about the person that is not shared
 with anyone else.
 
+**Which space it is.** A device's account space is the one it made when its
+person was set up, or was given by one of the person's own devices when it
+was paired, or found under the person's own labels when it was restored
+([hosts.md](hosts.md#restore)). Its genesis has the account profile, was
+written by the identity itself, and names that identity as owner and nobody
+else; a device checks all three. No space that reaches a device any other
+way is its account, whatever profile its genesis claims: software never
+takes an [offered](spaces.md#holding-a-space) space, or one a contact sent,
+for the account, and never reads a person's contacts, hosts, devices or
+settings from one.
+
 | Kind | Name | Fields |
 |---|---|---|
 | 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}` |
@@ -142,6 +153,20 @@ moving one out adds it.
   node again, as when it keeps a folder deleted elsewhere, writes `name`.
 - A delete conflict leaves the file in place and tells the person who deleted
   it and who was still editing it.
+- A node its person may not change, such as one
+  [owned by its author](#shared-rules-normative) who is someone else, is
+  shown read-only, and a change to it is refused where it is made. It is
+  never put in an entry: one op that is not allowed would take the whole
+  burst with it.
+- Software checks that each entry it wrote for the folder was accepted for
+  state. If one was not, it keeps what the person wrote, on disk and
+  marked as not yet committed, and tells them.
+- A folder is empty only if the state holds nothing in it that is not
+  deleted. One that holds only what the view does not show, such as nodes
+  of a kind this software does not know
+  ([state.md](state.md#operations)), is not empty, and removing it is
+  refused as for any folder with something in it: a `delete` takes
+  everything beneath a node with it.
 - Every earlier version of every file is in the history. Restoring one is a
   `set` of the old value.
 
