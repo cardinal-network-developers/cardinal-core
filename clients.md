@@ -48,9 +48,9 @@ shown above them all until answered.
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 | a group | New group, Name, Who is in it, Make group; *n* people; Members, Add people, Remove from group, Leave group |
 | a group offered | *name* added you to *group*. Join, No thanks |
-| a group offered with people in it the person has not connected with, when they have an always-on device | You have not connected with *names*. If you share your always-on device with this group, they can see its address, *address*. Join and share it, Join without sharing it, No thanks |
+| a group offered with people in it the person has not connected with, when they have an always-on device | You have not connected with *names*. If you share your always-on device with this group, they and anyone added later can see its address, *address*. Join and share it, Join without sharing it, No thanks |
 | a group anyone can read | Anyone can read what is written in *group*, not only the people in it. |
-| someone in a group who can see the address, and whom the person has not been asked about | *name* is in *group*, and you are not connected with them. They can see your always-on device's address. Keep sharing it, Stop sharing it |
+| someone added to a group who can see the address, and whom the person has not been told of | *name* was added to *group*, and you are not connected with them. They can see your always-on device's address. Keep sharing it, Stop sharing it |
 | the same choice later, in About the group | Share my always-on device with this group; shown only where there is one to share |
 | a new always-on device, when the person is in groups | Share *device* with your groups? *groups, each to tick*. People in a group can see its address. Share, Not now |
 | refusing someone who is in a group that can see the address | *name* is in *groups* and can still see your always-on device's address there. Stop sharing it there, Keep sharing it |
@@ -91,8 +91,9 @@ A person's always-on device is shown to a group only on their say, wherever
 someone in the group is not a person they have connected with
 ([hosts.md](spec/hosts.md#telling-others-where-to-reach-you)). The service
 says when to ask and who would see what; the window asks in the words above
-and sends the answer. It never decides this itself, and it asks again when
-the service says someone new can see the address. A group that shows no
+and sends the answer. It never decides this itself. A yes is to the group,
+whoever is added to it later: when the service says someone new can see the
+address, the window tells the person, and nothing waits for them. A group that shows no
 always-on device may be one the person said no to, and nothing records
 which: so a device set up later is shared with no group until the person
 picks, and the window asks once, when it is set up.

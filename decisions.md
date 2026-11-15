@@ -1976,8 +1976,8 @@ state cannot write, or leave a member without the key for good.
   relationship. Software on its own only keeps current what a list names.
 - **Empty wins.** Where two devices set the list at the same moment and
   one set it empty, it is empty.
-- **Someone added late** is answered by the next `set` of the list.
-  Refusing someone is asked about as part of refusing.
+- **Someone added late** is told of, not asked about (D69). Refusing
+  someone is asked about as part of refusing.
 - **The order of the list is the person's preference,** and binds nobody.
 - **An endpoint's carrier** is 1, 2, or the first 8 bytes of the hash of
   the document that defines it. An address under UDP or TCP is bytes of any
@@ -2011,3 +2011,32 @@ the session proves itself by the host's key.
   they are in. The flag in the account let every device ask.
 - A person can no longer say no in a relationship, short of refusing the
   contact. Nothing offered that before.
+
+### D69. A yes is to the space, whoever is added to it
+
+**Choice.** Agreeing that a space names one's hosts is agreeing for the
+space as it grows. When someone who is not a contact is added, software
+tells the person and offers to stop; it asks nothing, and the person's
+devices go on keeping the list current. Each device keeps its own note of
+whom it has told its person of. The question on joining says "and anyone
+added later".
+
+**Replaces.** D64's rule that software MUST tell the person of such an
+addition and set nothing in the reach node until they answered, and the
+reading of the next `set` as that answer.
+
+**Why.** Daniel, 2026-11-15: a group is trusted or it is not. That it can
+grow was the risk from the start, and it is bounded, because being added
+takes an admin's word; what matters is that addresses cannot be scanned
+for free, not that none ever spreads. The old rule also protected little:
+whoever is added reads the address from the history whatever the person
+then answers. And it cost reachability, since a changed address was not
+written until the person had tapped something. The review's findings P6
+and P7 (a yes not tied to the people shown) are not defects under this
+rule, and nothing is built for them.
+
+**Cost.**
+
+- An address reaches someone the person was never asked about. They are
+  told afterwards.
+- Each of a person's devices tells them separately.

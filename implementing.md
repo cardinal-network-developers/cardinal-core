@@ -245,8 +245,8 @@ Cardinal Node.
 the list as the answer.
 
 Make the decision one pure function of what the list holds now, whether
-there is a host, whether the space is joined and is a relationship, who is
-not a contact, and who came late. Asking, naming unasked, emptying and
+there is a host, whether the space is joined and is a relationship, and
+who is not a contact. Asking, naming unasked, emptying and
 keeping current all read off it, and it tests without a service.
 
 - Keep apart the two things a device may do to a list: change what it
@@ -254,9 +254,10 @@ keeping current all read off it, and it tests without a service.
   named, which it does only when its person says so on that device. A
   device that fills an empty list because "there is a host and everyone
   here is a contact" undoes a no that another device wrote.
-- Who came late needs no storage: it is whoever has no addition in the
-  causal past of the entry that last set the list. That works only if
-  software sets nothing there on its own while someone is new.
+- Whom the person has been told of is this device's own note, beside the
+  space and not in it. Do not work it out from the space's history: the
+  list is set again whenever an endpoint or a token changes, so "added
+  since the list was last set" empties itself before anyone has read it.
 - Read two lists set at the same moment through one function that gives
   empty if either is, and use it wherever a host of someone's is looked
   up, not only where the list is shown.

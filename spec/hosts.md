@@ -72,7 +72,8 @@ what [contact.md](contact.md#who-a-person-knows) keeps from people a person
 has only been told about. A person's contacts have a host of theirs already,
 from the relationship they share. So software sets a reach node unasked only
 in a space whose other members are all its person's contacts. In any other
-it MUST ask first, and say who will learn what. In a
+it MUST ask first, and say who will learn what, now and as the space
+grows. In a
 [public](spaces.md#public-spaces) space that is anyone at all, so software
 never sets a reach node there unasked, whoever its members are, and says so
 when it asks. A contact here is anyone the person has connected with and has
@@ -104,21 +105,21 @@ keeps the list there current with the person's hosts, a new one included.
 Leaving a space empties the list, and a later offer of the space asks
 afresh.
 
-**Whoever is added later reads what is already there.** Nothing takes that
-back. When someone who is not the person's contact is added to a space where
-the person's reach node names their hosts, software MUST tell the person,
-and offer to empty it. Someone who had left and is added again has been
-added. Their answer is the next `set` of the list, as it was to keep
-sharing or empty to stop. So a device knows the person has yet to answer
-while the entry that last set the list has that addition nowhere in its
-causal past. It tells them on each of their devices until then, and until
-then it sets nothing in that reach node, endpoints that have changed
-included. When the person [refuses](contact.md#who-a-person-knows) someone
-who is already a member of such a space, software asks the same as part of
-refusing, on the device they refuse on, except in the relationship with
-that person, where there is nothing left to keep from them. Emptying stops
-the space naming the hosts from then on; what it named before is in the
-history.
+**A yes is to the space, and to whoever it comes to hold.** Whoever is
+added later reads what is already there, and nothing takes that back: what a
+person agrees to is this space naming their hosts, not a list of its members
+on one day. So software says as much when it asks, and an addition is no new
+question. When someone who is not the person's contact is added to a space
+where the person's reach node names their hosts, software SHOULD tell the
+person, and offer to empty it; someone who had left and is added again has
+been added. Nothing waits for the person: their devices keep the list
+current as before. Each device tells its person in its own time and keeps
+its own account of whom it has told them of; nothing in the space records
+it. When the person [refuses](contact.md#who-a-person-knows) someone who is
+already a member of such a space, software offers the same as part of
+refusing, except in the relationship with that person, where there is
+nothing left to keep from them. Emptying stops the space naming the hosts
+from then on; what it named before is in the history.
 
 A member who leaves it empty is still reached directly by trusted contacts
 who are members, and by the rest through any member connected to both
