@@ -52,6 +52,7 @@ shown above them all until answered.
 | a group anyone can read | Anyone can read what is written in *group*, not only the people in it. |
 | someone added to a group who can see the address, and whom the person has not been told of | *name* was added to *group*, and you are not connected with them. They can see your always-on device's address. Keep sharing it, Stop sharing it |
 | the same choice later, in About the group | Share my always-on device with this group; shown only where there is one to share |
+| a yes that waits for the always-on device | Your always-on device cannot be reached right now. It will be shared with *group* when it can. |
 | a new always-on device, when the person is in groups | Share *device* with your groups? *groups, each to tick*. People in a group can see its address. Share, Not now |
 | refusing someone who is in a group that can see the address | *name* is in *groups* and can still see your always-on device's address there. Stop sharing it there, Keep sharing it |
 | someone who left a group | not among Members; beneath them, Left the group: *names* |

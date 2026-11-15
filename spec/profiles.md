@@ -459,7 +459,7 @@ entry alone, which is what lets a
 [reader](spaces.md#members-and-roles) write it. Where two of a person's
 devices set field 1 at the same moment, it holds both lists, the one later
 in [log order](identity.md) first, and both count, unless either is
-empty: then it is empty, since an empty list is how a person
+empty, cleared, or not a list: then it is empty, since an empty list is how a person
 [says no](hosts.md#telling-others-where-to-reach-you). A device of theirs
 that sees two SHOULD set the one result, so that the next reader need not
 work it out. The order is a preference and binds nobody: a device may use a

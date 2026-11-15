@@ -46,7 +46,9 @@ never identity.
 A device skips an endpoint it cannot use, whether for its carrier or for its
 address, and uses the others beside it. It MUST NOT take a record for
 malformed because of one, and it keeps the endpoint as it came wherever it
-stores the record or passes it on.
+stores the record or passes it on. That holds for whatever is a record
+where an endpoint belongs: a carrier that is neither 1, 2 nor 8 bytes, or
+a port out of range, is an endpoint it cannot use.
 
 The grant is signed by a device key of the host identity. The served identity
 records it in its account space ([profiles.md](profiles.md#account)). A host
@@ -92,6 +94,13 @@ say. So that no device fills in what another emptied:
   device that sets it. Software does it on its own only when the person
   joins, among contacts, as above. A host the person takes up later is
   named nowhere until they say where.
+- **An act that cannot be finished is finished later, by the same
+  device.** Naming a host takes a token registered with it. Where the host
+  cannot be reached when the person joins or says yes, the device keeps
+  their yes to itself, and names the host once it has registered the token.
+  It gives that up if the list is set in the meantime, by any device: what
+  was set is later than the yes it kept. No other device acts on it, and
+  nothing in the space or the account records it.
 - **What software does on its own** is keep current the hosts a list
   already names: endpoints that changed, a new token, and taking out a host
   that serves the person no longer.
@@ -113,7 +122,11 @@ question. When someone who is not the person's contact is added to a space
 where the person's reach node names their hosts, software SHOULD tell the
 person, and offer to empty it; someone who had left and is added again has
 been added. Nothing waits for the person: their devices keep the list
-current as before. Each device tells its person in its own time and keeps
+current as before. Someone came to a space that names the hosts if no
+entry that began the naming, by setting a list with a host where there was
+none, has their addition in its causal past: so whoever was there when the
+person agreed is not told of, and whoever was added at the same moment is.
+Each device tells its person in its own time and keeps
 its own account of whom it has told them of; nothing in the space records
 it. When the person [refuses](contact.md#who-a-person-knows) someone who is
 already a member of such a space, software offers the same as part of
