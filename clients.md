@@ -40,6 +40,8 @@ shown above them all until answered.
 | sharing a file | Share *name*, Search people, A message, if you like, Share; Shared with *name* |
 | deleting a file | Delete *name*? It goes from all your devices. It goes for *name* too. |
 | a file kept | Saved to your files; Added *name*; Added *n* files |
+| changes that could not be saved | *n* changes in your Cardinal folder could not be saved. They are still on this device. |
+| a file only someone else may change | read-only, as the platform shows it; nothing more is said |
 | a device that is full | This *device* is full. *n* files here are not on your other devices yet, so removing them to make room would lose them. |
 | an invitation's address | Where they can reach this device. Left empty, your always-on device answers, or this one on this network if you have none. |
 | how long an invitation lasts | It works once, and stops working after 30 days. |
@@ -54,6 +56,8 @@ shown above them all until answered.
 | Cardinal's data from an earlier version | Cardinal's data on this device was written by an earlier version, and this version cannot read it. Nothing was changed. Keep using the earlier version, or copy out the files you want with it and then start again here. Where the window starts the service itself: Start again on this device |
 | starting again | Start again on this device? This removes Cardinal's data from this device: who you are on it, the people you know and your conversations, and the files Cardinal keeps here (*size*). It cannot be undone. Where there are any: *n* files kept only on this device stay. Start again, Cancel |
 | Cardinal's data from a later version, or one it cannot tell | Cardinal's data on this device was written by a later version, and this version cannot read it. Nothing was changed. Update Cardinal on this device to use it. Or, where it cannot tell: …was written by another version… Nothing was changed. Starting again is not offered for either |
+| Cardinal's data that cannot be read at all | Cardinal cannot tell what its data on this device is, so it has not started. Nothing was changed. Starting again is not offered |
+| Cardinal already running on the same data | Cardinal is already running. |
 | taken out of a group | *name* removed you from *group*. You keep what was shared with you until now. |
 | a group handed on | *name* handed *group* to *name*. Stay in it, No thanks |
 | an introduction | *name* would like you to meet *name*. Meet, No thanks; *name* introduced you to *name*, who said yes. Connect, No thanks; Introduce to…; Ask to meet |

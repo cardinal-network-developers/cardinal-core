@@ -281,7 +281,13 @@ ones).
 
 **An op is what its table says only if it is written as the table says.**
 Every field the table gives an op has the type the table gives it, a field
-marked display only included; a field the op must have is there. An op that
+marked display only included; a field the op must have is there. An op
+must have: `start` its profile; `add_member` the identity and the role;
+`set_policy` the policy; `set_protocol` the protocol record; `keep` the
+key; `succeed` the successor; `create` the kind and the parent; `set` the
+node and the field key; `move` the node and the new parent; `delete` and
+`restore` the node. Anything else may be absent: an absent name is the
+empty name, an absent boolean is false, and an absent list is empty. An op that
 is not so is an op nobody defined. Numbered below 32, it is allowed to no
 role, so its entry is invalid. Numbered 32 or above, it is an application
 op, a writer's, that [violates the profile](state.md#operations). Keys the
@@ -776,19 +782,18 @@ since the current epoch reached it:
 **Since the epoch reached it** is each device's own account. Nothing in a
 space says whom an epoch was wrapped for, or with which of a member's keys.
 An epoch reaches a device when the device first holds its key. So a device
-keeps, with each epoch, what it held then: each member's encryption key,
-and whom it knew to be frozen. A member who was added by an entry that
-descends from the one that started the epoch joins the record with the
-first key the device holds for them: their `add_member` gave them the key.
-Any other member the record has no key for was a member when the epoch
-started and may not have been wrapped for: one whose identity log the
-device did not yet hold, or whose `leave` has since stopped counting. For
-them the record says so, and the first key the device holds for them is a
-change. The device keeps that record
-as it keeps the space, and compares. A device with no record, such as one
-that has just been added, takes the epoch to have reached it now. Two
-devices can therefore rotate for the same change, when each saw it after
-the epoch; that costs wraps and nothing else.
+keeps, with each epoch, what it held then: each member's encryption key, and
+whom it knew to be frozen. A member who was added by the entry that started
+the epoch, or by one that descends from it, joins the record with the first
+key the device holds for them: their `add_member` gave them the key. Any
+other member the record has no key for was a member when the epoch started
+and may not have been wrapped for: one whose identity log the device did not
+yet hold, or whose `leave` has since stopped counting. For them the record
+says so, and the first key the device holds for them is a change. The device
+keeps that record as it keeps the space, and compares. A device with no
+record, such as one that has just been added, takes the epoch to have
+reached it now. Two devices can therefore rotate for the same change, when
+each saw it after the epoch; that costs wraps and nothing else.
 
 Two reasons need no record, and are the same on every device that holds the
 same entries. A writer MUST also rotate when:

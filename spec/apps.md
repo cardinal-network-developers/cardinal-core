@@ -50,11 +50,14 @@ a client must know of, and the service's version.
 
 A service does not start on data that another version wrote, and then
 there is nobody to ask why. So the service's program says, without
-starting, which data is there: in whose version's form, what it holds, and
-the refusal in words. Where a device has a command line, the command says
+starting, which data is there: none, this version's, another version's
+(an earlier one, a later one, or one it cannot tell), or data whose marker
+cannot be read; what it holds; and the refusal in words. Where a device has a command line, the command says
 the same. Asked to, the service's program removes data this version cannot
-read. It never removes data it can read that way: nothing there asks the
-person.
+read. It never removes data it can read that way, nor data it cannot tell
+the version of: nothing there asks the person. One service holds a data
+directory at a time, and neither a second service nor anything that removes
+data runs on a directory one is holding.
 
 `watch` turns a connection into a stream of events,
 `{"event": "changed", "seq": n}`, sent once at the start and whenever something
@@ -66,7 +69,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `setup-begin` | makes an identity, and gives its 24 words and which two to ask for back; nothing is saved |
 | `setup-finish` `name` `answers` | saves it, if the two words match |
 | `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs |
-| `status`, `devices` | this device, the person's devices, sync, copies, its `conditions`, and how many group calls it carries for others without its person (`carrying_calls`) |
+| `status`, `devices` | this device, the person's devices, sync, copies, its `conditions`, how many group calls it carries for others without its person (`carrying_calls`), and how many changes in the person's folder could not be saved because the entry that carried them was not accepted (`not_saved`): they stay on this device |
 | `conversations` | each contact, most recent first: the last message, and how many are unread |
 | `messages` `who` | a conversation, oldest first: each message with what it answers, whether it was edited, its reactions, and the name, type and size of each file with it |
 | `say` `who` `text`, and `reply_to`, `attach` | writes a message, in reply to another if given, with the files at the paths in `attach` |
