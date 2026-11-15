@@ -62,7 +62,7 @@ settings from one.
 | Kind | Name | Fields |
 |---|---|---|
 | 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}` |
-| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any; 5: names hosts (bool): this person's answer to whether their [reach node](#reach) there names their hosts, absent or cleared while they have not been asked |
+| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any |
 | 3 | host | 1: grant (signed object bytes) |
 | 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
 | 5 | secret | 1: purpose (text); 2: value (bytes). Holds the discovery secret and similar. |
@@ -448,7 +448,7 @@ A reach node (normative) lists how to reach one identity about this space:
 
 | Field | Value |
 |---|---|
-| 1 | list of `{1: endpoints, 2: host static X25519 key, 3: delivery token}`, one per host |
+| 1 | list of `{1: endpoints, 2: host static X25519 key, 3: delivery token}`, one per host, those the person prefers first |
 
 Every identity has one in every space, from the start
 ([state.md](state.md#nodes)): it is not created, moved or deleted, its id
@@ -457,7 +457,13 @@ exactly one, a [successor](spaces.md#succession) has the same ones, and
 whether an op is a member setting its own reach node can be read from the
 entry alone, which is what lets a
 [reader](spaces.md#members-and-roles) write it. Where two of a person's
-devices set field 1 at the same moment, it holds both lists, and both count.
+devices set field 1 at the same moment, it holds both lists, the one later
+in [log order](identity.md) first, and both count, unless either is
+empty: then it is empty, since an empty list is how a person
+[says no](hosts.md#telling-others-where-to-reach-you). A device of theirs
+that sees two SHOULD set the one result, so that the next reader need not
+work it out. The order is a preference and binds nobody: a device may use a
+host it already has a session with, or one that is nearer.
 A `set` of any field of it is its identity's to write, whether or not this
 table lists the field. An account space has no use for a reach node.
 

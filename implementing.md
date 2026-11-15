@@ -241,20 +241,25 @@ Cardinal Node.
 ### The answer about hosts as one function
 
 *For:* [asking before naming a person's hosts](spec/hosts.md#telling-others-where-to-reach-you).
-*Tried:* Cardinal Node.
+*Tried:* Cardinal Node, with the answer kept in the account. Not tried with
+the list as the answer.
 
-Make the decision one pure function of the answer on record, whether there
-is a host, whether the space is joined, whether the hosts are named now,
-who is not a contact, and who came late. Asking, naming unasked, emptying
-and keeping current all read off it, and it tests without a service.
+Make the decision one pure function of what the list holds now, whether
+there is a host, whether the space is joined and is a relationship, who is
+not a contact, and who came late. Asking, naming unasked, emptying and
+keeping current all read off it, and it tests without a service.
 
-- The answer is in the account and its effect is in the space, and the two
-  sync apart. Write the answer first, and have every device empty a reach
-  node that names hosts against a no. Otherwise the first device to see
-  half of it fills the node in again for good.
+- Keep apart the two things a device may do to a list: change what it
+  already names, which it does on its own, and name a host where none is
+  named, which it does only when its person says so on that device. A
+  device that fills an empty list because "there is a host and everyone
+  here is a contact" undoes a no that another device wrote.
 - Who came late needs no storage: it is whoever has no addition in the
-  causal past of the entry that last set the reach node. That works only
-  if software sets nothing there on its own while someone is new.
+  causal past of the entry that last set the list. That works only if
+  software sets nothing there on its own while someone is new.
+- Read two lists set at the same moment through one function that gives
+  empty if either is, and use it wherever a host of someone's is looked
+  up, not only where the list is shown.
 
 ## Succession
 

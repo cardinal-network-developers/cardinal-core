@@ -33,10 +33,20 @@ A **quota class** is `{1: class number, 2: envelopes outstanding per token,
 3: deposits per day per token, 4: relay bytes per day per token}`. Class 0
 applies to tokens registered without a class.
 
-An **endpoint** is `{1: carrier (1 UDP, 2 TCP), 2: address, 3: port}`, where
-the address is 4 or 16 bytes, or a host name as text. Host names are a
-convenience for hosts on changing addresses; a host name that stops resolving
-costs reachability, never identity.
+An **endpoint** is `{1: carrier, 2: address, 3: port}`. The carrier is 1
+for UDP, 2 for TCP, or the 8-byte name of a carrier defined elsewhere
+([evolution.md](evolution.md#carriers-are-named-by-hash)), and then that
+carrier's document says what the other fields hold. For UDP and TCP the
+address is bytes, or a host name as text: 4 bytes are an IPv4 address, 16 an
+IPv6 address, and any other length is an address of a network this
+specification does not know. Host names are a convenience for hosts on
+changing addresses; a host name that stops resolving costs reachability,
+never identity.
+
+A device skips an endpoint it cannot use, whether for its carrier or for its
+address, and uses the others beside it. It MUST NOT take a record for
+malformed because of one, and it keeps the endpoint as it came wherever it
+stores the record or passes it on.
 
 The grant is signed by a device key of the host identity. The served identity
 records it in its account space ([profiles.md](profiles.md#account)). A host
@@ -51,7 +61,8 @@ the common case, and needs no other party.
 Each member of a space SHOULD set its **reach node** in that space
 ([profiles.md](profiles.md#reach)). It lists the member's hosts (endpoints
 and static key) and a **delivery token** for each host, issued for that
-space. The reach node is part of the space, so it is encrypted to the other
+space. The hosts are in the order their person prefers, and anyone may use
+whichever serves them best. The reach node is part of the space, so it is encrypted to the other
 members, merges like any other state, and is emptied by a `set` like any
 other.
 
@@ -70,27 +81,44 @@ empty list tells nobody anything, and needs no asking. Neither does keeping
 current what the person has agreed to share: when a host's endpoints change,
 software sets them wherever that host is already named.
 
-**The answer is the person's, and is kept.** Asked or not, a person may
-always say no, among contacts too. Their answer is kept with the space in
-their account ([profiles.md](profiles.md#account)), so that each of their
-devices goes by it and none fills in what another emptied. A device that
-finds the hosts named against a no empties the node. Where two devices
-recorded different answers, the no stands. A yes covers the members there
-were when it was given: before a host is named to someone who came since
-and is not a contact, software asks again. Leaving a space forgets the
-answer, and a later offer of it asks afresh.
+**The list is the answer.** Asked or not, a person may always say no, among
+contacts too, and their no is an empty list. Nothing else records it: an
+empty list says only that no host is named here, and nobody, the person's
+own devices included, can tell from it whether they have none or would not
+say. So that no device fills in what another emptied:
+
+- **Naming a host where the list is empty is the person's act,** on the
+  device that sets it. Software does it on its own only when the person
+  joins, among contacts, as above. A host the person takes up later is
+  named nowhere until they say where.
+- **What software does on its own** is keep current the hosts a list
+  already names: endpoints that changed, a new token, and taking out a host
+  that serves the person no longer.
+- **Where two devices set the list at the same moment and one set it
+  empty, it is empty** ([profiles.md](profiles.md#reach)).
+
+The relationship with a contact is the exception. Their devices have a host
+of the person's from it already, so there is no question to ask: software
+keeps the list there current with the person's hosts, a new one included.
+
+Leaving a space empties the list, and a later offer of the space asks
+afresh.
 
 **Whoever is added later reads what is already there.** Nothing takes that
 back. When someone who is not the person's contact is added to a space where
 the person's reach node names their hosts, software MUST tell the person,
 and offer to empty it. Someone who had left and is added again has been
-added. It tells them on each of their devices until one has their answer,
-and until then it sets nothing in that reach node, endpoints that have
-changed included. The same holds when the person
-[refuses](contact.md#who-a-person-knows) someone who is already a member
-there, except in the relationship with that person, where there is nothing
-left to keep from them. Emptying stops the space naming the hosts from then
-on; what it named before is in the history.
+added. Their answer is the next `set` of the list, as it was to keep
+sharing or empty to stop. So a device knows the person has yet to answer
+while the entry that last set the list has that addition nowhere in its
+causal past. It tells them on each of their devices until then, and until
+then it sets nothing in that reach node, endpoints that have changed
+included. When the person [refuses](contact.md#who-a-person-knows) someone
+who is already a member of such a space, software asks the same as part of
+refusing, on the device they refuse on, except in the relationship with
+that person, where there is nothing left to keep from them. Emptying stops
+the space naming the hosts from then on; what it named before is in the
+history.
 
 A member who leaves it empty is still reached directly by trusted contacts
 who are members, and by the rest through any member connected to both

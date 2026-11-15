@@ -75,6 +75,25 @@ document with a new base hash. Two communities that fork the base itself
 end up with different base hashes, and every device can see which one a
 contact speaks.
 
+## Carriers are named by hash
+
+A way of carrying packets that the base does not define, a radio or a
+network yet to come, is an extension like any other, and an
+[endpoint](hosts.md#grants) names it where UDP and TCP have 1 and 2. There
+the name is the first 8 bytes of the document's hash, not all 32.
+
+A short name is safe here and nowhere else. A kind or an op decides what
+signed data means, so a name someone could forge would let them put their
+meaning on another's words. A carrier decides only how a device tries to
+connect. The session it reaches proves itself by the host's key, whichever
+way the packets went, so a forged name gains nobody anything: the device
+tries the wrong way and connects to no one. Only chance collisions matter,
+and 8 bytes leave none worth counting. The bytes saved matter: a
+[reach node](profiles.md#reach) has to fit in one envelope.
+
+No small integer is set aside for a carrier again. A device skips an
+endpoint whose carrier it does not know.
+
 ## Critical and ignorable
 
 Every extension declares, in its document, one of two things:

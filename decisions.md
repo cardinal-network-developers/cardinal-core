@@ -1962,3 +1962,52 @@ state cannot write, or leave a member without the key for good.
   look for one.
 - A member whose log arrives late costs one more epoch from each device
   that was missing it.
+
+### D68. The list of hosts is the answer, and an endpoint is open
+
+**Choice.**
+
+- **The list is the answer.** Whether a person's hosts are named in a
+  space is what their reach node there holds, and nothing else. An empty
+  list is their no, and says only that no host is named: not whether they
+  have one.
+- **Naming a host where the list is empty is the person's act,** on the
+  device that sets it, except on joining among contacts and in a
+  relationship. Software on its own only keeps current what a list names.
+- **Empty wins.** Where two devices set the list at the same moment and
+  one set it empty, it is empty.
+- **Someone added late** is answered by the next `set` of the list.
+  Refusing someone is asked about as part of refusing.
+- **The order of the list is the person's preference,** and binds nobody.
+- **An endpoint's carrier** is 1, 2, or the first 8 bytes of the hash of
+  the document that defines it. An address under UDP or TCP is bytes of any
+  length. A device skips an endpoint it cannot use and keeps it as it came.
+
+**Replaces.** The answer kept as a flag in the account (D64), two lists
+that both counted whatever they held, an order that meant nothing, and an
+endpoint that was UDP or TCP over an address of 4 or 16 bytes, with no word
+on anything else.
+
+**Why.** The answer was in the account and its effect in the space, and
+the two sync apart: a device that had the space's news and not the
+account's saw an empty list against an old yes, and named the hosts again
+(review of 2026-11-14, P10). Kept in the list, answer and effect cannot
+differ. Daniel, 2026-11-15: the list should say only that no device is
+selected, so that declining and having none look the same to the others;
+the order is worth keeping because the person knows what nobody can
+measure, such as which host is a friend's favour; and a table of carrier
+numbers is a registry, however small, so carriers are named by hash like
+everything else. The name may be short because a forged one gains nothing:
+the session proves itself by the host's key.
+
+**Cost.**
+
+- A person's own devices cannot tell a no from having no host either. So a
+  host set up later is named in no group until the person says where, and
+  software asks once, then.
+- A yes given at the same moment as a no elsewhere is lost, and has to be
+  given again.
+- After refusing someone, only the device refused on asks about the groups
+  they are in. The flag in the account let every device ask.
+- A person can no longer say no in a relationship, short of refusing the
+  contact. Nothing offered that before.
