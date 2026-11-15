@@ -462,7 +462,13 @@ in [log order](identity.md) first, and both count, unless either is
 empty, cleared, or not a list: then it is empty, since an empty list is how a person
 [says no](hosts.md#telling-others-where-to-reach-you). A device of theirs
 that sees two SHOULD set the one result, so that the next reader need not
-work it out. The order is a preference and binds nobody: a device may use a
+work it out. The one result names each host once, where it first stands.
+Where the lists give a host different tokens, it keeps the token from the
+list that host's own device wrote, if one did, and otherwise the first. A
+device sets it only where some list there differs from it, so that two
+devices doing so at once write the same thing and then have nothing to do;
+and a device never gives a host a new token while the one it has is
+active. The order is a preference and binds nobody: a device may use a
 host it already has a session with, or one that is nearer.
 A `set` of any field of it is its identity's to write, whether or not this
 table lists the field. An account space has no use for a reach node.
