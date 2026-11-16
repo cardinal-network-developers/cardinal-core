@@ -116,8 +116,9 @@ say. So that no device fills in what another emptied:
 - **On its own, a device changes only its own entry.** A device that is
   a host of its person keeps the entry that names it: endpoints that
   changed, a new token when the one there is no longer active, and taking
-  itself out when it stops serving. Whether it serves is its own setting,
-  not what another device has written about it. Taking itself out ends
+  itself out when it stops serving. It takes itself out only when
+  both its own setting and the person's account say it serves no longer:
+  what another device wrote about it is not enough alone. Taking itself out ends
   none of the tokens it gave, unless the list is then empty, which is a
   no. No device changes or removes another's
   entry unless its person says so there, and none works out for another
