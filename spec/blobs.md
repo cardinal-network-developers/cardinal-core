@@ -200,7 +200,12 @@ warn when the answer is one, can:
    is an ordinary request, so a holder cannot tell it from a fetch and
    keep only what is checked. A holder fails only by not producing a
    chunk it should keep, or producing a wrong one; it counts again once
-   it passes. A holder that does not answer at all may be busy or on a
+   it passes. A chunk produced counts for its holder whatever its age; a
+   chunk not held counts against it only once the checker has had it for
+   a while, an hour being a good default, since a holder still copying
+   is not failing. And a holder that has never yet passed is still
+   copying, which is worth saying apart from one that passed and now
+   misses pieces. A holder that does not answer at all may be busy or on a
    poor link, and is better asked again than failed at once.
 3. **Look for anomalies**, such as chunks a holder agreed to keep coming
    back far slower than its round trip or its own data, which suggests it
