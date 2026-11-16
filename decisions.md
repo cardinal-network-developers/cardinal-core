@@ -2040,3 +2040,31 @@ rule, and nothing is built for them.
 - An address reaches someone the person was never asked about. They are
   told afterwards.
 - Each of a person's devices tells them separately.
+
+### D70. A device keeps its own entry, and the list is a recommendation
+
+**Choice.** In a reach node, a device changes on its own only the entry
+that names itself. Nothing removes a host that seems to serve no longer,
+and nothing writes only to make two lists one. The list says where a
+member may be found and promises nothing; whether a host can be reached is
+found out by trying. Every token a host was given for a space serves until
+it is revoked.
+
+**Replaces.** D68's "taking out a host that serves the person no longer"
+by any device, and the rule that a device seeing two lists sets the one
+result.
+
+**Why.** Daniel, 2026-11-16: an always-on device is not special, only on
+more and easier to reach, and that should be discovered, not asserted; the
+list is a handy recommendation where no route is known, with no guarantee.
+The tidying it replaces was the part that kept breaking. Each device
+judged another's entry by its own view of the account, which syncs apart
+from the space: two hosts rewrote each other's tokens without end (found
+2026-11-15), and the second review found a device that had heard of a
+host's stop and not its start removing it for as long as it was behind
+(R2), a token dropped in settling that still let a refused contact in
+(R3), and a message left under such a token that was never opened (R4).
+
+**Cost.** A host that is switched off while its own device cannot write
+stays listed, and others try it in vain. Two lists set at once stay two
+until someone has a reason to write.

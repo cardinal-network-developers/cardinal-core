@@ -64,7 +64,15 @@ Each member of a space SHOULD set its **reach node** in that space
 ([profiles.md](profiles.md#reach)). It lists the member's hosts (endpoints
 and static key) and a **delivery token** for each host, issued for that
 space. The hosts are in the order their person prefers, and anyone may use
-whichever serves them best. The reach node is part of the space, so it is encrypted to the other
+whichever serves them best.
+
+**The list is a recommendation.** It says where a member may be found when
+no other way to them is known, and promises nothing: a host named there may
+be off, gone, or slower than a device that is not named at all. A host is a
+device like any other, which happens to be on more and easier to reach, and
+that is found out by trying, not taken on the list's word. So software tries
+what is named, uses what answers, and treats a host that does not as it
+treats any device that is away. The reach node is part of the space, so it is encrypted to the other
 members, merges like any other state, and is emptied by a `set` like any
 other.
 
@@ -105,15 +113,23 @@ say. So that no device fills in what another emptied:
   too: a yes kept on another device gives way to nothing else. Where the
   person has several hosts and only some can be reached, the device names
   those and has finished; the others are the person's to add.
-- **What software does on its own** is keep current the hosts a list
-  already names: endpoints that changed, a new token, and taking out a host
-  that serves the person no longer.
+- **On its own, a device changes only its own entry.** A device that is
+  a host of its person keeps the entry that names it: endpoints that
+  changed, a new token when the one there is no longer active, and taking
+  itself out when it stops serving. No device changes or removes another's
+  entry unless its person says so there, and none works out for another
+  whether it still serves: each knows that only of itself. An entry whose
+  device is off or gone stays until that device, or the person, takes it
+  out, and costs whoever tries it one attempt. The list is one field, so a
+  device writing its own entry writes the others as it read them, each
+  host once, unchanged.
 - **Where two devices set the list at the same moment and one set it
   empty, it is empty** ([profiles.md](profiles.md#reach)).
 
 The relationship with a contact is the exception. Their devices have a host
 of the person's from it already, so there is no question to ask: software
-keeps the list there current with the person's hosts, a new one included.
+names the person's hosts there, and a device that becomes a host adds
+itself.
 
 Leaving a space empties the list, and a later offer of the space asks
 afresh.
