@@ -169,6 +169,81 @@ that lets it do so without asking each time, and how the two agree on the
 schedule. See
 [decisions.md](decisions.md) D4.
 
+## Keeping without a full copy
+
+Planned next, with a person's own files (2026-11-16). Not specified yet.
+
+**Goal.** A person whose devices are each smaller than their data still
+has every piece on enough of them, can see that it is so, and can pay a
+host to keep some of it and check that it does. Small devices help by
+keeping what they want.
+
+**Where things stand.** A device either keeps a space in full or promises
+nothing. Copies are counted per device that keeps everything
+([blobs.md](spec/blobs.md#counting-copies)), and a device drops a chunk
+only after one of those produced it
+([blobs.md](spec/blobs.md#dropping-a-chunk)). So with no full copy
+anywhere, nothing is counted and nothing is ever dropped.
+
+**Fit.** Two questions, answered apart. Both are guidance to devices and
+change no validity rule.
+
+- **May this chunk go?** Asked when it is to be dropped, of any of the
+  person's devices and not only those that keep everything: lock, ask, and
+  drop only what as many of them produced as the person asks for (two,
+  unless they say otherwise). No record is kept. Every drop leaves that
+  many behind because it looked; two devices dropping the same chunk at
+  once each find the other locked, and both keep it; and where too few
+  hold it the device cannot drop it, and says that the devices together
+  are too small. It works chunk by chunk, so it holds for a file larger
+  than any one device.
+- **How many copies are there?** Counted against what was promised. A
+  **claim** is a record in the account space, beside the placements there
+  now: this device keeps this node of this space and everything beneath
+  it. A claim on the root is today's full copy. A node is whatever the
+  application made it, a folder or an album or a conversation, so nothing
+  here depends on a space having folders. "Keep this on this device" is
+  the same record: a pin is a claim. Spot checks sample chunks beneath a
+  claim, and the count for a node is the claims that cover it and pass.
+  Software reports per node and warns of the weakest.
+- **What is held without a claim** answers for itself when asked, so it
+  counts toward dropping safely. It is not in the reported number: it
+  promises nothing.
+- **A share of a node,** if ever wanted, is one more field of a claim:
+  the chunks beneath it whose ids fall in a stated range. A checker knows
+  which those are, so it is checked as any claim is. Four devices that
+  each claim an overlapping half hold everything twice, and none holds it
+  all. The field is left room for and not built.
+
+**With the count, two changes that do not wait for this.** A chunk
+produced counts for its holder at once, whatever its age; only a chunk
+not held waits an hour before it counts against. And a holder that has
+never yet passed is "still copying", where one that passed and now fails
+is "missing pieces".
+
+**A paid host** keeps under the same claim. Two things matter then and
+not before. Asking for a chunk moves it; a device that still holds the
+chunk can instead send a random value and ask for a hash of the two
+together, which shows the chunk was there at that moment and moves
+nothing, so many more can be checked. And nothing stops a host fetching
+from another to answer: that is between the person and whom they pay
+([blobs.md](spec/blobs.md#counting-copies)).
+
+**Not solved here.** Repair: when a disk dies the count falls and software
+warns, but no device takes up its claim on its own. A person decides
+which device does.
+
+**For applications.** One enormous file is right for what is written once
+and read after: a film, a disk image, an archive. It is wrong for a live
+database. Storage copes, since a change stores only the chunks it
+touched; merging does not, since two devices that change one file at once
+leave two versions of all of it. Keep records as nodes: a space already
+syncs and merges record by record.
+
+What remains to specify: the claim record and who may write it for a
+device, the request that proves a chunk without moving it, and what
+software says when too few devices hold something.
+
 ## Redundancy targets and archives
 
 **Goal.** A space states how well its data should be kept, such as "three
