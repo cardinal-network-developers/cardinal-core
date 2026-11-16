@@ -241,6 +241,9 @@ at a point, so that a device can start there instead of at the beginning.
 | 2 | state root: `BLAKE3` of the canonical state at that frontier |
 | 3 | state blob: [blob reference](blobs.md#references) to the canonical state |
 
+Each field may be left out, and one that is there has the type the table
+gives, as for every op ([spaces.md](spaces.md#control-operations)).
+
 A checkpoint changes nothing about the state. It is a claim about the state
 of the valid entries in its frontier's causal past, which anyone holding the
 history can check. Validity can change after a checkpoint is written, when a

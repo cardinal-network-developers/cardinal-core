@@ -462,8 +462,9 @@ in [log order](identity.md) first, and both count, unless either is
 empty, cleared, or not a list: then it is empty, since an empty list is how a person
 [says no](hosts.md#telling-others-where-to-reach-you). Nobody writes only to
 make the two one: they become one when a device next writes its own entry,
-or the person says yes or no. Until then a host named in both, with one
-token or two, is one host, and every token it was given for the space
+or the person says yes or no, which is written even where it adds
+nothing. Until then a host named in both, with one token or two, is one
+host, read where it first stands, the later list first; and every token it was given for the space
 serves, named now or not, until it is revoked: a host takes what is left
 under any of them. The order is a preference and binds nobody: a device may use a
 host it already has a session with, or one that is nearer.

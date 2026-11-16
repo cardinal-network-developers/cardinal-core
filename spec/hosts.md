@@ -116,7 +116,10 @@ say. So that no device fills in what another emptied:
 - **On its own, a device changes only its own entry.** A device that is
   a host of its person keeps the entry that names it: endpoints that
   changed, a new token when the one there is no longer active, and taking
-  itself out when it stops serving. No device changes or removes another's
+  itself out when it stops serving. Whether it serves is its own setting,
+  not what another device has written about it. Taking itself out ends
+  none of the tokens it gave, unless the list is then empty, which is a
+  no. No device changes or removes another's
   entry unless its person says so there, and none works out for another
   whether it still serves: each knows that only of itself. An entry whose
   device is off or gone stays until that device, or the person, takes it
@@ -128,8 +131,9 @@ say. So that no device fills in what another emptied:
 
 The relationship with a contact is the exception. Their devices have a host
 of the person's from it already, so there is no question to ask: software
-names the person's hosts there, and a device that becomes a host adds
-itself.
+names the person's hosts there when the list is first set, and a device
+that becomes a host adds itself. No other device adds to a list already
+set.
 
 Leaving a space empties the list, and a later offer of the space asks
 afresh.
