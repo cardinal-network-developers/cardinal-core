@@ -636,5 +636,8 @@ guardian is only from a guardian that has acted.
 Identities have no global names. Each person keeps **petnames**, their own
 labels for the identities they know, in their account space
 ([profiles.md](profiles.md)). An identity may suggest a name for itself in
-its profile space; software MUST show the user's own petname when one
-exists, and mark any suggested name as unverified.
+its profile space, and suggests one with every invitation and
+introduction ([profiles.md](profiles.md#account)). Software MUST show the
+user's own petname when one exists, and mark any suggested name as theirs,
+not the user's. A person may clear a petname, and then sees what the other
+suggests, as it changes. Pictures follow the same rule.

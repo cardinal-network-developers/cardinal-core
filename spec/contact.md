@@ -41,7 +41,7 @@ An invitation is the record:
 | 4 | secret | bytes(16) |
 | 5 | token | bytes(16): registered at the host, if field 3 is a host |
 | 6 | uses | uint: default 1 |
-| 7 | suggested name | text: the name the inviter suggests for themselves |
+| 7 | suggested name | text: the name the inviter suggests for themselves, from their [self node](profiles.md#account) |
 | 8 | for | bytes(32): if present, only this identity may use the invitation |
 
 Its text form is `cardinal:` followed by the unpadded lowercase base32
@@ -112,7 +112,8 @@ inviter's own.
    [through hosts only](#who-a-person-knows) has no other way to learn where
    to reach the other.
 6. Each device asks its person for a petname, offering the other's suggested
-   name, and records the contact in the account space. Then `done`.
+   name, and records the contact in the account space, with the suggested
+   name in field 12. Then `done`.
 
 ### When the inviter is offline
 

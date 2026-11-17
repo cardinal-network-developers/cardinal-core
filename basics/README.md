@@ -40,6 +40,7 @@ The same as any application's.
 |---|---|---|
 | [voice.md](voice.md) | the sound of a call | draft; built in the three Cardinal clients, by agreement among them and not yet by name |
 | [mail.md](mail.md) | letters with a subject, kept in threads | draft; not built |
+| [card.md](card.md) | the name and picture a person shows their contacts, earlier names, and mentions | draft; not built |
 
 ## What is not here
 

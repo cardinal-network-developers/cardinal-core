@@ -61,7 +61,7 @@ settings from one.
 
 | Kind | Name | Fields |
 |---|---|---|
-| 1 | contact | 1: identity id; 2: petname; 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}` |
+| 1 | contact | 1: identity id; 2: petname (absent or empty: none); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard |
 | 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any |
 | 3 | host | 1: grant (signed object bytes) |
 | 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
@@ -73,6 +73,25 @@ settings from one.
 | 10 | invitation | 1: invitation record; 2: cancelled (bool); 10: met, as a contact's, for whoever uses it: one made for an introduction says so |
 | 11 | invitation use | under an invitation node: 1: identity id that used it |
 | 12 | member seen | 1: identity id; 2: the name it gave itself; 3: the space it was seen in; 4: accept introductions from (bool, true if absent); 5: refused (bool) |
+| 13 | self | 1: the name this person suggests for themselves |
+
+**Who the person says they are, and what they call others.** The self
+node holds the name the person suggests for themselves: invitations,
+introductions and the hello carry it ([contact.md](contact.md)), and groups
+are offered it. The device that creates the account creates the self node
+with the name its person gave; no other device creates one, and any of them
+may set it. An account made before there was one gets one from the first
+device whose person sets their name; where two were made at once, every
+device reads and sets the one with the lowest node id. It is not a device's name: a device node's name says which
+machine it is, and changing either leaves the other as it was.
+
+A contact's petname and picture are this person's own, and others never
+see them. Each may be set from anything, such as a picture someone sent,
+copied into this space so that it stays as it was, and each may be cleared.
+Software shows the petname where there is one, and otherwise the name they
+suggest (field 12, which software may keep up to date from what it hears),
+marked as theirs ([identity.md](identity.md#display-names)); the same for
+the picture, where software knows one they suggest.
 
 Anything a person's devices may add to concurrently is a node of its own,
 never an item in a list field, so concurrent additions merge instead of

@@ -2068,3 +2068,31 @@ host's stop and not its start removing it for as long as it was behind
 **Cost.** A host that is switched off while its own device cannot write
 stays listed, and others try it in vain. Two lists set at once stay two
 until someone has a reason to write.
+
+### D71. Who you say you are is yours, once; what you call others is yours alone
+
+**Choice.** The name a person suggests for themselves is one node in their
+account, the self node, set at setup and changed from any of their devices.
+Invitations, introductions and groups carry it. A device's name is only
+which machine it is: by default the machine's own name, renamed at will,
+and neither changes the other. A contact's petname and picture are the
+person's own: either can be set from anything, such as a picture the
+contact sent, which is copied so that it stays as it was, and either can be
+cleared, so that the person sees what the contact suggests, marked as
+theirs. The card a person shows their contacts (a name and a picture), the
+history of a contact's names, and mentions by identity are Basics
+([card.md](basics/card.md)), not base.
+
+**Replaces.** The one configured name that was both the device's name and
+the name the person suggested for themselves.
+
+**Why.** Daniel, 2026-11-17: the suggested petname in invitations came
+from the device, so a phone was named after its person and a machine set
+up without a name introduced its person as "this device". A picture is
+part of who someone claims to be, as a name is: someone who keeps changing
+both can be kept still by choosing one's own, and one hilarious friend can
+be left to change.
+
+**Cost.** One more node in the account, and two fields on a contact. A
+claimed name that changes is seen only where software keeps field 12 up to
+date or knows the card.

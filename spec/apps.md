@@ -67,8 +67,9 @@ event it misses, or two that arrive as one, lose nothing.
 | Request | Answers |
 |---|---|
 | `setup-begin` | makes an identity, and gives its 24 words and which two to ask for back; nothing is saved |
-| `setup-finish` `name` `answers` | saves it, if the two words match |
-| `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs |
+| `setup-finish` `name` `answers` | saves it, if the two words match, with `name` as the name the person suggests for themselves; the device is named after its machine, or `device` where the window knows a better name, as on a phone |
+| `me`, `me` `name` | the name the person suggests for themselves ([self node](profiles.md#account)), or sets it |
+| `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs; `pair-type` takes `device`, as `setup-finish` does |
 | `status`, `devices` | this device, the person's devices, sync, copies, its `conditions`, how many group calls it carries for others without its person (`carrying_calls`), and how many changes in the person's folder could not be saved because the entry that carried them was not accepted (`not_saved`): they stay on this device |
 | `device-rename` `device` `name` | renames one of the person's devices, given by name or the start of its key: one line, not empty, and no other of their devices' name, ignoring case, since a device is also found by its name. It sets the name in every [device node](profiles.md#account) for that key. How this person is named to others does not change |
 | `conversations` | each contact, most recent first: the last message, and how many are unread |
@@ -85,7 +86,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `group-add` `group` `people`, and `shown`; `group-remove` `group` `who` | an admin adds contacts, with the name the others see for one; the owner takes someone out, by [succeeding](spaces.md#succession) the group without them, which the others' devices follow |
 | `group-members` `group` | who is in a group, by what this person calls them, each one's role, and whether they have left |
 | `group-set` `group`, and `name`, `introductions`; `group-member` `group` `who`, and `shown`, `introduce` | an admin renames a group or says whether it introduces its members, or changes what one member is shown as and whether they are introduced |
-| `contact` `who` `setting`, `who` `name`, or `who` `category` | how this person regards someone, what they call them, or where they are listed. Refusing someone answers with `reach`: the groups they are in where this person's hosts are named, and what each shows them, for the window to [ask about then](hosts.md#telling-others-where-to-reach-you); the service does not bring it up again |
+| `contact` `who` `setting`, `who` `name`, `who` `picture`, or `who` `category` | how this person regards someone, what they call them, the picture they see for them, or where they are listed. An empty `name` clears the petname; `picture` is a file in the one folder or a path on this device's disk, copied into the account, and empty clears it. Contacts are listed with `name`, whether it is `own`, `suggested`, and `picture` where there is one. Refusing someone answers with `reach`: the groups they are in where this person's hosts are named, and what each shows them, for the window to [ask about then](hosts.md#telling-others-where-to-reach-you); the service does not bring it up again |
 | `invite`, `accept`, and `via` | makes or uses an invitation; `via` says how it came, such as a QR code, to remember how the two met |
 | `introductions` | the introductions waiting for this person: someone would like them to meet someone, or has introduced them to someone who said yes |
 | `introduce` `who` `to`, and `note` | introduces one contact to another |
