@@ -70,6 +70,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `setup-finish` `name` `answers` | saves it, if the two words match |
 | `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs |
 | `status`, `devices` | this device, the person's devices, sync, copies, its `conditions`, how many group calls it carries for others without its person (`carrying_calls`), and how many changes in the person's folder could not be saved because the entry that carried them was not accepted (`not_saved`): they stay on this device |
+| `device-rename` `device` `name` | renames one of the person's devices, given by name or the start of its key: one line, not empty, and no other of their devices' name, ignoring case, since a device is also found by its name. It sets the name in every [device node](profiles.md#account) for that key. How this person is named to others does not change |
 | `conversations` | each contact, most recent first: the last message, and how many are unread |
 | `messages` `who` | a conversation, oldest first: each message with what it answers, whether it was edited, its reactions, and the name, type and size of each file with it |
 | `say` `who` `text`, and `reply_to`, `attach` | writes a message, in reply to another if given, with the files at the paths in `attach` |
@@ -91,7 +92,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `introduction-accept` `id`, `introduction-decline` `id` | says yes or no to an introduction |
 | `group-connect` `group` `who`, and `note` | asks an admin of a group to introduce this person to a member of it |
 | `invitations`, `cancel-invitation` `id` | the invitations this person made, and whether each can still be used; cancels one on every device |
-| `files` `path` | a folder of the [one folder](profiles.md#one-folder-for-everything-guidance), folders first: the person's files, a category, or a shared folder, whose entries say `who` |
+| `files` `path` | a folder of the [one folder](profiles.md#one-folder-for-everything-guidance), folders first: the person's files, a category, or a shared folder, whose entries say `who`; a file whose first version someone else wrote says who, as `added_by` |
 | `mkdir` `path`, `move` `from` `to`, `remove` `path` | makes a folder, moves or renames, or removes, anywhere in the one folder; a move between spaces copies |
 | `copy` `from` `to` | copies a file or folder into the folder `to`, between spaces too |
 | `put` `from` `to` | copies a file from this device's disk into the folder `to` |
