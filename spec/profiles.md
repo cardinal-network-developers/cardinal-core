@@ -61,7 +61,7 @@ settings from one.
 
 | Kind | Name | Fields |
 |---|---|---|
-| 1 | contact | 1: identity id; 2: petname (absent or empty: none); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard |
+| 1 | contact | 1: identity id; 2: petname (empty: none; written empty, not left out, since software before this drops a contact without one); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard |
 | 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any |
 | 3 | host | 1: grant (signed object bytes) |
 | 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
@@ -416,7 +416,9 @@ member node: software ignores the others.
   wrapped for them ([spaces.md](spaces.md#distribution)), and a member node
   with the name the adder chose for them. That name is the adder's to choose:
   what the person calls themselves, what the adder calls them, or an alias
-  that keeps someone's other dealings apart. Software shows it, and shows a
+  that keeps someone's other dealings apart. Software offers the name they
+  suggest for themselves, never the adder's petname unasked, since a
+  petname is the adder's own. Software shows it, and shows a
   member's own petname for anyone who is their contact as well.
 - **The offer** goes in the relationship space the adder shares with them, as
   an offer node ([spaces.md](spaces.md#holding-a-space)). Their software shows

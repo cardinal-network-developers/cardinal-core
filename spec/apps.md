@@ -69,7 +69,7 @@ event it misses, or two that arrive as one, lose nothing.
 | `setup-begin` | makes an identity, and gives its 24 words and which two to ask for back; nothing is saved |
 | `setup-finish` `name` `answers` | saves it, if the two words match, with `name` as the name the person suggests for themselves; the device is named after its machine, or `device` where the window knows a better name, as on a phone |
 | `me`, `me` `name` | the name the person suggests for themselves ([self node](profiles.md#account)), or sets it |
-| `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs; `pair-type` takes `device`, as `setup-finish` does |
+| `pair-show`, `pair-status`, `pair-type` | adds this device to a person's others, or another to theirs; either side may give `device`, the name of the device being added, as `setup-finish` does, and the new device is the one that knows its own name |
 | `status`, `devices` | this device, the person's devices, sync, copies, its `conditions`, how many group calls it carries for others without its person (`carrying_calls`), and how many changes in the person's folder could not be saved because the entry that carried them was not accepted (`not_saved`): they stay on this device |
 | `device-rename` `device` `name` | renames one of the person's devices, given by name or the start of its key: one line, not empty, and no other of their devices' name, ignoring case, since a device is also found by its name. It sets the name in every [device node](profiles.md#account) for that key. How this person is named to others does not change |
 | `conversations` | each contact, most recent first: the last message, and how many are unread |
