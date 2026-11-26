@@ -47,7 +47,9 @@ with the same name in the same folder both exist; views disambiguate them
 
 ## Operations
 
-Profile op numbers start at 32. These are shared by every profile:
+Each op is a record whose key `0` is the op number, as in every op table
+in this specification; the tables list the other keys. Profile op numbers
+start at 32. These are shared by every profile:
 
 | Op | Name | Fields |
 |---|---|---|
@@ -170,11 +172,17 @@ op list.
   ([profiles.md](profiles.md#files)). Nothing is chosen silently.
 - A `set` written **beside** (field 4) supersedes nothing: its value is
   added to the field's values, and is superseded like any other. It is for
-  a change [posted again](spaces.md#what-the-successor-does-not-carry)
-  after a succession, whose writer had not seen every value the field has there. A
-  new entry in a successor descends from its genesis and from whatever was
-  written since, so without it such a change would replace those values
-  instead of standing in conflict with them.
+  a change whose writer had not seen every value the field has. An entry
+  descends from everything its device holds, seen or not, so without it
+  such a change would replace those values instead of standing in
+  conflict with them. That happens in two places:
+  - a change [posted again](spaces.md#what-the-successor-does-not-carry)
+    after a succession: a new entry in a successor descends from its
+    genesis and from whatever was written there since;
+  - a change the person makes to a field whose values include one their
+    device holds but has not shown them, such as an edit that arrived
+    while the file had changes of its own on this device. Software MUST
+    write that `set` beside.
 
 ### Moves form a tree
 
@@ -208,12 +216,31 @@ count: they were written knowing about it. If the delete is touched:
 
 A `delete` written **beside** (field 2) deletes nothing. It flags the node
 delete conflict, as a delete that concurrent work had touched does. It is
-for a delete posted again after a succession, like a `set` written beside.
-On a node that is already deleted it does nothing: the flag says that a node
-stayed which someone meant to delete.
+for a delete whose writer had not seen everything that touches the node,
+in the same two places as a `set` written beside: posted again after a
+succession, or made by a person whose device holds a change to the node,
+or to anything beneath it, that it has not shown them. Software MUST write
+that `delete` beside. The flag says that a node stayed which someone
+meant to delete.
 
-Deleted nodes keep their fields. `restore` clears the flag. History is the
-undo.
+**A `delete` of a node that is already deleted does nothing**, beside or
+not: it flags nothing, on the node or beneath it.
+
+Deleted nodes keep their fields. Each deleted flag remembers the `delete`
+that set it: a delete of `N` flags `N` and every node beneath it that is
+not already deleted and that no concurrent op touched. A `restore` of `N`
+clears `N`'s flag and the flags the same delete set beneath it, and no
+others, so a node deleted on its own before stays deleted, as in a trash.
+A node made under `N` after it was deleted was flagged by nothing, so it
+comes back with `N`, even when someone deleted `N` again meanwhile. A
+restore names `N`, so it touches `N`: a delete concurrent with it yields.
+A restore of a node that a delete conflict kept clears its delete
+conflict, and the flags the delete that yielded there set beneath it.
+Where the flags came from a [canonical state](#canonical-state), such as a
+successor's initial state, the nodes carried with one delete number count
+as flagged by one delete, a node kept by a delete conflict with them. Nothing is erased: the delete and the restore
+both stay in the history, and the flags are only in the state computed
+from it. History is the undo.
 
 ### Nothing else
 
@@ -256,16 +283,38 @@ light holder treats such a change as one of its triggers below.
 The **canonical state** is the record `{0: 13, 1: list of node records}`,
 sorted by node id. The root has no record. A reach node has one once any
 field of it has been set, and it holds fields 1 and 5 alone. Each other
-node record is `{1: id, 2: kind, 3: parent, 4: name,
-5: fields as a list of {1: key, 2: list of {1: entry id, 2: value}}, 6:
-deleted, 7: position writer, 8: delete conflict, 9: creator identity, 10:
-rank, 11: created}`.
+node record is:
+
+| Key | Field | Type |
+|---|---|---|
+| 1 | id | bytes(16) |
+| 2 | kind | uint or bytes(32) |
+| 3 | parent | bytes(16) |
+| 4 | name | text |
+| 5 | fields | list of `{1: key, 2: list of {1: entry id, 2: value}}` |
+| 6 | delete number: of the delete that took the node, or that yielded where a delete conflict kept it; 0 for neither | uint |
+| 7 | position writer | bytes(32) |
+| 8 | delete conflict | bool |
+| 9 | creator identity | bytes(32) |
+| 10 | rank | uint |
+| 11 | created | uint |
+| 12 | arrival | uint |
 
 - Fields are sorted by key, and values by the id of the entry that wrote
   them, and where one entry wrote several, by the place of the op that
   wrote each. A `set` with no value is a value like any other: it is recorded as
   `{1: entry id}`, with no field 2. So a field that was ever set has a
   value from then on, and only a field never set is left out.
+- Field 6 says which nodes one delete flagged, so that a restore after a
+  succession, or from a checkpoint, brings back what that delete took and
+  nothing more. The nodes one delete flagged share a **delete number**,
+  and no other node has it. A node is deleted if its number is not 0 and
+  field 8 is false. A node that a delete conflict kept has field 8 true
+  and the number of the delete that yielded there, so that a restore of
+  it brings back what that delete took beneath it; one flagged only by a
+  `delete` written beside has 0. Numbers count from 1, in the order the
+  list first reaches a node of each delete: the delete of the first node
+  in the list with a number is 1, the next delete met is 2, and so on.
 - Field 7 is the id of the entry whose `create` or `move` set the current
   position.
 - Field 10 is the node's place in the order the state's nodes were created
@@ -273,13 +322,27 @@ rank, 11: created}`.
   in the order that state ranks them.
 - Field 11 is the time (entry field 6) of the entry that created the node,
   and is left out where that entry gave none.
+- Field 12 is the node's place in the order the state's nodes arrived
+  where they are, counting from 0. A node arrives with the `create` or
+  `move` that set its current position, or with a `restore` of it that
+  brought it back from deleted, whichever came last; nodes a `restore`
+  brings back beneath the node it names keep their arrival. Arrivals are
+  in log order, and within an entry the order of its ops; the arrivals of
+  an initial state come before every arrival in the space's own entries,
+  in the order that state's field 12 gives them. It is left out where it
+  equals field 10, and a record that gives it equal to field 10 is
+  malformed. A view names the nodes of one name in a folder by it
+  ([profiles.md](profiles.md#mapping-to-a-disk-guidance)).
 - A value or a position that a [successor](spaces.md#succession) carried
   keeps the entry id it had in the space it was written in, through any
   number of successions.
 
 So a device that starts from a canonical state, whether a successor's
 initial state or a checkpoint, can show its nodes in the order and with the
-times they were made. Membership and epochs are not part of it; they are
+times they were made, and the nodes of one name in a folder in the order
+they arrived. It refuses a canonical state in which a node's parent
+is neither the root nor a node the state records, or in which a node is its
+own ancestor. Membership and epochs are not part of it; they are
 computed from control entries.
 
 The canonical state is also how a [successor space](spaces.md#succession)

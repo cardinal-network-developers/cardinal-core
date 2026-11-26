@@ -46,8 +46,9 @@ derive(purpose, material) = BLAKE3.derive_key(context = "cardinal 1 " || purpose
                                               key_material = material)
 ```
 
-The output is 32 bytes unless stated. Every `purpose` string used anywhere in
-the specification is listed here:
+The output is 32 bytes unless stated. A longer output is BLAKE3's extended
+output of the same derivation, so its first 32 bytes are the 32-byte output.
+Every `purpose` string used anywhere in the specification is listed here:
 
 | Purpose | Used for | Defined in |
 |---|---|---|
@@ -60,6 +61,9 @@ the specification is listed here:
 | `reach node` | id of an identity's reach node, from its identity id | [state.md](state.md#nodes) |
 | `mailbox` | envelope key, from an epoch key | [hosts.md](hosts.md) |
 | `discovery` | LAN discovery MAC key | [hosts.md](hosts.md) |
+| `presence` | trusted contacts' discovery MAC key, from the presence secret | [hosts.md](hosts.md#local-discovery) |
+| `one-time` | discovery key from an invitation's one-time secret | [carriers/ble.md](../carriers/ble.md) |
+| `pairing channel` | discovery key from a pairing code's channel number | [carriers/ble.md](../carriers/ble.md#finding) |
 | `invite` | invitation keys | [contact.md](contact.md) |
 | `token` | link secret from a delivery token | [link.md](link.md#handshake) |
 | `pair` | pairing channel key | [contact.md](contact.md#pairing) |
@@ -69,15 +73,35 @@ the specification is listed here:
 
 A keyed hash is `BLAKE3.keyed_hash(key, input)`.
 
+In an input written with `||`, a text is its UTF-8 bytes, an id or a 32-byte
+key its bytes, and a record, a hybrid public key among them, its canonical
+encoding. A field that is absent adds nothing. An integer is written as the
+text says, such as `varint(power)`.
+
 ## Hybrid public keys
 
 A **hybrid public key** is a record `{1: x25519 public (32), 2: ML-KEM-768
 encapsulation key (1184)}`. Its **fingerprint** is `BLAKE3` of its encoding.
 
+A hybrid public key is **malformed** if either field is missing or of
+another length, or if its encapsulation key fails the check FIPS 203
+requires before `ML-KEM.Encaps` uses one: each of its coefficients,
+decoded, must encode back to the same bytes, so none is out of range. A
+device makes that check when the key arrives, not when it first encrypts
+to it. Wherever a table names a hybrid public key, a malformed one is not
+written as the table says: an identity entry that carries one is invalid
+([identity.md](identity.md#operations)), however its op is otherwise
+written. A buggy writer is caught where it wrote, and no device is left
+named by a key nobody can encrypt to.
+
 Most hybrid key pairs are generated from fresh randomness. One generated
 **from a seed** `s` takes 96 bytes of `derive("hybrid key", s)`: the first 32
 are the X25519 private key, and the next 64 are the ML-KEM-768 key
 generation seed `d || z` (FIPS 203, `ML-KEM.KeyGen_internal`).
+
+The private key material that wraps, key chains and recovery wraps seal
+([identity.md](identity.md#the-identity-encryption-key)) is 96 bytes in the
+same order: the X25519 private key, then the ML-KEM-768 seed `d || z`.
 
 ## Sealing
 
@@ -96,6 +120,10 @@ safe. Overhead is 32 + 1088 + 16 bytes, plus encoding headers.
 
 `open` reverses these steps. A recipient that does not know which of several
 sealed records is for it tries each one; the AEAD tag tells it which.
+
+`seal` and `open` need not reject an all-zero X25519 result: the ML-KEM
+secret still protects the key. A device MAY end a link handshake on one
+(RFC 7748, section 6.1), since an honest peer never causes it.
 
 ## Signature verification
 

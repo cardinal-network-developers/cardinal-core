@@ -56,6 +56,8 @@ Integers are little-endian.
 | 3 | cookie reply | 64 |
 | 4 | data | 32–1200 |
 | 5 | relayed | 8 + an inner packet ([hosts.md](hosts.md#relay)) |
+| 6 | probe | 28 ([hosts.md](hosts.md#probe)) |
+| 7 | probe answer | 12 ([hosts.md](hosts.md#probe)) |
 
 ### Initiation (type 1)
 
@@ -192,7 +194,8 @@ packet authenticates.
 `m1 = H("cardinal 1 mac1" || R.x25519)`. Only a party that knows the
 responder's static key can compute it. **A device
 MUST NOT send anything in response to a packet with an invalid mac1, or to a
-handshake from an unknown static key with no matching invitation.** To an
+handshake from an unknown static key with no matching invitation,** nor to a
+probe that carries no tag it recognizes ([hosts.md](hosts.md#probe)). To an
 outsider, the address looks unused. Hosts also accept token holders, plus
 two narrow cases (public service and restore) defined in
 [hosts.md](hosts.md). All of these still require mac1.
@@ -222,7 +225,10 @@ link key. Until both proofs are verified, only `device proof`, `rekey`,
 whose invitee has no identity yet, and in the restore case.
 
 Both sides re-check the peer's log whenever it changes, and close the
-session if the peer's key is no longer effective.
+session if the peer's key is no longer effective. A device that removes the
+key of a device it has a session with sends it the removal first, since
+nobody answers that device afterwards. A device that learns it was removed
+stops writing, and tells its person.
 
 Simultaneous handshakes between the same two devices both complete. The
 session initiated by the device with the smaller static key survives; the
@@ -239,7 +245,7 @@ frame whose key 0 is its type:
 | 2 | ping | (none) |
 | 3 | ack | 1: largest counter; 2: delay in µs; 3: list of (gap, length) ranges |
 | 4 | stream | 1: stream id; 2: offset; 3: data; 4: fin; 5: service (offset 0 only); 6: priority (offset 0 only) |
-| 5 | reset | 1: stream id; 2: reason |
+| 5 | reset | 1: stream id; 2: reason; 3: final size |
 | 6 | window | 1: stream id, or 0 for the session; 2: maximum offset |
 | 7 | datagram | 1: channel (bytes 16); 2: data |
 | 8 | path challenge | 1: bytes 8 |
@@ -274,9 +280,23 @@ names its **service**:
 | 8 | contact | [contact.md](contact.md) |
 | bytes(32) | an application's own protocol | the application |
 
+A stream gets its id when it is opened, but sends when it is written, so a
+later stream often sends first. A frame with a peer stream id not seen
+before opens that stream and every lower id of the same parity not yet
+seen, as in QUIC.
+
 Messages on a stream are encoded values, each preceded by its length as a
 varint. Flow control works per stream and per session, through window
 frames. The initial window is 256 KiB per stream and 1 MiB per session.
+
+A `reset` ends a stream at once, in both directions. Its field 3, the
+**final size**, is the offset just past the last byte its sender sent on
+the stream, whether or not all of it has arrived, and every `reset` carries
+it. The receiver counts the stream as having taken that much of the
+session's window, and drops whatever of it arrives later, so no credit is
+lost to data still on its way, as with QUIC's RESET_STREAM. A side that
+receives a `reset` while it is still sending on the stream answers with a
+`reset` of its own, carrying its own final size.
 
 ### Datagrams
 
@@ -313,6 +333,10 @@ A session may have several validated paths at once: LAN, internet, and relay
 through a host. Traffic goes on the path with the lowest smoothed round-trip
 time, and real-time traffic MAY be duplicated across two paths.
 
+A path over a local radio lasts only while the two devices are in range. A
+device reached that way alone goes on looking for it over IP, and moves to
+a direct IP path once one validates, as it leaves a relay.
+
 The `observed address` frame tells a peer the address its packets came from.
 It is the only function of a STUN server, and every peer performs it.
 
@@ -321,7 +345,17 @@ It is the only function of a STUN server, and every peer performs it.
 A session is closed after three minutes without traffic, except sessions a
 device keeps open for reachability ([hosts.md](hosts.md#staying-reachable)),
 which send a ping often enough to hold the NAT mapping open: every 25 seconds
-by default, longer once a longer timeout has been observed.
+by default, longer once a longer timeout has been observed. An
+[anchor](hosts.md#devices-that-help) sends these pings for the contacts'
+devices that reached it, whose acknowledgements hold their own NATs open, so
+a device asleep behind one need send nothing of its own.
+
+A device that asks a session for an answer, by a ping or anything else that
+must be acknowledged, takes as the answer an acknowledgement of something it
+sent since asking, or over TCP any packet. A packet the peer sent earlier,
+still on its way, is no answer: the peer may have gone since. A device that
+has heard nothing for 10 seconds after asking, asking again every second,
+MAY close the session.
 
 ## Carriers
 

@@ -76,6 +76,14 @@ files keeps a copy in the person's own files, and Share with puts one in the
 folder shared with someone, with a message only if one is written. Pictures
 that come with a message are shown in the conversation.
 
+The same Share with is offered where the platform shares files: on Linux in
+the file manager's menu, on Windows in Send to (both added only when the
+person chooses), and on Android in every app's share sheet. Files from
+elsewhere are copied into the folder shared with that person, or, with a
+message, sent in it (which puts them there too). A link is shared as what it
+leads to. A client takes only what the sharing app could hand over itself:
+never a path it would read with the client's own rights.
+
 A call rings wherever the person is. On a phone it rings as a phone call does,
 with the screen off or another app open: it turns the screen on and shows over
 the lock screen, until answered or declined. The window shows over the lock
@@ -145,6 +153,8 @@ by what the service holds rather than by what the window shows.
 | Save to my files keeps a copy | window | window | logic |
 | Add files puts a file where the other person sees it | window | window | logic |
 | Share with sends a file with a message | window | window | logic |
+| Files shared from the platform (file manager, Send to, share sheet) go with or without a message | window | window | window |
+| What another app could not hand over itself is refused | | window | |
 | Rename, delete and a new folder | window | | logic |
 | Delete asks first | window | window | |
 | A picture in a conversation is shown | window | window | logic |

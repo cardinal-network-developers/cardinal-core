@@ -17,7 +17,7 @@ A set is named by a **label**, 32 bytes, agreed by both sides:
 
 | Set | Label | Who may name it |
 |---|---|---|
-| a space's sealed entries | the space id | member devices to member devices; and to devices of members of a [successor](spaces.md#what-comes-across) that shares its history. The set includes the [trail](spaces.md#following): the sealed genesis of the successor the space's `succeed` names |
+| a space's sealed entries | the space id | member devices to member devices; and to devices of members of a [successor](spaces.md#what-comes-across) that shares its history. The set includes the [trail](spaces.md#following): the sealed genesis of the successor the space's `succeed` names. Also a space a [held copy](profiles.md#guardians-and-recovery-normative) names, between its author's devices and the other member's |
 | an identity log | `BLAKE3("identity log" \|\| identity id)` | everyone listed in [identity.md](identity.md#distribution), and the identity's storage hosts |
 | a stored set at a host | a random label the owner chose when granting storage ([hosts.md](hosts.md#storage)) | the owner's devices and that host |
 | chunks of a space held by a host | likewise | likewise |
@@ -25,7 +25,10 @@ A set is named by a **label**, 32 bytes, agreed by both sides:
 A device MUST NOT name a set to a peer that is not entitled to it. A peer
 that receives a label it does not hold, or may not reconcile with this
 sender, MUST answer as if the set were empty. It MUST NOT reveal whether the
-set exists.
+set exists. A device that one of its own devices names a set it does not
+hold answers the same way, and then fetches the set from that device. That
+is how a new device gets its account space, and from it every other
+([profiles.md](profiles.md#account)).
 
 ## Range reconciliation
 
@@ -52,16 +55,16 @@ Messages on the `sync` service are records whose key 0 is an op:
 
 | Op | Message |
 |---|---|
-| 1 | reconcile: `{0: 1, 1: label, 2: ranges}` |
+| 1 | reconcile: `{0: 1, 1: label, 2: ranges, 3: end of turn}` |
 | 2 | want: `{0: 2, 1: label, 2: ids}` |
 | 3 | objects: `{0: 3, 1: label, 2: list of object bytes}` |
 | 4 | heads: `{0: 4, 1: label, 2: ids}` |
+| 5 | summary: `{0: 5, 1: label, 2: count, 3: nonce, 4: bits, 5: short ids, 6: end of turn}`, on [long delays](#long-delays) |
 
 A device ignores a message whose op it does not know, so later versions can
-add ops without breaking older devices.
+add ops without breaking older devices. Every device answers a summary.
 
-In a reconcile message, `ranges` is a
-list of records, ascending, together covering all possible ids:
+In a reconcile message, `ranges` is a list of records, ascending:
 
 | Key | Field | Type |
 |---|---|---|
@@ -69,8 +72,15 @@ list of records, ascending, together covering all possible ids:
 | 2 | mode | 0 = skip, 1 = fingerprint, 2 = list, 3 = you lack |
 | 3 | payload | fingerprint bytes(16); or a list of ids |
 
-The initiator sends one fingerprint range covering everything, or a list if
-it holds 32 ids or fewer.
+**Turns.** The two sides take turns. A turn is one or more reconcile
+messages from one side, whose ranges together cover all possible ids, in
+order: each message goes on where the one before it stopped. Field 3 is
+true on the last message of a turn, and on no other. A side starts its own
+turn only once the other's has ended. A message SHOULD NOT exceed 64 KiB,
+so a turn with more to say takes several.
+
+The initiator's first turn is one fingerprint range covering everything, or
+a list if it holds 32 ids or fewer.
 
 For each range it receives, a side replies:
 
@@ -84,19 +94,93 @@ For each range it receives, a side replies:
   the received list (possibly none).
 - **you lack**: record the ids as wanted. Reply skip.
 
-Reconciliation ends when a message contains only skips. Each side then knows
-the ids it lacks, and fetches them.
+A list teaches as much: besides replying, a side records as wanted the
+listed ids it lacks. Ids listed outside their range are ignored. A list or
+you-lack range always carries a payload, an empty list where there is
+nothing; a skip carries none.
 
-A message SHOULD NOT exceed 64 KiB. A side that has more to say continues in
-the next message.
+Reconciliation ends when a turn contains only skips. By then each side
+knows every id it lacks. It does not wait for the end to fetch them: it
+asks for each as soon as a list or a you-lack range shows that it lacks
+it.
+
+### Long delays
+
+On a link whose round trip is long, such as one to another planet, each
+turn of the drill-down above costs that round trip, and a large set takes
+several. There a device MAY open instead with a **summary**: one turn
+that gives, in a few bytes each, every id it holds, so that the other can
+send everything it lacks at once. Whether a link counts as long is the
+device's own choice, by the round trip it measures. On any other link it
+reconciles as above, a device that holds nothing included
+([Fetching objects](#fetching-objects) says why).
+
+| Key | Field | Type |
+|---|---|---|
+| 1 | label | bytes(32) |
+| 2 | count: how many ids the sender holds in the set | uint |
+| 3 | nonce: random, new for each summary | bytes(32) |
+| 4 | bits: the length `b` of a short id, a multiple of 8 from 8 to 256 | uint |
+| 5 | short ids: for each id the sender holds, the first `b`/8 bytes of `BLAKE3.keyed_hash(nonce, id)`, sorted ascending as bytes and written one after another | bytes |
+| 6 | end of turn | bool |
+
+A summary too long for one message goes on in the next: each message
+repeats fields 1 to 4 and carries the next of the sorted short ids, and
+the last has field 6 true. A turn carries `count` short ids in all, equal
+ones each listed. A summary with a count of 0 says "I hold nothing". One
+that breaks any of these rules is malformed: the responder sends nothing
+for it, and resets the stream it came on ([link.md](link.md#frames)).
+
+The responder makes the short id of every id it holds, with the same
+nonce, and works out
+
+```
+E = n_mine × n_theirs / 2^b
+```
+
+where `n_mine` is how many ids it holds and `n_theirs` the summary's count.
+`E` is about how many of its ids would match one of the sender's short ids
+by chance, and so be held back wrongly. If `E` is more than 2^-20, it sends,
+with `objects`, every object it holds in the set. Otherwise it sends every
+object whose short id is not in the summary. Then it opens an ordinary
+reconciliation of the set, as its initiator. That exact drill-down is the
+backstop: it finds whatever a chance match held back, and whatever the
+responder lacks.
+A sender keeps `E` at or below 2^-20 by choosing `b` of at least
+log2(`n_mine` × `n_theirs`) + 20 bits, rounded up to a multiple of 8, for
+the set it expects the other to hold: 56 bits serve two sides of 50,000
+ids each, 72 bits two of ten million. A sender that cannot guess takes the
+other to hold up to 2^32 ids.
+
+The responder answers on the summary's own stream: `objects` first, then
+its reconciliation. The sender adds what arrives to its set before it
+answers that reconciliation. A field 6 left out reads as false. A device
+MAY refuse a summary too large for it to take, by resetting the stream;
+the sender then reconciles as on any link. Likewise the sender takes in,
+unasked, only as many objects as it is prepared to take from that device
+before the drill-down: beyond, it resets the stream and reconciles as on
+any link, asking for what it lacks. On a long link a device waits for an
+answer, and for the rest of a summary, in proportion to the round trip it
+measures, not for a fixed time.
 
 ## Fetching objects
 
-After reconciliation, each side requests what it lacks with `want`, at most
-256 ids at a time. The holder replies with `objects`, omitting any it no
-longer holds, or, as a [light holder](state.md#light-holders), holds only
-by id. The receiver checks every object against its id,
+Each side requests what it lacks with `want`, at most 256 ids at a time,
+as soon as it knows of them. The holder replies with `objects`, omitting
+any it no longer holds, or, as a [light holder](state.md#light-holders),
+holds only by id. Field 2 of `objects` is a list of byte strings, each one object's
+encoding as it came ([encoding.md](encoding.md#unknown-fields)). A message
+holds at most 64 KiB of them, and a larger object goes alone. The receiver checks every object against its id,
 and against the rules of the layer that owns the set, before storing it.
+
+**Wants are spread.** A device reconciling one set with several peers asks
+each for part of what it lacks, not one peer for all of it. That spreads
+the load: a device just paired, or a member just added, does not make one
+peer send it a whole space while others sit idle, and no peer becomes the
+one everyone fetches from. It is why a device that holds nothing still
+reconciles in the ordinary way on an ordinary link: the drill-down tells
+it what each peer holds, where a summary saying "I hold nothing" would
+have the first peer to answer send everything.
 
 An object whose prerequisites are missing (a space entry whose parents have
 not arrived, an identity entry whose parents have not arrived) is held, and
@@ -130,7 +214,11 @@ it, within limits:
 - a host serves chunks to owner devices, to token holders for labels the
   owner allowed for that token, and to anyone for public labels.
 
-A device MAY refuse requests that exceed its own rate limits.
+A device MAY refuse requests that exceed its own rate limits, by
+answering late or not at all: there is no reply for busy, and this
+specification sets no time to wait. A fetcher learns how fast each peer
+answers it, and moves on to another holder when one is well past that,
+starting out patient with a peer it has not measured.
 
 ## When to sync
 
@@ -187,12 +275,63 @@ hosts do not pass news on: they hold what owners give them.
 ### Neighbours
 
 A device does not need a session with every holder of a set. It SHOULD keep
-sessions with its own devices and, in a space with many members, with about
-six devices of trusted contacts who are members
-([contact.md](contact.md#who-a-person-knows)), chosen at random and replaced
-from time to time. Random choice is what holds a space together: with sessions
-like these, news reaches nearly every device in a few hops, even when a fifth
-of them are silent ([D48](../decisions.md#d48-every-device-carries-the-news)).
+live sessions with its own devices and with its **neighbours**: in each
+**group** it is in, a space with three or more members, about six devices of
+trusted contacts who are members
+([contact.md](contact.md#who-a-person-knows)), or all of them where there
+are fewer, chosen at random and replaced from time to time. Every group has
+them, small ones included: they are what keeps a family group from becoming
+a mess of sporadic delivery. One session serves every space both devices
+hold, so a device in touch for one group counts for each other group it is
+in. Random choice is what holds a space together: with sessions like these,
+news reaches nearly every device in a few hops, even when a fifth of them
+are silent ([D48](../decisions.md#d48-every-device-carries-the-news)).
+
+Whatever its groups, a device SHOULD keep at least a few neighbours as
+**lifelines**: devices that can introduce it, carry its news and keep it
+findable. They are trusted contacts' devices, those of the contacts its
+person last talked to mixed with random ones, replaced from time to time;
+neighbours in groups count among them. A space shared with one other person
+adds no neighbours beyond these. Otherwise every trusted contact would be a
+live session; its two people reach each other by the known paths below, and
+a write opens a session at once.
+
+How many follows what a device can afford
+([hosts.md](hosts.md#devices-that-help)). The defaults:
+
+| | A device that helps others | Any other |
+|---|---|---|
+| Neighbours in each group | 6 | 3 |
+| Lifelines, at least | 8 | 3 |
+| Neighbours in all, at most | 32 | 8 |
+
+More capable devices MAY keep more. A neighbour not reached within a
+minute or so of being dialled is replaced by another and rests: it is not
+chosen again for ten minutes, twice as long each time it is not reached
+again, up to four hours, even when no other is left. A session with it ends
+its rest. So a phone that is off costs those who chose it a few attempts a
+day.
+
+A device that does not help others does not dial its neighbours on a
+timer: it dials them when it wakes, when its network changes, and when its
+person turns to someone. Between, its anchors, which keep their sessions
+with it, and the sessions others open to it are its neighbours. Only when
+it is in touch with nobody, with no session with its own devices and no
+anchor, does it dial them on a timer, and then a few times an hour at most
+([hosts.md](hosts.md#staying-reachable)).
+
+Keepalives on these sessions follow the same line. A device pings its
+neighbours as an anchor does only while it helps others (charging, on a
+network that is not metered). While it does not, it sends no keepalives of
+its own: its anchors ([hosts.md](hosts.md#devices-that-help)) keep its
+sessions alive, and it only answers their pings. Each ping wakes a phone's
+radio, and those wakeups are much of what a phone's battery pays for being
+reachable; an anchor is plugged in on a network that costs nothing, so
+reliability is its part. Only when none of the devices it keeps sessions
+with is an anchor, as when nobody in its circle has one, does a device that
+does not help ping its neighbours, and then about every two minutes, not
+every 25 seconds. It knows an anchor by what the anchor does: it pings
+this device every half minute or so.
 
 Who trusts whom is not random, and a space whose members form circles with
 nobody trusted in two of them can split. A host joins them
@@ -200,15 +339,26 @@ nobody trusted in two of them can split. A host joins them
 such a space. Software SHOULD show a person when part of a space can be reached
 only through a host.
 
-Beyond these, a device looks for a trusted contact's devices when it has a use
-for them: its person turns to that contact, by opening their conversation,
-writing to them or calling, or it has news for them that it cannot leave in
-their mailbox. It keeps looking while that lasts and for a while after, ten
-minutes being a good default, and need not otherwise. A phone that moves to
-another network then tells its own devices and hosts, not everyone its person
-knows, and its new address reaches only those it is talking to. Someone with a
-thousand contacts is found through their hosts when wanted, as they find
-others.
+Beyond these, keeping a way to each trusted contact's devices is every
+device's part, in proportion to what it can afford
+([D86](../decisions.md#d86-every-device-keeps-a-known-way-to-its-trusted-contacts)).
+That is not a session with each: a device keeps the last address that worked
+for each of their devices and confirms it now and then with a probe of a few
+bytes ([hosts.md](hosts.md#known-paths)), and a device that
+[helps others](hosts.md#devices-that-help) keeps sessions with a bounded
+number of them, which a phone asleep can be rung through. A phone that wakes,
+or moves to another network, reaches those again
+([hosts.md](hosts.md#staying-reachable)), so its new address reaches the
+devices that keep a way to it, not everyone its person knows.
+
+When its person turns to a contact, by opening their conversation, writing
+to them or calling, or it has news for them that it cannot leave in their
+mailbox, a device looks for them at once and keeps looking
+([hosts.md](hosts.md#looking-for-someone)) while that lasts and for a while
+after, ten minutes being a good default. That is how hard it tries while a
+person is talking; the known paths are what it keeps the rest of the time.
+Someone with a thousand contacts is found through their hosts and anchors
+when wanted, as they find others.
 
 ### Members who are offline
 

@@ -18,7 +18,7 @@ Key, certificate, scope, epoch, entry, blob, chunk, hash, session, host
   guardians from your contacts later. There is no sign-up, email, phone
   number, or password.
 - **Every other device: one code.** "Add this device" shows a short code
-  like `4-amber-harbor-quiet` on the new device; type it on your laptop or
+  like `4-anchor-harbor-quick` on the new device; type it on your laptop or
   home computer, the devices that manage the others. Everything appears.
 - **The recovery sheet** is printed or written once. It holds the 24 words
   and the address of one always-on device. Software reminds you, gently and

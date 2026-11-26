@@ -96,7 +96,7 @@ traffic to reach a person.
    her personal account space and a files space, and maps the files space to
    a folder.
 2. **Second device.** On her desktop she chooses "add this device." The
-   desktop shows a short code like `7-amber-harbor-quiet`. She types it on
+   desktop shows a short code like `4-anchor-harbor-quick`. She types it on
    the laptop. The two devices find each other on the LAN, verify the code
    with a password-authenticated key exchange, and the laptop appends "add
    desktop" to her identity log. The desktop receives her identity

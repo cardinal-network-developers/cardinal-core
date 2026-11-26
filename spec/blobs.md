@@ -24,7 +24,7 @@ reference is both an address and a permission.
 Chunk boundaries depend on content, so an insertion moves only nearby
 boundaries.
 
-Gear table: for `i` in `0..255`, `gear[i]` is the first 8 bytes,
+Gear table: for each byte value `i` from 0 to 255 inclusive, `gear[i]` is the first 8 bytes,
 little-endian, of `BLAKE3("cardinal 1 gear" || byte(i))`.
 
 Parameters: `min = 16 KiB`, `avg = 64 KiB`, `max = 256 KiB`.
@@ -49,7 +49,8 @@ This is FastCDC's normalized chunking, fixed to one set of parameters so all
 implementations produce the same chunks.
 
 Content smaller than 1 KiB SHOULD be stored inline in the space entry instead
-of as a blob.
+of as a blob. Empty content, where it is a blob, is one empty chunk, whose
+ciphertext is the 16-byte tag alone, with `size = 0` and `levels = 0`.
 
 ## Encryption
 
@@ -89,13 +90,20 @@ A blob with more than one chunk has an **index**, the record:
 | Key | Field | Type |
 |---|---|---|
 | 0 | kind = 5 | uint |
-| 1 | level | uint: 0 if entries name chunks, otherwise the level of the indexes they name |
+| 1 | level | uint: 0 if entries name chunks, otherwise one more than the level of the indexes they name |
 | 2 | entries | list of `{1: id, 2: key, 3: plaintext length}` |
 
-An index is encrypted and identified the same way as a chunk. An index
-holds at most 3,000 entries. A level with more is split into consecutive
-indexes of exactly 3,000 entries each, except the last, which holds the
-rest, and those are named by an index one level up, split the same way. So
+In an entry that names an index, the plaintext length is the number of blob
+bytes beneath it. A reader rejects a tree whose lengths do not add up, from
+the chunks to the reference's size, or whose levels do not fall by one from
+an index to the indexes it names.
+
+An index's plaintext is its canonical encoding, keyed and identified as a
+chunk's is, under the writer's current epoch, even where its entries name
+chunks of an older one. An index holds 1 to 3,000 entries. A level with more
+than 3,000 is split into consecutive indexes of exactly 3,000 entries each,
+except the last, which holds the rest, and those are named by an index one
+level up, split the same way. So
 the same file always produces the same indexes and the same reference. At
 an average chunk of 64 KiB, one level covers about 190 MiB and two levels
 about 550 GiB.
@@ -110,6 +118,8 @@ A **blob reference** is the record:
 | 2 | key | bytes(32) |
 | 3 | size | uint: total plaintext length |
 | 4 | levels | uint: 0 for a single chunk; otherwise top index level + 1 |
+
+A reference with more than 8 levels is malformed.
 
 References live inside space entries, so they are encrypted with the space.
 A reference can also be handed to someone outside the space, which lets them
@@ -150,7 +160,24 @@ space in the account space ([profiles.md](profiles.md#account)):
 
 - **full**: keep every chunk referenced by current state;
 - **on demand**: keep what was opened recently, up to a size budget;
-- **history**: also keep chunks referenced only by older versions.
+- **history**: also keep chunks referenced only by older versions;
+- **history for N days**: as history, but drop each chunk referenced only
+  by older versions and deleted nodes N days after this device first saw
+  it become so. The days count from the device's own witness, never from
+  a time an entry gives.
+
+A device's person may also have it drop those chunks at once. Neither
+needs the check below: nothing current refers to them. What one member
+drops leaves every other member's copies as they were. Software might
+offer 30 days for files and all history for conversations; that is
+convention, not requirement.
+
+**What history costs.** A device can sort every chunk it holds for a
+space into **live**, referenced by current state (a chunk a deleted file
+shares with a live one is live), and **history only**, referenced only by
+older versions and deleted nodes, and count the space's log beside them.
+The figures are exact for what this device holds, and are the space's
+only on a device that keeps its history in full.
 
 Current state references every [blob reference](#references) that a field
 holds, in a node of whatever kind that is not deleted and not beneath one
@@ -206,8 +233,17 @@ warn when the answer is one, can:
    since a holder still copying is not failing. A check whose only
    missing pieces are younger than that neither passes nor fails. And a holder that has never yet passed is still
    copying, which is worth saying apart from one that passed and now
-   misses pieces. A holder that does not answer at all may be busy or on a
-   poor link, and is better asked again than failed at once.
+   misses pieces. Silence or slowness is never a failure: a holder that
+   does not answer, or answers slowly, may be busy, over its
+   [limits](sync.md#blob-transfer), or on a poor link. It has not
+   confirmed the chunk, so no device drops a chunk on its word, but it has
+   not lost the chunk either, and is asked again later. Only a reply that
+   says not held counts against it. A holder that passed a check lately,
+   within seven days being a good default, still counts in what the person
+   is shown when a later check goes unanswered, as it does while its device
+   is offline and nothing asks it. That count is for the person only:
+   [dropping a chunk](#dropping-a-chunk) always needs a holder to produce
+   it afresh, after the lock.
 3. **Look for anomalies**, such as chunks a holder agreed to keep coming
    back far slower than its round trip or its own data, which suggests it
    fetches them from elsewhere to answer. This pays off only once holders

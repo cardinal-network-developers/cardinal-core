@@ -27,12 +27,9 @@ silence.
 
 ## What is still to settle
 
-- **Nothing says a call is in this format.** A `ring` names no format, so
-  the three clients agree only because they were written together. Before
-  this document is published, a ring has to be able to say which formats
-  its caller offers, each by its document's name, and an answer which one
-  it takes. That belongs to the base, and is to be designed together with
-  video, which needs it first.
+- **Its name.** A ring now names its formats ([D73](../decisions.md));
+  until this document is published, clients call it by the draft name for
+  `voice 1`, and a ring that names nothing is still this format.
 - **What a device does with a call in a format it lacks.** It says that
   someone called and that this software cannot take the call. It does not
   ring as if it could.

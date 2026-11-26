@@ -2096,3 +2096,976 @@ be left to change.
 **Cost.** One more node in the account, and two fields on a contact. A
 claimed name that changes is seen only where software keeps field 12 up to
 date or knows the card.
+
+### D72. A device that can be reached names itself as a host
+
+**Choice.** A device that can receive connections from outside its own
+network, through a port its router gave it, a forwarded port or a public
+address, grants itself to its own identity and names itself in its
+person's reach nodes as a host, with up to three outside addresses, the
+newest first. It writes only for an address not named already, and takes
+itself out when turned off or when none of its addresses has been its own
+for a month. Unasked, it names itself only where every other member is a
+trusted contact; anywhere else it is the person's choice. Nothing in the
+reach node format changes.
+
+**Replaces.** An outside address held only in memory and offered only over
+live sessions, to the device's own devices and its hosts.
+
+**Why.** On the home pfSense, 2026-11-19, the router gave a device a port
+at once, and it did nothing: the laptop left home without the address, and
+contacts never heard of it. Daniel's design: a device that has an address
+publishes it, through the reach nodes it already keeps, and its services
+need not be trusted or used by anyone. It is just that at times it is the
+best there is. As with D70, the list is a recommendation and a device
+keeps only its own entry. Trusted contacts only, unasked, because nobody
+else gets a session with it and a home address is what
+[contact.md](spec/contact.md#who-a-person-knows) keeps from those a person
+was only told about. That is a recommendation, since nothing can check it.
+Three addresses, so that a device moving among a few places stops writing
+once it has been to each.
+
+**Cost.** A write in each space where the device is named for every new
+outside address, kept in history until succession. Stale addresses cost
+whoever tries them an attempt each, and one may belong to someone else by
+then, who stays silent. A laptop that is a host keeps a mailbox only while
+it is on.
+
+### D73. A ring names its formats; video is VP8 in RTP, sound first
+
+**Choice.** A `ring` names the formats its caller offers (field 5), an
+`answer` the ones it takes (field 4), each by its document's name; naming
+none is voice, as before. Each format other than voice has its own channel,
+in the interactive class, so sound always goes first. Video is VP8 in RTP
+packets (RFC 7741) ([basics/video.md](basics/video.md)). Drafts are named
+`BLAKE3("cardinal draft format: " || short name)` until published, and only
+in software not yet released to the public.
+
+**Why.** Daniel, 2026-11-20: VP8 is fine for now, H.264's liability is not
+understood; use the existing priority classes with audio first; two-person
+video first, large video conferencing later as a test of what the network
+can do without a central server; draft names, but not as a loophole app
+developers keep using. voice.md had asked for formats in the ring, to be
+designed with video.
+
+**Cost.** A ring with formats is larger, so at most two formats with a
+caller under the 192 bytes older software reads. A released client must
+wait for a published document before it can offer a new format.
+
+
+### D74. Trusted contacts find each other nearby, by a secret in the reach node
+
+**Choice.** Each identity keeps one **presence secret** in its account and
+gives it to each trusted contact as field 2 of its reach node in the
+relationship they share. A device advertises on a local network, beside
+its own-device tag `t=`, a tag `c=` made with it, and a trusted contact's
+device that recognizes the tag connects. Refusing someone, or no longer
+trusting them, makes a new secret. Tags carry no time: a tag is a hint to
+try, and the session that follows proves the device's key. The reach node
+becomes the identity's own entry in the space: what a device would dial is
+an endpoint in field 1, future carriers included; anything else a
+capability needs is a field of its own, the base's or an extension's keyed
+by its name. Bluetooth Low Energy is a carrier
+([carriers/ble.md](carriers/ble.md)) with the same tags under a random
+128-bit service UUID, optional, and the person's: off, on while Cardinal
+is open, or on while it is closed too.
+
+**Replaces.** Local discovery for a person's own devices only, and contacts
+on one network finding each other only through a host or while an
+invitation's session lasted.
+
+**Why.** 2026-11-19, a phone and another person's device on one LAN could
+not find each other once the invitation's session ended: neither had a
+host the other could use, and nothing brought them together though they
+were metres apart. Daniel wants Bluetooth soon, as a way in with no network
+at all, and to show the protocol does not depend on IP: "people just need
+the option to connect regardless of local infrastructure", two people
+alone on a mountaintop with sync and messages, and recovering reach
+information when it went stale. Answers, 2026-11-20:
+
+- Trusted only. An invitation, or adding one's own device, works over
+  Bluetooth too, with a one-time secret from the code.
+- The secret is a field of the reach node, not a node of its own: own
+  nodes by name would have changed `set` and how a reader's write is
+  judged, and a member syncs every node anyway. Reach holds what is
+  dialled, future carriers included; each other capability its own field.
+- One secret per identity, not per contact or space, so that an
+  advertisement carries one tag, not one per contact, which would not fit
+  a Bluetooth advertisement and would show roughly how many people one
+  trusts.
+- No time in the tag. A replay gains a wasted try and nothing else, and
+  whatever is carried over the connection has its own protection.
+- A 128-bit UUID, not one from the SIG. Bluetooth is optional, two
+  switches and three states, and is application-level: its document gives
+  reasonable expectations only.
+- Android and Linux first.
+
+**Cost.** Everyone a person trusts can recognize that person's devices
+anywhere they advertise, and could make a tag that sends someone else's
+device to try them, which then fails at the handshake. One secret per
+circle of contacts would narrow that later. A new secret is a write in
+every trusted relationship. One keyed hash per trusted contact for every
+advertisement seen. On phones, finding each other in the background is up
+to the system, and running while closed costs battery.
+
+*Amended by D83:* a pairing code goes over Bluetooth by a tag made from its
+channel number alone, never from its words.
+
+### D75. A person's own devices read their "no" from the account
+
+**Choice.** When a person says no to naming their hosts in a space, their
+device writes the empty list as before, and also records the no on that
+space's node in the account ("no hosts here"); taking out one host by hand
+records "not this host here" for it. A host names itself wherever the
+person has not said no, within the rules on asking. A yes by hand writes
+the list and clears the record. Joining a space with no host to name,
+relationship or group, leaves the list unset.
+
+**Replaces.** A no recorded only as the empty list, which "nothing in the
+space or the account records"; the rule that naming a host where the list
+is empty is only ever the person's act; the relationship exception, under
+which a device that becomes a host adds itself (and the open question of
+whether it does so once or on every check, which this makes moot); and
+groups joined with no host being set to an empty list.
+
+**Why.** Daniel, 2026-11-20: the doubt between "no" and "none" was only
+ever meant for what others can see, never for the person's own devices.
+The account space is where a person's devices keep their decisions about a
+space; it already had a node for each. With the no in only one place, a
+list emptied by mistake (the bug of 2026-11-19, which left two
+contacts unable to find each other) looked exactly like a no, needed a
+manual yes to undo, and an explicit host and a self-named one followed
+different rules. On groups: "a device writes when it has something useful
+to say."
+
+**Cost.** The decision lives in two places, the list others read and the
+record only the person reads, and two devices acting at once can leave
+them apart. The rule leans one way: the record only stops hosts naming
+themselves, so at worst a host stays out until the person says yes again,
+and a no is never overridden.
+
+### D76. A device asks a router, and names itself, only on its person's networks
+
+**Choice.** Software asks quietly, in a notice and in network settings, "Is
+this your network?". No is the default. The answer is kept in the account,
+so a yes on one device holds on all of them, and a network is known by its
+router's hardware address. Only on a network marked as the person's does a
+device ask the router for a port and name itself with the outside address
+(D72). Each device has its own setting in network settings, and one switch
+turns off asking any router.
+
+**Replaces.** Asking every router, and naming whatever address one gave,
+wherever the device was.
+
+**Why.** Daniel, 2026-11-20. A laptop visiting a cousin's house whose
+router answers UPnP would name the cousin's outside address to the
+person's trusted contacts, push the person's own home address out of the
+three it keeps, and leave a stale entry for a month. A guest should not
+open ports on someone else's router at all. Nothing is detected: "you
+might bring multiple devices to a cousin's house". The real answer is a
+router that knows Cardinal, whose owner grants the identities they trust
+use of it as a way in, and can forward ports to help friends connect
+([later.md](later.md#help-beyond-your-own-devices)); this is meanwhile.
+
+**Cost.** At home nothing improves until the person answers the notice
+once. A lone device somewhere new is never named there unless its person
+says so. A network is known by its gateway's hardware (MAC) address, which
+anyone who has been on it can copy, so another network could pass for the
+person's. What that gains is metadata, not access: the device asks that
+router for a port and names its outside address to the person's trusted
+contacts, whose devices then try an address the impostor holds, showing
+it their addresses and when they are online; nothing gets through, since a
+session needs the person's keys. Daniel, 2026-11-20: "so much for so
+little." A device that cannot read its gateway's hardware address, as
+Android has not let applications since version 10, marks no network and
+never asks a router; phones roam, and mobile carriers give no ports.
+
+### D77. Guardians recover a person through a helper identity, with no sheet
+
+**Choice.** The new device makes a **recovery helper**, an identity of its
+own with no words, made only to talk to guardians, and meets each guardian
+through an ordinary invitation, marked with the identity being recovered,
+in a relationship of its own: one per guardian, so guardians stay hidden
+from each other. It gives the same `recover` to each and carries their
+endorsements between them. The same identity is recovered; the helper is
+dropped. The recovery keeps the hosts the guardians know from the
+person's reach nodes, where the person's log names them, and removes every
+other old key. The fingerprint is five words from the BIP-39 list. Nobody
+can find guardians by asking: a recovery invitation is answered only when
+its person acts, a non-guardian's device sends nothing back, and guardian
+software shows one recovery of a person at a time. Software warns plainly
+about recovery over the phone. Keeping a lost device's work stays as
+built: a device and a time, with a warning that the time is that device's
+own clock.
+
+**Replaces.** In the reference service, a help code from the guardian
+(addresses, key and a one-day secret) and a service of its own,
+`"cardinal-node recovery help 1"`; a recovery keeping only the host whose
+sheet key the person typed; a fingerprint of ten base-32 characters.
+
+**Why.** Daniel, 2026-11-20: "we use everything we've built for connecting":
+invitations, relationships, mailboxes and, later, Bluetooth, so a guardian
+need not be online at the same moment, and two guardians who are strangers
+see each other's endorsements through the new device (the service could
+not recover a person with no host and no surviving device). The helper
+needs no words: losing it costs a restart, "unless you are embarrassed to
+ask the same guardian to verify you twice". The sheet holds the 24 words,
+so whoever has the sheet needs no guardians: guardian recovery must work
+without it, and the hosts come from the guardians instead, checked against
+the log. Words, because they are read aloud, and match the pairing code;
+"I'd be wary of over the phone recovery. You can't prevent people from
+doing it, but warning wording will be important." Keeping work: "Exact
+state is secondary to regaining identity."
+
+**Cost.** A throwaway identity, about 6 KB, and a relationship for each
+guardian. A host taken in the same loss as everything else, a NUC carried
+off in a burglary, is kept until the person removes it. A person who
+cannot remember their guardians has to ask around. A recovery started
+over waits the delay again.
+
+*Amended by D81:* a recovery needs a network, so not over Bluetooth yet.
+
+### D78. A person may hold personas: identities kept in their account for one purpose
+
+**Choice.** A **persona** is an identity a person holds for one purpose:
+guarding one person, an agent that acts for them, a helper in a recovery.
+Its root is made from 32 bytes of entropy, kept in a persona node in the
+person's account, so all their devices hold it and it comes back with the
+account; it needs no guardians or sheet of its own. It shares nothing with
+the person's identity that its purpose does not need, and is burned when
+the purpose is over. Software shows personas as "Yours, for" their
+purpose, never as contacts or in the one folder. A device with no account
+yet, a new device in a recovery, holds its helper alone and drops it.
+Neither hiding who holds a persona nor revealing it is a goal.
+
+**Replaces.** A separate kind of identity for each use: the recovery
+helper of D77, and the agent of apps.md, which said only that an agent is
+its own identity.
+
+**Why.** Daniel, 2026-11-20, on guardians: "Guardians are an identity that
+vouches for you. But it needn't be an identity that gets used for anything
+else. Burn when done and issue new." And: "Personas may be a general tool."
+Three uses had already appeared (guardian personas, the recovery helper,
+agents run by a person), each an identity held for one purpose, so it is
+defined once. On anonymity, Daniel's rule: not going out of the way to help
+people stay anonymous, nor trying to prevent it. It is a non-goal, and he
+is unbothered if features are used that way.
+
+**Cost.** An identity, about 6 KB at genesis, for each persona, and a node
+in the account. Whoever holds the person's account holds their personas: a
+thief with an unlocked device has them too, as they have the rest.
+
+### D79. Guardians act through personas
+
+**Choice.** A guardian acts through a [persona](spec/identity.md#personas)
+made for guarding one person. Their software makes it when they accept the
+role, and writes its id and log in the relationship the two share, in a
+guardian persona node. The policy's commitments and sealed records name
+the persona. The persona makes the recovery invitation, meets the helper,
+endorses and confirms. The rules on approval, the wait and objections are
+unchanged. A persona is burned once a recovery it acted in is in effect,
+or when the policy no longer names it, and the next `set_recovery` asks for
+fresh ones. A recovered person's contacts are told they "were recovered by
+guardians they chose on" a date, "after" the delay, and "if in doubt,
+check with them in person".
+
+**Replaces.** Guardians acting in their own logs, and D77's claim that
+relationships of their own keep guardians hidden from each other: an
+`endorse` or `confirm` is an entry in the guardian's own log, signed by
+them, and travels with it to everyone who checks the recovery, so the
+other guardians, and afterwards every contact holding the person's log,
+learned who they were.
+
+**Why.** Found in review, 2026-11-20. Guardians are hidden so that nobody
+can find them to pressure or recruit them, and a recovery undid that, for
+good. Signing a `recover` with the guardian key rebuilt from the shares
+would hide them too, but the log could then no longer enforce the wait or
+an objection. Daniel: "Guardians are an identity that vouches for you. But
+it needn't be an identity that gets used for anything else. Burn when done
+and issue new." Everything built stands; only who signs changes. A
+persona for each person guarded, so nothing links "guards Ana" with
+"guards Bo".
+
+**Cost.** Some trust: contacts learn that guardians the person chose
+vouched, not who they were, so they cannot weigh them. Daniel: "That may
+be enough and a preferable trade off." How many guardians acted, and when,
+stays visible. An identity for each guardian and person guarded. A
+guardian who loses their own account loses their personas with it, and the
+people they guard lose a guardian, as before.
+
+*Amended by D81:* a persona is burned only when the policy in effect no
+longer names it.
+
+### D80. Guardians give back the account, and a recovery keeps no old key
+
+**Choice.** The person's devices give each guardian's persona a sealed
+copy of the account space, which the guardian cannot read, and keep it
+current through the relationship the two share. In a recovery each
+guardian gives the new device what it holds: the sealed account, and the
+relationship space it shares with the person. The guardian key rebuilt
+from the shares opens the encryption key, and that opens both, so contacts,
+spaces and settings come back with no host and no sheet. A recovery keeps
+no old key, hosts included: the `recover` names none, and guardian
+software endorses and confirms no `recover` that keeps one. Software ends
+with "Pair your other devices again", listing what the account remembers.
+
+**Replaces.** D77's hosts from guardians: the hosts the guardians knew from
+the person's reach nodes, checked against the log, were kept, and a
+recovery with no host left the person their identity and nothing else,
+with an empty account.
+
+**Why.** Daniel, 2026-11-20: "B, sealed copy with the guardians, and
+recover whatever they have." Guardians already hold what recovers
+everything, so a copy they cannot open adds no trust, and it makes
+guardians enough with no host, for the people most likely to have none.
+With the account back from the guardians, a host was no longer needed for
+data, only for convenience, and review had shown what keeping one cost:
+any key kept keeps its power and is wrapped for, and a device that named
+itself as a host (D72), a laptop or phone, is exactly what gets lost, and
+a thief holding it could write it into a reach node to be kept. Keeping
+nothing is the one rule a thief cannot game; pairing a host again is a
+minute in the house where it sits.
+
+**Cost.** Storage on each guardian's devices, about the size of the
+person's account, and a guardian learns roughly how big it is. The copy
+is as fresh as the last time the two were in touch. Until each host is
+paired again it serves nobody for the person: contacts trying it fail, and
+mail left there waits. A person's spaces other than the account and the
+guardians' relationships come back only as their other holders are
+reached.
+
+### D81. After a recovery, unkept successions fall; a persona lasts while a policy names it; Bluetooth tags have no type
+
+**Choice.** Four answers, 2026-11-21, to what the reference service met:
+
+- **What a recovery by guardians brings back.** It keeps no old key, so no
+  device survives to write a `keep` before the removal, and that rule
+  applies only where one does. A succession a removed key wrote, and that
+  nothing keeps, falls: the old space stands, and nobody is asked. The
+  person's ordinary work does come back, and so do the account the
+  guardians give back, their contacts and their settings.
+- **A recovery needs a network.** It is not ruled out over Bluetooth: it
+  waits on a network built on Bluetooth that Cardinal can run over.
+- **A guardian's persona is burned only when the policy in effect no longer
+  names it**, so the guardians who just acted confirm the `set_recovery`
+  that follows a recovery. The new policy is the only signal: a guardian's
+  devices sync the person's log, and when the policy in effect no longer
+  names their persona, and descends from one that did, their software
+  burns it and tells the guardian. The person's devices stop sending that
+  guardian the sealed account. Nothing more is written.
+- **Bluetooth tags carry no type.** A device checks each tag against all
+  its secrets. An extended advertisement always carries exactly four tags,
+  with random bytes in the places left over; the short form carries one
+  tag each refresh, cut as before. A replayed tag tells whoever replays it
+  that a device nearby recognizes it: a known limit, as on a local network.
+
+**Replaces.** The node's reading after a recovery: asking about each
+succession the lost devices made, keeping those the person confirmed, and
+fetching spaces from contacts for a week after. A new device's recovery
+invitation over Bluetooth. D79's "burned once a recovery it acted in is in
+effect", which contradicted "the guardians who just acted confirm it", and
+the node's 30-day limit that worked around it. Tag types 1, 2 and 3.
+
+**Why.** Found in the node's readings, triaged 2026-11-21. After a
+recovery no device can keep a succession before it falls, and asking later
+asks the person about changes a thief may have made in their name;
+unkept, a succession never happened, and nothing is missing from the old
+space. A helper and a persona meet through an invitation and a
+relationship, which need a network. The guardians who acted are the ones
+the follow-up `set_recovery` asks to confirm. A type says what a tag is
+for, and a varying count says how many secrets a device shows; four
+places, filled or random, say neither.
+
+**Cost.** Successions a person made with devices lost in the recovery, and
+never kept elsewhere, are undone: a member they took out is back in the old
+space until they succeed it again. Nobody with only Bluetooth can be
+recovered yet. The personas that acted, which the recovery showed to
+everyone who checks it, stay in office until the next policy is in effect.
+Every advertisement is full size, and a device makes four checks per
+secret for every advertisement it sees.
+
+*Amended by D83:* there is no short form; a device without extended
+advertisements leaves Bluetooth off.
+
+### D82. No JSON in the specification; the local interface is the base encoding
+
+**Choice.** No document of the specification, core or Basics, uses JSON.
+The local interface between the service and a person's clients
+([apps.md](spec/apps.md#the-local-interface)) carries one record of the
+base encoding per message, with numbered fields, over a channel that marks
+where each message ends: a `SOCK_SEQPACKET` socket on Linux and Android, a
+named pipe in message mode on Windows. Key 0 of a request is its number,
+from a table, as a link service names its messages; key 0 of a reply is 0
+or an error's number, with why in key 1. Keys, ids and hashes are bytes;
+frames of a call are bytes, never hex. Numbers are only ever added. The
+text rendering defines its own escapes, and a length or count larger than
+the bytes left in the input is refused before anything is allocated.
+Implementations may use JSON inside themselves: in their own files, in
+bridges and in test vectors.
+
+**Replaces.** One JSON request per line and one JSON reply per line, with
+binary values as hex, and a text rendering whose text was "a JSON string".
+
+**Why.** Daniel, 2026-11-21: no JSON in any specification he approves;
+implementations may use it inside. There is one encoding, and its text
+rendering, with the tables' names, already serves people reading traffic.
+A second format in the specification is a second thing to get right
+everywhere, and JSON has no bytes. Boundaries from the channel need no
+length field.
+
+**Cost.** A client needs the base encoding, which is short, and the tables;
+`curl` and a text editor no longer talk to the service. Linux refuses a
+message larger than the sender's socket buffer, so a message is at most
+256 KiB: a reply that would be larger fails, and the requests that list
+without limit (a long conversation, a huge folder) will need pages.
+
+### D83. The node's fourteen questions answered; sync opens with a summary on long delays
+
+**Choice.** Daniel's answers, 2026-11-21 and 22, to what the reference
+service's readings left open:
+
+- **Pairing.** Over Bluetooth, a tag made from the channel number alone,
+  and the same CPace with three guesses over the connection. The session
+  id mixes the channel with 16 random bytes from each side, no address.
+  The admin's first message names the power; the new device shows it and
+  signs exactly that.
+- **Delete and restore.** A restore clears exactly the flags its delete
+  set; the canonical state gives each deleted node a delete number, shared
+  by one delete's nodes, so this holds after a succession. A delete of a
+  deleted node does nothing.
+- **A local change** builds on everything held; a `set` or `delete` of
+  something with a change the person was not shown is written beside.
+- **Extensions.** The protocol record marks each critical or ignorable,
+  and the mark decides on every device, one that knows the extension
+  included. An undeclared extension's op is an op nobody defined.
+- **After a guardian recovery** the account comes back whole, and a
+  succession kept before the loss stands. Contacts give the date their
+  own device first saw the policy, or none, with a warning.
+- **Admin-only group values** count for nothing in a successor until its
+  owner sets them in the genesis.
+- **Sync.** Ordinary links keep the drill-down, in turns of one or more
+  messages, and spread `want`s across peers, an empty device included;
+  ids are fetched as soon as known. A long-delay link MAY open with a
+  summary of salted short ids; the responder sends the whole set if
+  `E = n_mine × n_theirs / 2^b` is above 2^-20, otherwise everything absent,
+  and the exact drill-down is the backstop.
+- **Busy** has no reply and no fixed timeout; silence is not confirmed,
+  never gone.
+- **Two records of one contact** both count, the cautious answer winning,
+  until the next change merges them.
+- **Bluetooth** uses the long form only; a phone without it stays off.
+- **A malformed ML-KEM key** makes its identity entry invalid.
+- **Smaller.** `reset` carries its final size; a grant's limit left out is
+  none and 0 is zero; a guardians node records each commitment's contact
+  and persona.
+- **The applications proposal** is agreed as revised, to be folded in once
+  built.
+
+**Replaces.** The node's readings: no Bluetooth pairing, wire addresses in
+the session id, a power found by trying both; nothing in a carried state
+to say what one delete took; older parents for a local change; every
+unknown extension critical; no date for contacts; one reply per sync
+message and a 20-second wait for a busy peer. D81's short Bluetooth form;
+0 for no limit; the `guardians: named` setting.
+
+**Why.** Found in the readings, triaged 2026-11-21. Most answers make two
+implementations judge the same bytes alike. Daniel: never let a sloppy
+construction quasi-work; a witness date proves nothing to others but does
+to you; recovering your work is fine; a successor is technically a new
+space. Long delays were his: on a link to another planet each round trip
+costs minutes or hours, and one summary does most of the work. Spread
+`want`s keep the load off any one peer, which "I hold nothing" would not.
+
+**Cost.** Bluetooth still shows that someone is pairing on a channel, and
+pairing takes one more round trip. Extensions are declared with a mark. A
+thief's changes to the account before the guardians' copy was last updated
+come back, for the person to undo. A group's successor has no name until
+its owner sets one. A summary costs a few bytes per id, and a large `E`
+sends a whole set. Older phones never find anyone nearby.
+
+### D84. After a recovery, a kept group change is shown to undo
+
+**Choice.** After a recovery by guardians, a succession another of the
+person's old devices confirmed before the loss still stands without
+asking (D83), and the new device lists every such change for the person:
+"These changes were confirmed by your old devices before you lost them.
+Undo any you don't recognise." Each has an undo, which is the owner putting
+it right: a removal by succeeding again with whoever was dropped, a role
+change by changing it back. A space handed on cannot be undone so, since
+its new owner holds it, and software says that plainly. Nothing is held
+back meanwhile; the list stays until the person dismisses it.
+
+**Replaces.** Kept changes standing silently after a recovery.
+
+**Why.** A thief with two of the person's devices can make a change on
+one and confirm it on the other. Holding every kept change back would
+undo the person's own work too; showing each, with an undo, lets them
+catch the thief's.
+
+**Cost.** The person may have to read a list after a recovery. An undone
+removal is a new succession, which members follow. A thief's hand-off
+stays.
+
+### D85. What history costs, and history for a number of days
+
+**Choice.** A device can count, per space, the bytes of live chunks,
+history-only chunks and the log, for what it holds. A retention policy
+**history for N days** joins full, on demand and history in the account's
+placement record: history-only chunks are dropped N days after this
+device first saw them become so, with no copy check. A person can also
+have a device drop them at once ("empty now"). How many days, and whether
+emptying reaches all of the person's devices, is software's choice.
+
+**Replaces.** History kept forever or not at all, as the record said.
+
+**Why.** Daniel, 2026-11-22: people should see what history costs and
+let old versions go after a while, the way a recycle bin is emptied.
+Nothing current refers to a history-only chunk, so dropping one never
+loses current state.
+
+**Cost.** A placement field. The figures are exact only for what the
+device holds. Emptying never shrinks the log, nor reaches other members'
+copies; a succession is the deep clean, and waits.
+
+---
+
+### D86. Every device keeps a known way to its trusted contacts
+
+**Choice.** Keeping a way to each trusted contact's devices is every
+device's part, in proportion to what it can afford. Each device keeps, per
+device of a trusted contact, a [known path](spec/hosts.md#known-paths): the
+last address that worked and when it was confirmed, confirmed about every
+30 minutes, and when the network changes or the device wakes, by a 28-byte
+**probe** (link type 6) that only a device of a person who trusts the
+prober answers, with 12 bytes (type 7); anyone else hears nothing. A probe
+carries a nonce and no time, so it does not depend on clocks agreeing; a
+device answers a nonce once in ten minutes. A probe
+with no answer doubles the wait, up to four hours; being seen anywhere puts
+it back. A device that helps others (plugged in, unmetered) is an
+**anchor**: it keeps the sessions trusted contacts' devices open to it,
+at most 64, pinging to hold their NATs open, and serves `connect` field 3
+from them for its own devices. A device that does not help sends no
+keepalive on contacts' sessions it is not using. A device that cannot
+receive connections reaches its anchors and those of trusted contacts at
+known paths, at most eight, when it wakes and when its network changes. A
+device looking for someone asks its own devices first, then known paths,
+then hosts, and last probes its own IPv4 subnet (/23 at most, once in five
+minutes).
+
+Every device keeps live sessions with its
+[neighbours](spec/sync.md#neighbours): in each group it is in (three or
+more members, small ones included) about six devices of trusted contacts
+who are members, and whatever its groups at least eight trusted contacts'
+devices as lifelines, mixing those last talked to with random ones; at
+most 32 in all. A device that does not help keeps three a group, at least
+three lifelines and eight in all, and sends no keepalives of its own: its
+anchors keep its sessions alive, and it only answers. It pings its
+neighbours only while it helps (as an anchor does), or when none of the
+devices it keeps sessions with is an anchor, and then about every two
+minutes, not every 25 seconds; it knows an anchor by its pings, every half
+minute or so. One session serves every space both hold. A two-person
+space adds no neighbours beyond the lifelines: its two people reach each
+other by known paths, and a write opens a session at once. These are
+defaults; more capable devices may keep more. A neighbour dialled and not
+reached within a minute rests, ten minutes at first, twice as long each
+time it is not reached again, up to four hours, and is not chosen while it
+rests, even with no other left. A device that does not help dials
+nothing on a timer: only when it wakes, its network changes, or its person
+turns to someone. In touch with nobody (no session with its own devices,
+no anchor), it dials its own devices and neighbours two minutes after it
+was left alone, then twice as long each round, up to an hour. A device
+that helps tries one it does not reach after a second, then twice as long
+each time, up to 20 minutes
+([hosts.md](spec/hosts.md#staying-reachable)).
+
+**Replaces.** Looking for a trusted contact only while turning to them,
+keeping nothing between, with nobody holding a way that others could ask;
+neighbours only in spaces with many members; and a probe carrying the
+time, which a device whose clock was off could not use.
+
+**Why.** Field report, 2026-11-23: a trusted contact's Android phone, with
+no host on either side and on the same home Wi-Fi, could not be found until
+Bluetooth was turned on; multicast does not carry reliably on Wi-Fi and
+phones. Daniel: keeping a known path to every trusted contact's devices is
+everyone's responsibility, in proportion to what a device can afford; not
+an open channel everywhere, but a known, recently confirmed way to reach
+them. "No route to host" must not become the rule for people without a
+host, and a contact whose phone is off must not have the town burnt down
+looking for them. On neighbours, Daniel: they are what keeps a family
+group from becoming a frustrating mess of sporadic delivery; and even with
+only one-to-one relationships a device needs a few lifelines, someone who
+can introduce it, carry news and keep it findable. Two-person spaces stay
+out of it, or every trusted contact would be a live session. On
+keepalives, Daniel (same day): a phone that does not help sends none of its
+own where an anchor holds its sessions. Each ping wakes its radio, and
+radio wakeups are what being reachable costs a phone's battery; anchors,
+plugged in and unmetered, carry reliability. Where nobody in its circle has
+an anchor, a phone pings, but seldom. On dialling, from the review of
+0.1.21: a phone with no host re-dialled its own devices and contacts every
+few seconds while they were unreachable; Daniel's rule is that a device
+that does not help spends no radio wakeups on upkeep, dials on waking, on
+a network change and on use, and otherwise answers.
+
+**Cost.** A device with a hundred trusted contacts' devices sends a 28-byte
+probe to each about every 30 minutes while they are away from it, under
+200 bytes a minute, and much less for those that do not answer. An anchor
+holds up to 64 sessions, a ping each every 25 seconds or so. A phone
+handshakes with up to eight anchors when it wakes or moves. A sweep is
+up to 2,048 packets of 28 bytes, at most once in five minutes, and only
+when someone is being looked for and nothing else worked. A phone keeps at
+most eight neighbour sessions, which cost it nothing beyond answering where
+an anchor holds them, and with no anchor among them a ping each about every
+two minutes; an anchor at most 32 within its 64. Two minutes outlasts
+many NATs' mappings, so in a circle with no anchor a phone behind one can
+miss news until it next pings or wakes; that is what its battery saves. A probe recorded
+and sent again elsewhere, or here after ten minutes, tells its sender that
+a device there recognizes the tag, as a replayed advertisement does; that
+a trusted device is present is an accepted leak, as for nearby tags
+(D74, D81).
+
+---
+
+### D87. A trusted contact can be hosted, for reach
+
+**Choice.** Any trusted contact can be hosted by another, on the devices of
+the host's person that can be reached from outside their network
+([hosts.md](spec/hosts.md#hosting-a-contact)). The host's person offers in
+the relationship the two share, from any of their devices, on all of those
+that can serve unless they name some; the contact says yes there; either
+ends it there at any time. Four relationship kinds hold it: 18 host offer,
+19 host accepted and 20 host ended under it, and 21 host serving, one for
+each serving device, holding its grant to the contact. Devices are added,
+dropped and the quota changed by writing serving nodes, with no new yes.
+The grant gives mailbox, rendezvous and relay, no storage, and one quota
+class: 256 envelopes outstanding, 256 deposits a day and 50 MB of relay a
+day, for the person hosted, all their tokens together, changeable by the
+host. The person hosted issues the tokens
+through their own sessions with each serving device, as owner devices, and
+names each serving device in their reach nodes where every other member is
+a trusted contact and they have not said no; on the end, they take it out.
+A serving device refuses a token already active on it for anyone else, and
+a revoke ends only the asker's own tokens. Envelopes wait until collected
+by the owner devices still in the person's log that fetched within 30
+days, and a week after the end. A person who stops trusting their host
+ends the hosting. The serving device is the hosted phone's anchor: it
+tells the devices present there when an envelope waits (mailbox op 7,
+`waiting`), and they present themselves on a new session or network and
+collect when told, on a new session, on waking and on a new network,
+never on a timer, backing off from 30 seconds to 30 minutes when the host
+cannot be reached. The offer says
+plainly what a serving device sees: who leaves envelopes, when and how big,
+and whom the person reaches through it; when their devices are online, the
+public addresses they come from and the local addresses they present;
+never contents.
+
+**Replaces.** "One grants the other rendezvous and relay with a small quota
+class", which said neither how the grant is given, how it ends, nor who
+issues tokens; and the rule that a served identity records its grant in its
+account, for a grant to a contact.
+
+**Why.** Daniel, 2026-11-23: Grandma's phone is behind a router, and she
+has no host; Daniel's always-on device has one. The calendar hub and the
+first apps need people without hosts to be reachable when their phone is
+off, without anyone running a server for them. The relationship is where
+the two already agree on things, and only they read it (D44): the offer,
+the yes and the grant are seen by nobody else, and an end is a node either
+can write, so neither needs the other to stop. One hosting, a set of
+serving devices, because a person's devices come and go as hosts (D72,
+D76) and a new offer each time would ask Grandma again for nothing new.
+Tokens stay the hosted person's, so the host learns tokens, sizes and times,
+as any host does, and nothing more. Naming only among trusted contacts,
+because the serving devices' endpoints are the host's home address. Step 1
+is reach only; holding sealed sets for the person is step 2.
+
+**Cost.** A host's address is told to the trusted contacts of someone else:
+the host's person agrees to that in offering. Each serving device keeps a
+mailbox per person hosted, up to 256 envelopes in all, and relays up to
+50 MB a day for them while it helps others, however many tokens they
+register. A device of the person hosted that never comes back holds
+envelopes at the host for 30 days, or until it is taken out of their log. Two of the person's devices naming a host
+at once leave two tokens, as for any host.
+
+*Amended, 2026-11-23: each device gives what it can.* A person can host a
+contact on any of their devices that help others or are named as hosts,
+not only on those reachable from outside. A device says in its own device
+node, field 3 ("is always on"), whether it helps others now, written when
+that changes, so that its person's other devices can list it. One
+reachable from outside serves with mailbox, rendezvous and relay, at its
+endpoints; one reached only through its own sessions, behind a router with
+no port forwarded, serves with rendezvous and relay alone, with no
+endpoints: it is the hosted phone's anchor, and introduces and relays the
+hosted person's devices to each other and to its own person's devices,
+among those in session with it, and keeps no mailbox. "Host Grandma" lists
+each device with what it can give, and says why not only where no device
+can give anything. The person hosted names in their reach nodes, and
+collects from, only a serving device that keeps a mailbox at endpoints
+others can reach; they present themselves to every serving device they are
+in session with. A serving device keeps its grant to what it can give now,
+and no longer deletes its serving node when it cannot be reached from
+outside: it drops the mailbox and its endpoints, and the person hosted
+takes it out of their lists. What the offer says is said of each device:
+one with no mailbox sees no envelopes. *Why.* Daniel, 2026-11-23: a
+household whose always-on device sits behind a router was told it could
+host nobody, though that device can still introduce and relay for everyone
+in session with it. *Cost.* Strangers to the host's person cannot reach
+the hosted person through a device with no mailbox, since nobody is told
+where it is; a device that helps others only while plugged in writes its
+device node each time that changes.
+
+---
+
+### D88. Each group has its folder in Groups
+
+**Choice.** Every group the person has joined and not left appears in the
+one folder as `Groups/<name>`, its shared folder, by the name its
+conversation node's field 1 gives, and follows that name when it changes.
+`Groups` exists while the person is in some group. A group with no name is
+`Group`; two with one name are `name` and `name (2)`, in the order of the
+id each was first made with, as far back as the device knows its
+successions, so that a succession does not reorder them. A group only
+offered has no folder, nor one that has ended with nothing here in its
+place, as for a member left out of its successor: its conversation says
+what happened. A succeeded group shows its successor's folder under the
+same name, with the files that came across. Renaming the folder renames
+the group where the person is its owner or an admin; anyone else's rename
+is refused with the platform's error for a lack of permission. Removing
+the folder itself is refused, as for a relationship's: leaving is what
+takes it away. Inside it the rules of a files space hold. `Groups` is the
+groups' own: a files space entry named `Groups` appears as `Groups (2)`,
+as for `People`, and so do contacts whose category (contact field 9) is
+`Groups`, whose category folder is named as such an entry would be. The
+local interface's *file* and *place* records add `group`, the group's id,
+beside `who`.
+
+**Replaces.** "Later others such as `Groups`", which left a group's shared
+folder, though a group has the relationship kinds, nowhere to be seen.
+
+**Why.** Daniel, 2026-11-24: he made a group, and texting and attachments
+worked, but no folder appeared for it. A group is where a family or a club
+keeps what it shares, and the one folder is where a person's spaces are.
+The name is the admins' to give, so only they rename it; a rename that
+seems to work and then springs back, or is quietly dropped, would leave
+the person believing something that is not so, so it is refused where it
+is asked. The
+groups' category wins over a contact's category of the same name because
+it is the person's software that makes it, and a contact's category is
+free text the person typed: theirs moves aside, as their own folder of
+that name does. A group that ends for someone goes as leaving does, since
+writing there could go nowhere.
+
+**Cost.** Two groups with one name are told apart only by a number that
+another device may give the other way round. A contact category typed as
+`Groups` is shown under another name than the one typed. Someone left out
+of a group no longer sees its files in the folder, though their device
+still holds them until cleanup.
+
+*Amended, 2026-11-24: Daniel's answers.* Daniel agreed to the rename rule
+as written and to a group's folder going when the group ends for someone.
+Sharing takes a group as well as a contact: `share` puts files in a
+group's folder, and with `text` in a message in its conversation. A name
+that is both a contact's and a group's is refused, and the person says
+which, by naming the group as such or by an id; nothing guesses. The local
+interface's `share` adds `group` (field 4).
+
+### D89. Someone looks after a group its owner leaves
+
+**Choice.** Four things, for a member leaving a group and for those left.
+
+1. *Someone in charge.* An owner's software MUST NOT write their `leave`
+   in a group where others remain unless at least one of them is an
+   admin. Leaving first asks "Who looks after <group>?" and makes the
+   members chosen admins: `add_member` with the admin role, in the entry
+   that leaves or one before it, and no succession. The protocol is as it
+   was: a `leave` without this is still valid, and this is what software
+   offers. Handing the group on entirely stays a step of its own, by
+   [succession](spec/spaces.md#succession).
+2. *Say whom you have been passing messages between.* A leaver cannot know
+   whether two other members are each other's contacts: that is in their
+   own relationship spaces, which the group never sees, by design. So no
+   device claims to be anyone's only link. What it can tell is what it did:
+   each device keeps, per group and on that device alone, the pairs of
+   other members it passed messages between and when it last did, for
+   thirty days. Before any member leaves, where their device did so for two
+   members neither of whom names a host in the group's reach nodes, it says
+   so by name: "Your devices have been passing messages between Ben and
+   Cy, and neither has named a host in Garden club. They may not reach
+   each other once you leave." It offers to introduce them first, or to
+   leave anyway. Otherwise there is no warning.
+3. *Say when there is no route.* Where a member's own device finds that
+   nothing carries what its person writes to another member (not a trusted
+   contact, no host named, and nobody else in the group who is one of
+   those), or nothing could carry what that member writes to them, the
+   group's conversation says so: "You can't reach Ben right now: nobody in
+   Garden club connects you." Silence is wrong. Each device judges this from
+   its own view, so it is certain, not a guess: this is the reliable signal
+   that item 2 can only hint at.
+4. *An owner who left can come back.* A leave takes no role away. An owner,
+   or an admin, who left, and whose devices still hold the group, adds
+   themselves back with `add_member`, and has accepted it by doing so
+   ("one who is added again has no longer left"). The others' devices take
+   what a member who left sends of the space, judged as anyone's, and send
+   it nothing; whoever writes next starts a key that is theirs too, and
+   with it they read what was written while they were away. Software that
+   deletes what it holds of a group on leaving gives this up.
+
+The local interface: `group-leave` takes `admins` and `anyway`, and gives
+the admins made; `group-leaving` (86) says who looks after the group,
+whether the person must choose someone (`choose_admin`), and
+`relayed_for`; `group-rejoin` (87) comes back, and `groups` lists in
+`rejoin` the groups one can; each *member* in `group-members` gives
+`reach`, `through` and `reaches_you`.
+
+**Why.** Daniel, 2026-11-24: he owned a group with two others,
+both plain members, and left it. Nothing asked him to leave anyone
+in charge, and two things broke. No admin was left: nobody remaining could
+add anyone, Daniel included, so the group was stuck. And there was no route
+between the others: one had joined with `--keep-host`, so the other had no
+host of theirs to use. Members who are not trusted contacts reach each
+other through the group's reach nodes, or through a member connected to
+both; Daniel was that member, so after he left the two could not
+reach each other, and messages silently did not arrive. Asking him first
+keeps the group in someone's hands without succession, which would end the
+group's id for everyone. A warning that claimed he was their only link
+would need to know who are each other's contacts, which the group is built
+not to show (D44: reveal a field only to those who need it); what his devices
+carried is his own to know, and with no host named on either side it is a
+fair reason to say "may". The certain answer is each member's own: whom
+their device cannot reach, said where they look, the conversation. And a
+leave never took roles away, so the owner who left can undo it, which is
+the way out for a group already stuck.
+
+**Cost.** One more question on leaving, and a refusal for owners who do not
+answer it. The warning may come when the two are contacts after all, and
+may not come when another of the leaver's devices did the passing on, or
+when the passing was more than thirty days ago. A device keeps a small
+record of which members it carried between: pairs of identities and a
+time, kept on that device, sent nowhere. A device takes what a member who
+left sends it of the space, though nothing is sent back. The no-route line
+can be pessimistic in one way only: "through" another member says that
+member holds what was written, not that it goes further.
+
+---
+
+### Without a number: deleted files, and earlier versions, in the local interface
+
+**What.** The local interface gains `deleted` (227) and `undelete` (228),
+and `save` takes `version`. `history` and `restore` are described in
+[apps.md](spec/apps.md) and no longer marked as the node's own, and with
+`deleted` and `undelete` they take any path of the one folder, the shared
+folders in `People` and `Groups` too. The *version* record says `by`, who
+wrote it, where it was someone else.
+
+**Why no number.** Nothing here is chosen: it fills in the local interface
+for what the specification already says. Every earlier version of every
+file is in the history, and restoring one is a `set` of the old value
+([profiles.md](spec/profiles.md#mapping-to-a-disk-guidance)); a deleted node
+comes back with a `restore`, which brings back what the same delete took
+beneath it and nothing more
+([state.md](spec/state.md#deletion-yields-to-concurrent-work)); and two nodes
+of one name in a folder are shown as `name` and `name (2)`. The one line
+added to profiles.md says what follows from those: a deleted file brought
+back keeps its name, and beside another of that name the two are shown as
+any two are. No op, field of a space, or rule of what devices write
+changes. Where more than one of a name was deleted in one folder, `undelete`
+is refused without an `id` rather than guessing which was meant.
+
+---
+
+### D90. What comes back gives way to what is there
+
+**Choice.** Of the nodes of one name in a folder, the one that has been
+there longest keeps the name, and the others are `name (2)`, `name (3)`,
+or the next number free, in the order they came. A node comes into a
+folder with the `create` or `move` that put it there, a rename being a
+move, or with the `restore` that brought it back from deleted; what a
+restore brings back beneath the node it names keeps its order there. A
+deleted file brought back beside a file of its name is therefore
+`name (2)`, and the file already there stays `name`. Arrivals are in log
+order, and within an entry in the order of its ops, so every device names
+them alike. The canonical state gains field 12, *arrival*: a node's place
+in that order, which a successor or a checkpoint starts from, so that a
+succession does not reorder them
+([state.md](spec/state.md#canonical-state)). It is left out where it
+equals the rank (field 10), and a record that gives it equal to the rank
+is malformed, so a state has one encoding and one written before this
+reads as it did.
+
+**Replaces.** The order of creation, under which an older file brought
+back took the name and pushed the newer one to `name (2)`, and the line
+of the unnumbered entry above that a deleted file brought back is shown
+"as any two are". The node also lost that order through a succession: a
+carried node's creating entry is not in the successor, and nodes carried
+with one name fell back to the order of their ids.
+
+**Why.** Daniel, 2026-11-24: "the thing coming back should give way to
+what is already there." Someone who has been working on `a.txt` since the
+old one was deleted knows that file by that name, and so may a program
+or a link that opens it; an undelete that took the name from under it
+would change which file they open without their doing anything to it. The
+one coming back is the one the person is acting on just then, and the
+reply of `undelete` says where it landed. A move is the same situation,
+a node coming into a folder where another already has its name, so it is
+counted the same way; Daniel confirmed this on 2026-11-24. Arrival rather than creation needs a field in the carried
+state, since the entries that moved or restored a node are not in a
+successor; creation order (the rank) still orders sequences, such as a
+conversation's messages, and keeps its meaning.
+
+**Cost.** A uint on the record of each node whose arrival is not its
+rank: after one early node is moved or restored, that is many records,
+since the place of every node arriving after it moves by one. A state
+written by software before this has no field 12 and reads as arrival in
+order of creation, which is what that software showed; such software
+reading a newer state ignores the field, as it does any key it does not
+know, and goes on naming by creation until it updates. A checkpoint
+written before this, of a state where some node was moved or restored
+after others were made, no longer matches its root, and is treated as
+any checkpoint that has become false. A file a person renames to a name
+another file has, or moves into a folder that has one, shows as
+`name (2)` at once, where before the older of the two kept the name.
+Devices on software from before this and after it can compute different
+initial states for one successor, where something in the space was moved
+or restored; Daniel accepted that break on 2026-11-24, the alpha having
+no users outside the family, whose devices update together.
+
+---
+
+### D91. A file manager's trash is refused in the one folder
+
+**Choice.** At the top of the one folder, where a mapping to a disk
+shows it as a mount, a file or folder named `.Trash`, or `.Trash-`
+followed by anything, cannot be made, nor anything renamed to such a
+name; nor can anything be made in, or moved into, one already there. Each
+is refused with the platform's error for an operation not permitted. A
+trash folder already there is shown and left as it is: what is in it
+can be moved out, and it can be deleted. And `deleted` leaves out names
+that start with `.` unless asked, by its argument `hidden`; `undelete`
+brings one back by its name whether it was listed or not.
+
+**Replaces.** Nothing was said of a file manager's trash, and a device
+took one as any other folder; `deleted` listed every deleted name.
+
+**Why.** On Linux, a file manager's Delete moves the file to a trash
+folder at the top of the mount it is on, following the freedesktop.org
+trash specification: `.Trash` if there is one, else `.Trash-` and the
+person's user number, made then if it is not there. In the one folder
+that is a move into a new folder, which syncs to every device of the
+person's, where a Windows or Android device shows it as a plain folder,
+while what was deleted is not in `deleted` at all. Cardinal keeps deleted
+files itself. Refusing the trash folder makes the file manager offer to
+delete at once instead, and that delete is one Cardinal keeps and
+`undelete` brings back. A trash folder made before this is not hidden or
+removed, since what is in it is the person's files. Names starting with
+`.` are mostly what programs make and remove again, such as a word
+processor's lock file beside an open document, and a list of what was
+deleted that holds them hides what the person deleted themselves.
+
+**Cost.** A file manager no longer has its own Trash and Restore in the
+one folder: the person asks for Cardinal's deleted files instead, by
+`deleted` or a client's view of it. Anything made by a program under
+those names at the top is refused, whatever it was for. Considered and
+left for later: the mapping serving `.Trash-<uid>` itself, as a view of
+Cardinal's deleted files written in the trash specification's layout, so
+that the file manager's Trash lists them and its Restore is an
+`undelete`. That needs the view kept in step with the space, deletes
+elsewhere showing in it, and a move out of it being a restore, which is
+more than the trash it replaces is worth now.

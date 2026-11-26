@@ -64,7 +64,13 @@ with exactly one signature, by a device or admin key of the author.
 - The **parents** of a new entry SHOULD be the heads of what its writer
   holds to be valid: each valid entry it holds that no other valid entry it
   holds descends from. Software MUST NOT name as a parent an entry it holds
-  to be invalid.
+  to be invalid, except in a `keep` where nothing is valid
+  ([Authors](#authors)). An entry so claims to have seen everything its
+  device holds, including what the device has not yet shown its person.
+  So a `set` or `delete` the person makes where their device holds a
+  change they were not shown is written
+  [beside](state.md#fields-are-multi-value-registers), never with older
+  parents, and the two stand in conflict.
 
 A **sealed entry** is what is stored and transferred:
 
@@ -155,8 +161,10 @@ signature counts and that:
 Before a key is removed, an entry of it is **not yet witnessed** if it
 would not be witnessed were the key removed now: no entry of the same
 author under another key, whose signature counts, descends from it, and no
-`keep` in such an entry covers it. A `keep` the key writes for itself would
-need a witness of its own.
+`keep` in such an entry covers it. A `keep` for the key that signs the
+entry it is in keeps nothing, even where that entry is itself witnessed: no
+device vouches for its own past, so a phone cannot keep its own `succeed`
+by writing a `keep` that the laptop then builds on unknowingly.
 
 A device's entries are thus kept if its own identity built on them while it
 still trusted the device, or if the person chose to keep them afterwards.
@@ -165,6 +173,9 @@ members building on an entry does not save it. A witness or a `keep` counts
 by its own signature alone, whatever else is true of the entry that carries
 it, so a person can keep their old work in a space that has since
 [closed](#ending-a-space), or after a recovery that kept none of their keys.
+Where nothing in a space is valid, as after such a recovery, an entry of
+`keep` ops takes as parents the heads it holds, all set aside, and is
+encrypted under an epoch of theirs.
 
 **What ends or begins a space is kept, never witnessed.** A `succeed`, and
 the genesis of a successor, are not witnessed by being built on. If the key
@@ -252,14 +263,19 @@ the roles it was given.
   that still holds the space empties it again: that is the one thing a
   member who has left still writes. The member's software then stops
   showing the space and writing in it, revokes the tokens it gave out for
-  it, and keeps or deletes what it holds of it as its person chooses. The
+  it, and keeps or deletes what it holds of it as its person chooses; one
+  that deletes it gives up adding itself back as below. The
   others' software shows that the member left, stops sending to it, and
   leaves it out when the space's keys next change
   ([When to rotate](#when-to-rotate)). A member has left while it has a
   valid `leave` that no valid `add_member` of it descends from. One who is
   added again has no longer left, and is wrapped for from that entry on;
   whether it takes part again is its own to [accept](#holding-a-space), as
-  with the first offer. `leave` asks the others to stop sharing. It cannot
+  with the first offer. A leave takes no role away, so a member who left
+  and may add, an owner or admin, may add itself again, and so comes back
+  ([D89](../decisions.md)). For that, the others' devices still take what
+  a member who left sends them of the space, judging it as anyone's, and
+  give it nothing back. `leave` asks the others to stop sharing. It cannot
   make them, and it proves nothing about what the member kept; an owner who
   needs either succeeds the space.
 
@@ -306,7 +322,7 @@ record.
 | 4 | `leave` | none |
 | 5 | `rotate` | 1: list of `{1: epoch id, 2: key}`: the keys of every epoch this one supersedes, only if history is shared |
 | 6 | `set_policy` | 1: policy. The owner only. |
-| 7 | `keep` | 1: a signing key of the author, removed or about to be; 2: list of entry ids by that key ([Authors](#authors)) |
+| 7 | `keep` | 1: a signing key of the author, removed or about to be, other than the one that signs the entry (one for that key keeps nothing); 2: list of entry ids by that key ([Authors](#authors)) |
 | 8 | `succeed` | 1: id of the successor space ([Succession](#succession)); 2: left out: the identity ids of members the successor does not name, display only; 3: the successor's [public address](contact.md#following), when the space is public. The owner only; in a space with no owner, any member. Never in a genesis. |
 | 9 | `set_protocol` | 1: [protocol record](evolution.md#declaring-what-you-speak). The owner only. |
 
@@ -594,8 +610,14 @@ often the space that stands changes.
   when a removal falls and everyone returns.
 - **Control ops are not posted again**, and neither is a `set` of a reach
   node: each member sets its own afresh
-  ([hosts.md](hosts.md#delivery-tokens)). A member who had left, and whose
-  device still holds the space, says so again with a new `leave`. An addition is shown to whoever made it, who makes it
+  ([hosts.md](hosts.md#delivery-tokens)). A no the person said in the old
+  space after the cut is said again: their device sets the successor's list
+  as the old one stands, empty or without the hosts the record takes out,
+  with its `no record`
+  ([hosts.md](hosts.md#telling-others-where-to-reach-you)), unless the
+  successor's list says so already or a yes has cleared the record since.
+  A member who had left, and whose device still holds the space, says so
+  again with a new `leave`. An addition is shown to whoever made it, who makes it
   again or not: the owner may just have left that person out. A succession
   that did not stand is shown to the owner, who does again what it was for.
   A `keep`, a `rotate` and a change of policy or protocol concerned the old
@@ -650,7 +672,9 @@ on it; and one that is to last has been kept on purpose.
   club." When they confirm it, that device writes a `keep` for the `succeed`
   and for the genesis. From then on the succession stands whatever becomes
   of the device that made it. Software MUST NOT write these without its
-  person.
+  person. Where several moves await their word, software shows each, and
+  the person's OK keeps those they were shown and no other: a move that
+  arrived after they looked waits for an OK of its own.
 - **Kept when a device is retired**, with the rest of its work.
 - **Decided when a device is lost.** Software shows the person each
   succession that device made and nothing yet keeps: who was left out, who
@@ -667,6 +691,36 @@ on it; and one that is to last has been kept on purpose.
     keep it unless the person says the hand-off was theirs. Unkept, the old
     space is open again, and those who accepted the new owner's space are
     told that the offer was not the owner's.
+- **After a recovery that no device survived.** A recovery by guardians
+  keeps none of the person's keys
+  ([identity.md](identity.md#how-guardians-act)), so no succession is
+  kept after it: no device is left to write a `keep` before the removal,
+  and that rule applies only where a device survives. A succession that a removed key
+  wrote, and that nothing kept before the loss, falls, and the old space
+  stands; nobody is asked. One kept before the loss stands: kept by
+  another of the person's devices when they confirmed it, or with a
+  retired device's work. That `keep` is the person's work like any other:
+  the new device writes it again, the same `keep` for the same key and
+  entries, for each removed key it names other than the one that signed
+  it. It does not keep the entry that carries it, which would keep that
+  device's own past with it; and a `keep` a removed device wrote of its own
+  work it does not write again. So a succession survives a recovery only
+  where another device confirmed it, or retired the device that made it.
+  A thief holding two of the devices could have made one and confirmed
+  it on the other, so the new device lists, for the person, every
+  succession it kept so: "These changes were confirmed by your old
+  devices before you lost them. Undo any you don't recognise." Nothing is
+  asked or held back meanwhile, and the list stays until the person
+  dismisses it ([D84](../decisions.md)). Undo is the owner putting it
+  right in the successor, as above: a removal by succeeding again with
+  whoever was dropped added back, a role change by changing it back. A
+  space handed on cannot be undone this way, since its new owner holds
+  it; software says so, and that only they can hand it back.
+  The person's
+  ordinary work does come back, kept as a lost device's is
+  ([Authors](#authors)), but nothing that descends from a `succeed` nobody
+  kept, since a `keep` of it would keep the `succeed` too; and so does the
+  account the guardians give back, whole, with their contacts and settings.
 
 A `keep` for a `succeed` is written with the `succeed` as its parent. It is
 not valid as an entry there, the space being closed, and counts all the
@@ -805,7 +859,8 @@ same entries. A writer MUST also rotate when:
 - a member's `add_member` was written under another epoch, and the entry
   that started the current epoch does not descend from it. That is someone
   who was added at the same time as a rotation, and was never given the
-  key.
+  key. It holds for any such `add_member`, one that gives a member another
+  role included, though that member holds the key: it costs one epoch.
 
 A writer SHOULD rotate when the policy's entry limit is reached.
 

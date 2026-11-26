@@ -167,7 +167,37 @@ def op_name(op):
     return op[0]
 
 
-def identity_facts(world, ident, ids):
+DECLARER_ROUNDS = 8
+
+
+def settle_declarers(start, run, found):
+    """Which protocol records count (evolution.md#critical-and-ignorable):
+    evaluated with `start`, every record that could count, then again with
+    those `found` to count, until that holds of what is found. A history
+    whose found records repeat a set already seen, or have not settled
+    after DECLARER_ROUNDS evaluations, has no answer the rules can give: it
+    is evaluated once more with only the records found in every round, and
+    the second value is True, so that what is judged is frozen rather than
+    one round's answer taken."""
+    seen = [start]
+    now = start
+    r = run(now)
+    while True:
+        f = found(r)
+        if f == now:
+            return r, False
+        repeats = f in seen
+        seen.append(f)
+        if repeats or len(seen) > DECLARER_ROUNDS:
+            every = frozenset.intersection(*seen)
+            return run(every), True
+        now = f
+        r = run(now)
+
+
+def identity_facts(world, ident, ids, declarers=None):
+    """With `declarers`, only the protocol records in those entries, and in
+    the entry itself, declare (evolution.md#critical-and-ignorable)."""
     entries = {x: world.entries[x] for x in sorted(ids) if world.entries[x].log == ident}
     f, anc = graph_facts(entries)
     order = log_order(entries)
@@ -221,7 +251,8 @@ def identity_facts(world, ident, ids):
                 f["sek"].add((x,))
         # a critical extension is used only after a set_protocol declares it
         declared = {h for a in anc[x] | {x} for op in entries[a].ops
-                    if op[0] == "protocol" for h in op[1]}
+                    if op[0] == "protocol" and (declarers is None or a == x or a in declarers)
+                    for h in op[1]}
         undeclared = any(op[0] == "ext" and op[2] and op[1] not in declared for op in e.ops)
         decision = "recover" in names or "policy" in names
         if decision and e.parents and len(e.ops) != 1:
@@ -295,12 +326,34 @@ def evaluate_identity(world, ident, ids, known=None):
     finally:
         _active.pop()
     rel = evaluate(PROGRAMS["identity"], f)
+    # Only records in valid entries signed by admin and root keys declare,
+    # and a record whose key the log never makes an admin or root never
+    # does: evaluated again with those found so, until that holds of what is
+    # found (settle_declarers).
+    mighty = {op[1] for x in own for op in world.entries[x].ops
+              if (op[0] == "add" and op[2] >= 2) or op[0] == "recover"}
+    every = {x for x in own if any(op[0] == "protocol" for op in world.entries[x].ops)}
+    protos = {x for x in every if world.entries[x].signer in mighty}
+
+    def run(declarers):
+        if declarers == protos == every:
+            return rel
+        g = identity_facts(world, ident, own, declarers)
+        g["confirm_ok"] = f["confirm_ok"]
+        return evaluate(PROGRAMS["identity"], g)
+
+    def found(rel):
+        power = {k: p for (k, p) in rel.get("kpow", set())}
+        return frozenset(x for x in protos if (x,) in rel.get("valid", set())
+                         and power.get(world.entries[x].signer, 0) >= 2)
+
+    rel, unsettled = settle_declarers(frozenset(protos), run, found)
     r = {k: rel.get(k, set()) for k in (
         "valid", "in_effect", "applied", "tainted", "effective", "effective_at", "removed",
         "removed_at", "removal", "root_eff", "current_policy", "current_key", "rec_removes",
         "key_added", "votes", "suspended", "kpow")}
-    r["frozen"] = bool(rel.get("frozen"))
-    r["contested"] = bool(rel.get("contested"))
+    r["frozen"] = unsettled or bool(rel.get("frozen"))
+    r["contested"] = unsettled or bool(rel.get("contested"))
     r["stalled"] = set()
     # A valid entry using a critical extension this verifier does not know
     # cannot be judged. The verifier stops there: it evaluates again without

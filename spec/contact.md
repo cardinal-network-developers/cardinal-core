@@ -6,9 +6,9 @@ Nothing reaches a person except from identities they have connected with. This
 document defines the only ways a connection starts:
 
 1. **Invitation**: a code or link sent by any channel.
-2. **Pairing**: a short code exchanged in person on the same local network.
-   The same mechanism adds a new device to your own identity; the code is
-   typed on an admin device.
+2. **Pairing**: a short code exchanged in person, on the same local network
+   or over Bluetooth. The same mechanism adds a new device to your own
+   identity; the code is typed on an admin device.
 3. **Introduction**: a mutual contact vouches, and both sides accept.
 
 Each ends the same way: a session between two devices, an exchange of
@@ -43,10 +43,16 @@ An invitation is the record:
 | 6 | uses | uint: default 1 |
 | 7 | suggested name | text: the name the inviter suggests for themselves, from their [self node](profiles.md#account) |
 | 8 | for | bytes(32): if present, only this identity may use the invitation |
+| 9 | recovery of | bytes(32): if present, the invitation is between a [recovery helper](identity.md#how-guardians-act) and a guardian's [persona](identity.md#personas) for this identity |
 
-Its text form is `cardinal:` followed by the unpadded lowercase base32
-encoding of the record, about 200 characters. A QR code holds the same
-string. Operating systems route the `cardinal:` scheme to the installed
+A new device that does not yet know the id of the identity it recovers puts
+32 zero bytes in field 9. The guardian who takes the invitation up names,
+from their own contacts, whom it is for, and the new device learns it from
+their persona's [proposal](profiles.md#guardians-and-recovery-normative).
+
+An invitation's text form is `cardinal:` followed by the unpadded lowercase
+base32 encoding of the record, about 200 characters. A QR code holds the
+same string. Operating systems route the `cardinal:` scheme to the installed
 software. No web domain is involved, because a domain would be a special
 node.
 
@@ -138,31 +144,60 @@ to 6 proceed.
 Pairing is for two devices in the same place: two people meeting, or one
 person adding a device.
 
-1. One device shows a code like `4-amber-harbor-quiet`: a channel number from
+1. One device shows a code like `4-anchor-harbor-quick`: a channel number from
    0 to 999 and three words from the BIP-39 English list.
-2. That device advertises `_cardinal-pair._udp` by multicast DNS, with TXT
-   `c=<channel>`, and listens on the advertised UDP port. The device where the
-   code is typed finds it.
-3. The two devices run CPace (Ristretto255, SHA-512) in initiator-responder
-   mode, the typer as initiator, with password = the three words joined by
-   single spaces, empty associated data, and session identifier =
-   `BLAKE3("cardinal 1 pair" || channel as varint || the shower's endpoint ||
-   the typer's endpoint)`, each endpoint as the encoding of an
-   [endpoint](hosts.md#grants) record. Each CPace message is one UDP
-   datagram: `{0: 1, 1: CPace share}`. The result is a shared key `K`.
+2. That device advertises the channel and listens: on a local network,
+   `_cardinal-pair._udp` by multicast DNS, with TXT `c=<channel>`, on the
+   advertised UDP port; over Bluetooth, a tag anyone can make from the
+   channel number ([carriers/ble.md](../carriers/ble.md#finding)). The
+   advertisement says only that someone here is pairing on that channel,
+   and nothing of the words. The device where the code is typed finds it,
+   on either carrier; where an attempt over Bluetooth fails for the radio
+   rather than for the code, it tries the local network.
+3. Each attempt starts with the typer sending `{0: 4, 1: r}` and the
+   shower answering `{0: 4, 1: r}`, each `r` 16 random bytes new for the
+   attempt. The two devices then run CPace (Ristretto255, SHA-512) in
+   initiator-responder mode, the typer as initiator, with password = the
+   three words joined by single spaces, empty associated data, an empty
+   channel identifier, and session identifier =
+   `BLAKE3("cardinal 1 pair" || varint(channel) || the shower's r || the
+   typer's r)`. No address goes into it: a device does not always know the
+   address the other sees, and over Bluetooth it may not know its own.
+   Each CPace message is one datagram: `{0: 1, 1: CPace share}`. The result
+   is a shared key `K`, the first 32 bytes of CPace's 64-byte ISK.
 4. Key confirmation: each side sends `{0: 2, 1: tag}`, with
    `tag = BLAKE3.keyed_hash(K, "cardinal 1 pair confirm" || own share)`.
-   A wrong tag ends the attempt. After three failed attempts on a code, the
-   showing device invents a new code. An attacker therefore gets three
-   guesses against 33 bits.
+   The shower sends its tag right after its share. The typer sends its own
+   whether or not the shower's was right, so that a wrong code counts
+   against the code. A wrong tag ends the attempt, and so does one in which
+   no valid tag from the typer follows within 10 seconds. A new attempt
+   abandons the one before it, which counts as failed whether or not its
+   tags were right. After three failed attempts on a code, the showing
+   device invents a new code. An
+   attacker therefore gets three guesses against 33 bits, over either
+   carrier.
 5. The typer, then the shower, sends `{0: 3, 1: nonce (24), 2: ciphertext}`,
-   encrypted with XChaCha20-Poly1305 under `derive("pair", K)`. The
-   plaintext is `{1: identity id (if any), 2: device signing key, 3: full
-   link key, 4: endpoint, 5: suggested name, 6: proof}`. The proof is the
-   [proof of possession](identity.md#operations) for adding this device to
-   the other side's identity. Only a device that has no identity yet makes
-   one, and it is always the shower, so it has already received the typer's
-   identity id.
+   encrypted with XChaCha20-Poly1305 under `derive("pair", K)`, with the
+   sender's role as associated data: `"cardinal 1 pair typer"` or
+   `"cardinal 1 pair shower"`, so that neither message can be sent back
+   to its sender as the other's. The plaintext is:
+
+   | Key | Field |
+   |---|---|
+   | 1 | identity id, if the sender has one |
+   | 2 | device signing key |
+   | 3 | full link key |
+   | 4 | endpoint |
+   | 5 | suggested name |
+   | 6 | proof: the [proof of possession](identity.md#operations) for adding this device to the other side's identity, from a device that has no identity yet |
+   | 7 | power: the typer's only, when the shower has no identity: the power, 1 device or 2 admin, at which the typer will add it |
+
+   Only a device that has no identity yet makes a proof, and it is always
+   the shower, so it has already received the typer's identity id and the
+   power. It shows the power to its person, "This phone will be added to
+   Ana as a device", and signs for exactly that power. A typer's message to
+   such a shower without field 7, or with another value there, ends the
+   attempt.
 6. The devices open a link session, using `derive("invite", K)` as the
    secret. Both screens show the other side's suggested name.
 
@@ -171,15 +206,21 @@ so no further comparison is needed.
 
 Then:
 
-- **Adding your own device.** The new device has no identity. An admin
-  device of the person appends to the identity log an `add_key` for the new
-  device, with the proof it received, at **device** power unless the person
-  says this device will stay at home and manage others, and a `wrap` of the
-  current identity encryption key. It sends the log. Through the key chain
+- **Adding your own device.** The new device has no identity. Before the
+  code is typed, the admin device's person chooses its power: **device**,
+  unless they say this device will stay at home and manage others. The
+  admin device sends that power in field 7, and appends to the identity
+  log an `add_key` for the new device at that power, with the proof it
+  received, and a `wrap` of the current identity encryption key. It sends
+  the log. Over Bluetooth the new device knows no address of the admin's,
+  so until it has the log it goes on advertising the tag of the code's
+  channel, and the admin device, whatever became of the first session,
+  finds it by that tag and opens another, until it stops showing the tag.
+  Through the key chain
   ([identity.md](identity.md#the-identity-encryption-key)), the new device
   can open every earlier encryption key, and so the account space and every
-  other space, and begins to sync. No space needs to
-  change, because spaces belong to identities.
+  other space, and begins to sync. No space needs to change, because spaces
+  belong to identities.
 - **Meeting a person.** Steps 3 to 6 of [Accepting](#accepting).
 
 ## Introductions

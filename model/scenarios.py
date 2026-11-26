@@ -986,6 +986,59 @@ def X6_a_root_replacement_may_change_the_protocol():
     assert roots(r) == {"R1"}, r
 
 
+@scenario
+def X7_only_valid_records_of_admins_declare():
+    # a device key's set_protocol is invalid, and declares nothing: what uses
+    # the extension it names is an op nobody declared
+    b = Builder()
+    guarded(b)
+    b.write("I", "theirs", "D0", [("protocol", ("X",))])
+    b.write("I", "use", "A0", [("ext", "X", True)])
+    r = b.ident("I", known=frozenset({"X"}))
+    assert ("theirs",) not in r["valid"] and ("use",) not in r["valid"], r
+    b.write("I", "decl", "A0", [("protocol", ("X",))])
+    b.write("I", "again", "A0", [("ext", "X", True)], parents=["decl"])
+    assert ("again",) in b.ident("I", known=frozenset({"X"}))["valid"]
+
+
+@scenario
+def X8_records_that_never_settle_freeze():
+    # P (admin A0) declares X and Q (admin A1) declares Y; the root's E1
+    # uses X and removes A1 beside Q, and its E2 uses Y and removes A0
+    # beside P. With both records counting neither is valid; with neither,
+    # both are. No round's answer is taken: the identity is frozen.
+    b = Builder()
+    unguarded(b)
+    b.write("I", "base", "R0", [("add", "A1", 2)])
+    b.write("I", "P", "A0", [("protocol", ("X",))], parents=["base"])
+    b.write("I", "Q", "A1", [("protocol", ("Y",))], parents=["base"])
+    b.write("I", "E1", "R0", [("ext", "X", True), ("rem", "A1")], parents=["P"])
+    r = b.ident("I")
+    assert ("E1",) in r["valid"] and not r["frozen"], r
+    b.write("I", "E2", "R0", [("ext", "Y", True), ("rem", "A0")], parents=["Q"])
+    r = b.ident("I")
+    assert r["frozen"] and r["contested"], r
+
+
+@scenario
+def a_keep_for_its_own_key_keeps_nothing():
+    # A phone moves the space and keeps its own succeed; the laptop builds
+    # on that keep before the phone is removed. The keep is witnessed, and
+    # keeps nothing: the succeed falls, until another key keeps it.
+    b = Builder()
+    people(b, "Ana")
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "w", "Ana", "aAna", [("app",)])
+    b.swrite("S", "end", "Ana", "pAna", [("succeed", "T")])
+    b.swrite("S", "self", "Ana", "pAna", [("keep", "pAna", ("end",))], parents=["end"])
+    b.swrite("S", "on", "Ana", "aAna", [("app",)], parents=["self"])
+    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    r = b.sp("S")
+    assert ("self",) in r["author_ok"] and ("end",) not in r["author_ok"], r
+    b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("end",))], parents=["on"], head="rm")
+    assert ("end",) in b.sp("S")["author_ok"]
+
+
 def main():
     failed = 0
     for fn in SCENARIOS:

@@ -5,9 +5,9 @@ applications.
 
 A **profile** says what a space is for: which node kinds exist, which fields
 they have, and who may change what. The core profiles are listed here. An
-application can define its own profile, named by the hash of its schema
-document, and it gets sync, history, encryption, membership, and backup
-without writing any of them. How an application reaches its spaces without
+application is a profile of its own, named by the hash of its
+[application document](#applications-normative), and it gets sync, history,
+encryption, membership, and backup without writing any of them. How an application reaches its spaces without
 seeing anything else is in [apps.md](apps.md). Why these profiles and no
 others are part of the base is in
 [evolution.md](evolution.md#what-belongs-in-the-base). Applications the
@@ -61,19 +61,24 @@ settings from one.
 
 | Kind | Name | Fields |
 |---|---|---|
-| 1 | contact | 1: identity id; 2: petname (empty: none; written empty, not left out, since software before this drops a contact without one); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard |
-| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any |
+| 1 | contact | 1: identity id; 2: petname (empty: none; written empty, not left out, since software before this drops a contact without one); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction, 4 their front door), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard; 13: recovery of: the identity id in field 9 of the invitation it was recorded from ([below](#guardians-and-recovery-normative)) |
+| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any; 5: no hosts here (bool): this person said no to naming their hosts in it ([hosts.md](hosts.md#telling-others-where-to-reach-you)); 6: read up to (node id): the last message this person read there, kept here while read markers are off ([relationship](#relationship)) |
 | 3 | host | 1: grant (signed object bytes) |
-| 4 | device | 1: device key; 2: name; 3: is always on; 4: is a host for this identity |
-| 5 | secret | 1: purpose (text); 2: value (bytes). Holds the discovery secret and similar. |
+| 4 | device | 1: device key; 2: name; 3: is always on: it [helps others](hosts.md#devices-that-help) now, as the device itself says, written when that changes ([hosts.md](hosts.md#hosting-a-contact)); 4: is a host for this identity |
+| 5 | secret | 1: purpose (text: `discovery`, `presence`, or another); 2: value (bytes). Holds the discovery secret, the presence secret ([hosts.md](hosts.md#local-discovery)) and similar. |
 | 6 | setting | 1: name (text); 2: value |
-| 7 | placement | under a space node: 1: device key; 2: retention policy; 3: where the device shows the space, such as a folder path; 4: light holder ([state.md](state.md#light-holders)) |
+| 7 | placement | under a space node: 1: device key; 2: retention policy; 3: where the device shows the space, such as a folder path; 4: light holder ([state.md](state.md#light-holders)); 5: under policy 3, the number of days history is kept |
 | 8 | storage label | under a host node: 1: label; 2: space id; 3: 0 entries, 1 chunks |
 | 9 | token | under a host node: 1: token; 2: space id; 3: revoked (bool) |
-| 10 | invitation | 1: invitation record; 2: cancelled (bool); 10: met, as a contact's, for whoever uses it: one made for an introduction says so |
+| 10 | invitation | 1: invitation record; 2: cancelled (bool); 6: accept introductions from (bool, true if absent), as a contact's, for whoever uses it; 7: trusted (bool, false if absent), likewise; 10: met, as a contact's, for whoever uses it: one made for an introduction says so |
 | 11 | invitation use | under an invitation node: 1: identity id that used it |
 | 12 | member seen | 1: identity id; 2: the name it gave itself; 3: the space it was seen in; 4: accept introductions from (bool, true if absent); 5: refused (bool) |
 | 13 | self | 1: the name this person suggests for themselves |
+| 14 | not this host here | under a space node: 1: the host's static X25519 key, as its host entry names it. The person took this host out of the space's reach list by hand |
+| 15 | network | 1: the hardware (MAC) address of the network's gateway; 2: mine (bool): this person said it is their network ([hosts.md](hosts.md#a-device-that-can-be-reached-names-itself)); 3: what the device called it when asked, such as its Wi-Fi name |
+| 16 | persona | 1: purpose (text: `guardian`, `agent`, or another); 2: entropy (32 bytes) its root is made from, as a recovery phrase's ([identity.md](identity.md#personas)); 3: its identity id; 4: for: the identity it serves, where its purpose has one, such as the person it guards; 5: burned (bool) |
+| 17 | guardians | 1: id of a `set_recovery` entry of this identity; 2: list of `{1: the guardian's identity id, as their contact names it, 2: the identity id of the persona they guard this person through}`, one for each commitment of that policy, in its order ([identity.md](identity.md#hidden-guardians)) |
+| 18 | approval | 1: device key, of the device where it was made; 2: the program, as that device's platform names it (text); 3: the name the program gave itself; 4: what it covers: the name of a family's root [application](#applications-normative) (32 bytes); 5: may change (bool); 6: revoked (bool); 7: the formats this program is the default handler for on that device ([apps.md](apps.md#approvals)) |
 
 **Who the person says they are, and what they call others.** The self
 node holds the name the person suggests for themselves: invitations,
@@ -97,8 +102,30 @@ Anything a person's devices may add to concurrently is a node of its own,
 never an item in a list field, so concurrent additions merge instead of
 conflicting.
 
-Retention policies are 0 full, 1 on demand, 2 full with history
-([blobs.md](blobs.md#retention)).
+**Two records of one contact.** Two of a person's devices can each record
+the same identity as a contact at the same moment, and the records can
+then say different things. Every one counts, and the cautious answer wins:
+the contact is trusted (field 7) only if every record says so, takes
+introductions (field 6) only if every one does, and is refused (field 8)
+if any one is. The next change the person makes to that contact merges
+the records, in one entry, into the one with the lowest node id: it sets
+there the cautious value of fields 6 to 8 and the petname written last,
+by the times its entries give, keeps that record's other fields, filling
+any it lacks from the others, and deletes the rest. Where a concurrent
+change touches one of them, its delete yields and it stays; every record
+still counts, so nothing is lost, and the next change merges again.
+
+**Who the guardians are.** The log names guardians only as commitments,
+so the person's devices record whom each one names: before it writes a
+`set_recovery` that names guardians, a device writes a guardians node for
+it, with the contact and persona of each commitment. Every device of the
+person then knows who their guardians are, and which persona each acts
+through.
+
+Retention policies are 0 full, 1 on demand, 2 full with history, 3 full
+with history for the number of days in field 5
+([blobs.md](blobs.md#retention)). A placement with policy 3 and no number
+in field 5 is malformed, and records no placement.
 
 **A successor takes its place.** When a device
 [follows](spaces.md#following) a successor, it writes a space node for it,
@@ -168,8 +195,18 @@ moving one out adds it.
   the main file, writes a `set` that descends from all versions and settles
   the conflict.
 - Two nodes with the same name in one folder appear as `name` and
-  `name (2)`. The number belongs to the view: a device that creates such a
-  node again, as when it keeps a folder deleted elsewhere, writes `name`.
+  `name (2)`, and a third as `name (3)`, or the next number free. The one
+  that has been there longest keeps the name, and what came later gives
+  way to it, so that what someone knows by a name goes on having it. A
+  node arrives in a folder with the `create` or `move` that put it there,
+  a rename being a move, or with the `restore` that brought it back from
+  deleted; what a restore brings back beneath it keeps its order there.
+  Arrivals are in log order, and within an entry in the order of its ops,
+  with what a space's initial state holds first, in the order that state
+  [gives them](state.md#canonical-state) (field 12), so the names are the
+  same on every device and through a succession. The number belongs to the
+  view: a device that creates such a node again, as when it keeps a folder
+  deleted elsewhere, writes `name`.
 - A delete conflict leaves the file in place and tells the person who deleted
   it and who was still editing it.
 - A node its person may not change, such as one
@@ -188,6 +225,23 @@ moving one out adds it.
   everything beneath a node with it.
 - Every earlier version of every file is in the history. Restoring one is a
   `set` of the old value.
+- A deleted file, folder or link is brought back with a `restore` of its
+  node, which brings back what the same delete took beneath it
+  ([state.md](state.md#deletion-yields-to-concurrent-work)). It keeps its
+  name, and beside another node of that name it gives way to the one
+  there: that one stays `name`, and the one brought back appears as
+  `name (2)`, or the next number free.
+- What was deleted is kept by the space, not in a file manager's trash
+  ([D91](../decisions.md#d91-a-file-managers-trash-is-refused-in-the-one-folder)).
+  At the top of the one folder, a file or folder named `.Trash`, or
+  `.Trash-` followed by anything, cannot be made, nor anything renamed to
+  such a name, nor anything made in or moved into one already there:
+  each is refused with the platform's error for an operation not
+  permitted, so that a file manager offers to delete at once instead. A
+  trash folder already there is shown as any folder is, and what is in it
+  can be moved out and it deleted.
+- A list of what was deleted leaves out names starting with `.` unless
+  the person asks for them; one is brought back by its name either way.
 
 Git repositories work unchanged. Git's objects are content-addressed and
 never conflict. Concurrent changes to a branch's ref file become ordinary
@@ -201,13 +255,34 @@ itself. Nothing about it depends on how a platform presents files.
 
 - Its root is the person's files space.
 - Beside the files space's own entries, the root holds a folder for each
-  category of relationship ([Account](#account), contact field 9): `People`,
-  and later others such as `Groups`. A category folder exists while some
-  contact is listed in it.
+  category of relationship ([Account](#account), contact field 9), such as
+  `People`, and `Groups` for the person's [groups](#group). A category
+  folder exists while something is listed in it.
 - In a category folder, each relationship's [shared folder](#shared-folder)
   appears under the contact's petname, and follows it when the petname
   changes. Renaming the folder renames the contact. Two contacts with one
   petname appear as `name` and `name (2)`. Refused contacts do not appear.
+- In `Groups`, each group the person has joined and not left has its shared
+  folder, under the group's name (the conversation node's field 1), and
+  follows it when the name changes. A group with no name appears as
+  `Group`. Two groups with one name appear as `name` and `name (2)`, in the
+  order of the id each was first made with, as far back as the device
+  knows its successions. A group only offered, or one that has ended with
+  nothing here in its place, has no folder
+  ([D88](../decisions.md#d88-each-group-has-its-folder-in-groups)).
+- Renaming a group's folder renames the group, where the person is its
+  owner or an admin. Anyone else's rename is refused with the platform's
+  error for a lack of permission, never ignored. A group's folder does not
+  move out of `Groups`, nor a contact's into it.
+- A relationship's or a group's own folder cannot be removed: refusing the
+  contact, or leaving the group, is what takes it away. What is inside it
+  is changed and removed by the rules of a files space.
+- A group [succeeded](spaces.md#succession) shows its successor's folder,
+  under the same name, with what [came across](spaces.md#what-comes-across).
+- `Groups` is the groups' own. Contacts whose category is `Groups` are
+  listed in a category folder named as an entry of the files space would be
+  for that name: `Groups (2)`, or the next number free. Moving a contact's
+  folder there lists them under `Groups` again.
 - An entry of the files space whose name is a category's appears as
   `name (2)`, as two nodes with one name do.
 - A file moved from one space to another is copied and then removed, since
@@ -232,6 +307,16 @@ the same [successor](spaces.md#following).
 | 8 | introduction | 1: introducer identity; 2: introduced identity; 3: suggested name; 4: note; 5: invitation ([contact.md](contact.md#introductions)); 6: the group it comes through; 7: declined (bool). Made by someone other than the introducer, it asks the introducer to make it |
 | 9 | | not used |
 | 10 | offer | 1: id of a space the author added the other member to; 2: its name, as the author gives it; 3: its profile |
+| 12 | guardian persona | 1: identity id of the persona the author guards the other member through ([identity.md](identity.md#hidden-guardians)); 2: that persona's log, from genesis, as of writing; 15: author-owned = 1. Written by a guardian on accepting the role |
+| 13 | guardian request | 15: author-owned = 1. The author asks the other member to guard them |
+| 14 | held copy | 1: id of a space the author gives the other member to hold, sealed; 2: it is the account of the person recovered (bool), in a recovery's relationship; 15: author-owned = 1 |
+| 15 | held copy full | 1: id of a space the author holds for the other member, whose copy reached what the author's devices will hold; 15: author-owned = 1 |
+| 16 | recovery proposal | 1: identity id being recovered; 2: parents for its `recover`: list of entry ids of its log; 3: id of the policy the `recover` acts under; 15: author-owned = 1 |
+| 17 | carried entry | 1: identity id being recovered, under whose label the entry is held; 2: one identity entry, as its signed object's encoding; 15: author-owned = 1 |
+| 18 | host offer | 15: author-owned = 1. The author offers to host the other member, on the devices the host serving nodes under it name ([hosts.md](hosts.md#hosting-a-contact)) |
+| 19 | host accepted | 15: author-owned = 1. Under an offer: the other member says yes |
+| 20 | host ended | 15: author-owned = 1. Under an offer: either member ends it, or says no to it. Nothing undoes it |
+| 21 | host serving | 1: a grant (signed object bytes) to the other member, of one device that serves; 15: author-owned = 1. Under an offer, by its author |
 
 The genesis creates one conversation node. Messages are created under it. A
 device shows them in the order they became valid on it, and what became
@@ -243,10 +328,27 @@ answers; and a message written with old parents appears when it arrives,
 not among what people have already read. Two devices may show messages
 written at the same moment in different orders
 ([D53](../decisions.md#d53-conversations-show-messages-as-they-arrive)).
+In a [successor](spaces.md#succession) whose old space a device does not
+hold, a carried read marker covers the carried messages up to the one it
+names, in the order the [state ranks them](state.md#canonical-state).
 
 Editing a message is a `set` on its text. Deleting it is a `delete`. Both
 remain in the history, which is honest about what was said: the members
 already saw it.
+
+**Read markers are the person's to give.** A person may choose not to let
+others see what they have read: their devices then never create or move a
+read marker, anywhere, and others see their messages as `sent` at most. It
+is a setting in the account, `read markers` = false, so it holds on every
+device. Software sends read markers unless the person turns them off, and
+says, where it is turned off, that others will not see what they have read.
+It still shows others' markers where they give them. A marker already
+written stays as it is in the history. With markers off, the person's own
+devices still agree on what has been read, so that each counts what is new
+and withdraws a notice read elsewhere: they keep the position on the
+space's node in the account (field 6, the id of the last message read),
+which nobody else sees. Where two devices set it at once, a message is
+read if either position comes after it.
 
 ### Shared folder
 
@@ -265,12 +367,65 @@ attachments reference, as soon as they arrive; one on demand fetches a file
 when it is opened, except images small enough to show, which it keeps as
 they arrive so that a conversation can show them.
 
+### Guardians and recovery (normative)
+
+What [guardians](identity.md#hidden-guardians) need travels in nodes of a
+relationship, which only its two members see. Each is author-owned, and is
+read as its author created it.
+
+| Node | In the relationship of | Written by |
+|---|---|---|
+| 13 guardian request | a person and someone they ask | the person, to ask. Shown to the other until they write a guardian persona node after it; accepting needs no request |
+| 12 guardian persona | a person and their guardian | the guardian, on accepting |
+| 14 held copy | a person and their guardian | the person, naming their account, while the policy in effect names that guardian. Deleting it takes the copy back |
+| 15 held copy full | a person and their guardian | the guardian, once, when the copy reaches what their devices will hold; it is no longer kept current |
+| 16 recovery proposal | a recovery helper and a guardian's persona | the persona, once, on meeting the helper |
+| 17 carried entry | a recovery helper and a guardian's persona | either, one node for each identity entry it gives the other |
+| 14 held copy | a recovery helper and a guardian's persona | the persona, naming each space it holds for the person: the account, with field 2, and the relationship the guardian shares with the person |
+
+**The sealed account.** A guardian's devices hold the space a held copy
+names as a host holds one: its sealed entries, never opened, synced with
+the person's devices over their sessions ([sync.md](sync.md#sets)). They
+take it only from someone they guard through a persona, and only the first
+space that person names. A person's devices give it only to contacts the
+account marks as guardians now.
+
+**A recovery's relationship** is for one `recover`: the first its helper
+carried there ([identity.md](identity.md#how-guardians-act)).
+
+- The persona carries the person's log, with what it holds of other logs
+  under the same label: the guardians' acts, without which the policy in
+  effect cannot be told. It carries its own acts on the `recover` into this
+  recovery's relationships and no other, those made before the `recover`
+  reached it there included.
+- The helper carries its `recover`, and every guardian's acts on it, each
+  with its causal past, to every guardian.
+- Neither carries an entry the relationship already holds, whoever carried
+  it.
+- From the helper, a guardian's device takes, of the person's log, only
+  that `recover`, alone in its entry, signed by the new root it names,
+  under the policy the persona guards; and of other logs only the causal
+  past of acts on it. It delivers what is new to the person's devices, as
+  it does its own acts ([identity.md](identity.md#distribution)).
+- The new device signs on a proposal that acts under the current policy of
+  the log carried with it, and whose parents that log holds; it passes over
+  any other. It fetches the spaces the persona's held copy nodes name, and
+  no others.
+
+**Recovery contacts.** A contact recorded from an invitation with field 9
+([contact.md](contact.md#invitations)) is a helper or a persona, never a
+person. Both sides keep field 9's identity id in contact field 13. On a
+guardian's side the contact is the persona's, in its own account, never
+the guardian's. Such a contact is trusted, so that sessions open, takes no
+introductions, and is listed nowhere a contact is listed; guardian software
+shows it as "recovery for" the person.
+
 ### Calls (guidance)
 
 Guidance for now. Ringing someone and carrying a call belong to
 [the base](evolution.md#what-belongs-in-the-base), and are to be normative
-before it is frozen, together with a way for a `ring` to say which formats
-its caller offers. What a call holds never will be.
+before it is frozen, together with the formats below ([D73](../decisions.md)).
+What a call holds never will be.
 
 A call needs no new mechanism. One device sends a `ring` on the space's
 ephemeral service to the other members' online devices. Media then flows over
@@ -280,14 +435,45 @@ choice, and the service carries it without looking:
 [basics/voice.md](../basics/voice.md) is the one Cardinal's own clients
 use.
 
+**Formats.** A `ring` may name the formats its caller offers, in field 5:
+a list of documents' names, each the 32-byte `BLAKE3` of the document that
+says what its frames hold. An `answer` names, in field 4, those of them the
+answering device takes; it names only formats it was offered, and one that
+names none takes voice only, as software from before formats does; a
+later `answer` on the live call, from either side, changes what its sender
+takes ([basics/video.md](../basics/video.md)). A ring that names none is a voice call in [voice.md](../basics/voice.md)'s format.
+A device that takes none of the formats offered says that someone called
+and that it cannot take the call, and does not ring as if it could. Voice
+keeps the call's channel; each other format taken has its own,
+`first16(BLAKE3(space id || call id || format name))`, so a device never
+decodes frames of a format it did not take. Sound comes first: other
+formats use the interactive class, voice the real-time class. A ring stays
+within 192 bytes, so it offers at most two formats with a caller. Between
+two people only, for now; in a group a `join` will name what that device
+takes ([basics/video.md](../basics/video.md)).
+
+**Draft names.** Until a format's document is published, software may name
+it `BLAKE3("cardinal draft format: " || short name)`. A draft name is for
+software not yet released to the public: a released client names published
+documents only, so that a draft is never the way round writing one down.
+
 A signal on the ephemeral service is one message on its own stream, the record
 `{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer`,
 3 `end`, 4 `join` or 5 `ongoing`. In a group, `ring` has `4:` the identity
 of whoever called, `join` has `3:` 1 when the device only carries the call,
-and `ongoing` has `3:` 1 when two or more are on the call it names.
+and `ongoing` has `3:` 1 when two or more are on the call it names. An `end`
+that a caller sends to stop a person's other devices ringing has `3:` 1 when
+one of them answered and 2 when one said no, so that none of them counts the
+call as missed; without it, nobody answered.
 
 The call id is 16 random bytes. `end` also answers a `ring` from someone who
-is busy or does not want the call, and an `answer` to a call that has ended. A
+is busy or does not want the call, and an `answer` to a call that has ended;
+answering a `ring` because a call is already under way, it has `3:` 3
+(busy), which the caller shows as busy and does not pass on to the other
+devices as a no. An earlier device that does not know 3 reads it as a no. A
+`ring` for the call already ringing on a device, from the same caller, is
+the same call, not a second one: the device goes on ringing and answers on
+the session that rang last. A
 device takes a signal only from a member of the space it names, or from one of
 its own person's devices about a group, and ignores one for a call it does not
 know of, unless it is a `ring` or a `join` for a call it would carry.
@@ -391,7 +577,8 @@ network the other device has since left.
 
 Once a call is live, only the device on it can end it. While it is ringing, an
 `end` from any of a person's devices ends it, and the caller tells their other
-devices. A call that is only ringing gives way to one the person makes.
+devices. A call answered on one of them, or said no to, was not missed on the
+others: in a group, the `join` of their own device says it was answered. A call that is only ringing gives way to one the person makes.
 
 ## Group
 
@@ -412,6 +599,17 @@ whether members are introduced through the group (bool, true if absent). Only
 an admin's or the owner's `set` on that field counts, and only theirs on a
 member node: software ignores the others.
 
+Its shared folder is the group's folder in the one folder, under `Groups`
+([above](#one-folder-for-everything-guidance)).
+
+**These values do not carry.** A [successor](spaces.md#succession) is a new
+space, with new values and perhaps new admins, and the state at its cut
+records which entry wrote each value but not who, so a member who never
+held the old space could not tell an admin's value from one to ignore. In
+a successor, the values these fields carried count for nothing. The owner
+sets each of them again in the successor's genesis: the group's name,
+whether it introduces, and every carried member node's fields.
+
 - **Adding someone** is one entry: `add_member`, with the current epoch key
   wrapped for them ([spaces.md](spaces.md#distribution)), and a member node
   with the name the adder chose for them. That name is the adder's to choose:
@@ -423,10 +621,11 @@ member node: software ignores the others.
 - **The offer** goes in the relationship space the adder shares with them, as
   an offer node ([spaces.md](spaces.md#holding-a-space)). Their software shows
   "Ana added you to Garden club", and says so if the group is
-  [public](spaces.md#public-spaces); joining sets their reach node, which is
-  the first entry of theirs. The list is empty if they have no host, or do
-  not want every member to have it
-  ([hosts.md](hosts.md#telling-others-where-to-reach-you)). Declining
+  [public](spaces.md#public-spaces). Joining is the first entry of theirs.
+  It sets their reach node only where they have a host to name; with none it
+  leaves the node unset, and where they do not want every member to have
+  their hosts, it writes their no
+  ([hosts.md](hosts.md#telling-others-where-to-reach-you), [D75](../decisions.md)). Declining
   writes nothing there. Their devices fetch the group from the adder's, and give
   nothing of it to anyone until it opens and shows them both as members: an
   offer can name any space at all.
@@ -436,9 +635,47 @@ member node: software ignores the others.
   others see only that someone is gone. Making an admin an ordinary member
   again is done the same way.
 - **Leaving** is `leave` ([spaces.md](spaces.md#members-and-roles)). The
-  others see that the member left, and stop sending to them.
+  others see that the member left, and stop sending to them. Before it is
+  written, software asks two things ([D89](../decisions.md)):
+  - *Who looks after it.* An owner's software MUST NOT write their `leave`
+    in a group where others remain unless at least one of those others is
+    an admin. It asks "Who looks after Garden club?", and makes the members
+    chosen admins, by `add_member` with the admin role, in the entry that
+    leaves or one before it. That is no succession, and the group stays
+    the owner's. This is what software offers: a `leave` without it is
+    valid all the same.
+  - *Whom they have been passing messages between.* A leaver cannot know
+    whether two other members are each other's contacts: that is in their
+    own relationships, which the group never sees. What a device can tell
+    is what it did itself. It keeps, for each group, which pairs of other
+    members it passed messages between, and when it last did, for thirty
+    days, on that device alone. Where it did so for two members neither of
+    whom names a host in the group's reach nodes, it says so by name
+    before the leave: "Your devices have been passing messages between
+    Ben and Cy, and neither has named a host in Garden club. They may
+    not reach each other once you leave." It offers to introduce them
+    first, or to leave anyway. Otherwise it says nothing of it. The
+    warning is a guess and says "may"; what is certain is what each
+    member's own device reports below.
+- **When nothing connects two members**, the group's conversation says so,
+  on the device of the one left without a way: "You can't reach Ben right
+  now: nobody in Garden club connects you." Silence is wrong. Each device
+  judges this from what it knows of itself, so the judgement is certain:
+  what this person writes reaches a member who is their trusted contact,
+  or names a host, or else goes only to another member who is one of
+  those, to pass on; with none of these, nothing carries it. Likewise
+  nothing reaches them from a member who is not their contact where they
+  name no host there and no other contact of theirs is in it.
+- **Coming back.** A `leave` takes no role away. An owner or an admin who
+  left, and whose devices still hold the group, adds themselves back with
+  `add_member`, and has [accepted](spaces.md#holding-a-space) it by doing
+  so. The others' devices take it from them although they left
+  ([spaces.md](spaces.md#members-and-roles)), and whoever writes next
+  starts a key that is theirs too. Anyone else who left is added back by
+  someone who looks after the group.
 - **Handing a group on** is the owner succeeding it with a group someone
   else made from it. Each member is asked: "Ana handed Garden club to Ben."
+  It is a step of its own: leaving never does it.
 - **Introductions.** Two members of a group have been introduced by it, unless
   the group or either member's node says not to introduce. Either may then ask
   to connect: an admin or the owner introduces them as in
@@ -463,13 +700,194 @@ Replies to someone else's post are posts in the replier's own public space,
 pointing at the original. No one writes into anyone else's space without
 being made a member.
 
-## Reach
+## Applications (normative)
 
-A reach node (normative) lists how to reach one identity about this space:
+An **application** is a way of exchanging data and what the data means: a
+document, named by its hash, that says which kinds of node a space of it
+holds and what each kind and field means. A **program** is code that
+implements one or more applications. Nothing in a space names a program. A
+space of an application names it in its genesis, as `start` field 1 names
+a core profile, by the application's name. Why it is so is in
+[proposals/applications.md](../proposals/applications.md).
+
+### The application document
+
+An application document is one record in the [base encoding](encoding.md),
+of core kind 14. Its **name** is `BLAKE3` of its encoding, the bytes as
+given, which are canonical as every value is. So a document never changes:
+a change is a new document, with a new name. A document not yet published
+is named the same way, and every change to it while it is a draft is a new
+application, which only software not yet released may hold.
+
+| Key | Field |
+|---|---|
+| 0 | kind = 14 |
+| 1 | name, shown to people (text): `Calendar` |
+| 2 | one sentence, shown in pickers and offers (text) |
+| 3 | parent: the name of the application this one adds to, for a child (32 bytes) |
+| 4 | sharing: `{1: shared (bool: whether a space of it may have members other than its owner), 2: role given to those added unless the owner says otherwise (0 reader, 1 writer)}` |
+| 5 | kinds: a list of kind records |
+| 6 | words: what each kind and field means, and how software shows it (text) |
+| 7 | translates: for a translation, the name of the document whose words these are (32 bytes) |
+| 8 | language: a BCP 47 tag (text), such as `en` |
+
+A **kind record**:
+
+| Key | Field |
+|---|---|
+| 1 | kind: an integer of this document, from 1 |
+| 2 | name (text) |
+| 3 | where it goes: a list of places, each an integer, a kind of this document, with 0 for the root, or `{1: name of an ancestor, 2: a kind of that document}` |
+| 4 | author-owned (bool, false if absent) |
+| 5 | fields: a list of field records |
+
+A **field record** is `{1: key, 2: name (text), 3: type, 4: a list (bool, false if absent)}`.
+Its key is from 1, below 2^60, and never 15, which is the
+[shared rules'](#shared-rules-normative). A **type** is one of:
+
+| Type | Name | A value of it is |
+|---|---|---|
+| 1 | text | text |
+| 2 | integer | an integer |
+| 3 | boolean | the integer 0 or 1 |
+| 4 | bytes | bytes |
+| 5 | time | an integer: milliseconds since 1970 UTC |
+| 6 | node | 16 bytes, the id of a node of the same space |
+| 7 | member | 32 bytes, the identity id of one of the space's members |
+| 8 | file | a [blob reference](blobs.md#references) |
+| 9 | record | a record, checked only as being one |
+
+A field that is a list holds a list of values of its type, and nothing else.
+
+**The words** are text with no markup, written by these rules, so that one
+text has one encoding: UTF-8 with no byte order mark; each line, the last
+included, ending in a single line feed, never a carriage return; single
+spaces only; no space at the start or the end of a line; and no control
+character but the line feed.
+
+**Malformed.** A document is malformed, and is no document, when it is not
+one canonical record of kind 14; when a field in these tables has another
+type; when it has no name, no sentence, no words or no kinds; when a
+translation has no language, or has a parent or sharing; when two kind records have one
+kind, or two field records of one kind one key; when a kind is 0, a key 15,
+or a type not in the table; when a place names a kind this document or that
+ancestor does not have, or a document that is not its ancestor; when a
+child's parent is itself or one of its own descendants; or when the words
+break the rules above. A service never uses a malformed document, from a
+program or from a space.
+
+### Families
+
+A document that names a parent in field 3 is a **child** of it; an
+application with its children, and theirs, is a **family**, and the one at
+its top, with no parent, is its **root**.
+
+- **A child adds its own nodes, and nothing else.** A space names kind `n`
+  of the root as the integer `n`, and kind `n` of a child as the 32 bytes
+  `BLAKE3(child's name || varint(n))`, so no two documents' kinds meet. A
+  child declares no field on a kind of another document, and changes no
+  meaning of one.
+- **A space names its root.** `start` field 1 of a space of a family names
+  its root. Nothing names the children a space holds but their nodes.
+- **A change of meaning is a new root**, to which a space moves by
+  [succession](spaces.md#succession).
+
+### What state takes from it: nothing
+
+State never depends on an application document. A node of a kind no
+document declares, in a place its record does not list, or with a field of
+the wrong type, is in the state like any other, as the
+[shared ops](state.md#operations) have it for any kind. The kinds and
+fields of an application are not a profile's restrictions in the sense of
+[state.md](state.md#operations): no op in a space of an application violates
+the profile because of what its document says, and a field of type node
+names no node there, so that whether an entry is accepted for state never
+waits on a document. A program is given such a node marked as not fitting
+its documents ([apps.md](apps.md#the-application-interface)).
+
+### What the writer's service checks
+
+Before it signs an entry a program asked for, the writer's own service
+checks every op against the documents the program implements and is
+approved for, with their ancestors, and refuses the entry, saying which op
+and why, unless:
+
+- it is one of `create`, `set`, `move`, `delete` and `restore`;
+- a `create` makes a kind those documents declare, in a place its record
+  lists, with only fields its record declares, each of its type; and of an
+  author-owned kind with field 15 = 1, which the service writes itself;
+- a `set` or `move` is of a node whose kind, and every field it holds, the
+  program knows from those documents, and a `set` gives a declared field a
+  value of its type, or clears it; a `move` takes it to a place its record
+  lists;
+- a `delete` or `restore` is of a node of a kind the program knows. What is
+  beneath the node goes with it, restorably, as any delete takes it.
+
+The person, in their own window, may delete or restore any node. These
+checks are local, made by the writer's service only; another device never
+makes them of entries it receives.
+
+### Document nodes
+
+So that a member whose device has no program for an application still sees
+what a space is, a space holds a **document node** for each application
+used in it: kind 0, in every space of an application, under the root.
 
 | Field | Value |
 |---|---|
-| 1 | list of `{1: endpoints, 2: host static X25519 key, 3: delivery token}`, one per host, those the person prefers first |
+| 1 | the document's name (32 bytes) |
+| 2 | the document: its encoding (bytes) |
+
+The root's document node is created in the space's genesis. A child's is
+created by the writer's service in the entry where a node of a kind of that
+child is first created in the space, where the space has none for it yet.
+A service may create one for a translation beside it. No document declares
+kind 0, so no program changes a document node.
+
+A service uses a document node only when `BLAKE3` of field 2 is field 1,
+and field 2 is a document that is not malformed. Nothing depends on
+document nodes: state, validity and sync are the same without them.
+
+### Translations
+
+The original words prevail. A **translation** is a document of its own,
+with field 7 naming the original and field 8 its language: its name,
+sentence and words are in that language, and its kinds are the original's,
+with the same kinds, places, author-owned marks, and fields with the same
+keys, types and lists; only their names differ. It has no parent and no
+sharing. A translation whose kinds are not so is not a translation of that
+document, and a service shows nothing of it. Software shows the words of a
+translation from an approved program first, then one from a document node
+of the space, then the original's.
+
+## Reach
+
+A reach node (normative) is one identity's own entry in this space: how
+to reach them, and what else they tell its members about themselves
+([D74](../decisions.md)):
+
+| Field | Value |
+|---|---|
+| 1 | list of host entries, one per host, those the person prefers first |
+| 2 | presence secret (32 bytes), set only in a relationship, and only where the other is a trusted contact ([hosts.md](hosts.md#local-discovery)) |
+
+A **host entry** is:
+
+| Key | Field |
+|---|---|
+| 1 | endpoints ([hosts.md](hosts.md#grants)) |
+| 2 | the host's static X25519 key |
+| 3 | delivery token |
+
+**What goes where.** Whatever a device would dial goes in field 1, as an
+endpoint, under a [carrier](evolution.md#carriers-are-named-by-hash) named
+by hash where it is not UDP or TCP: a carrier says only how to try, never
+whom to trust. Anything else a capability needs here, a secret, a key, a
+consent, is a field of its own: one the base defines, or one an extension
+defines, keyed by its name ([evolution.md](evolution.md#fields-in-a-base-node)).
+The node is what is [deposited](hosts.md#telling-others-where-to-reach-you)
+in mailboxes when hosts change, so it has to fit in one envelope: field 1
+above all, and anything added beside it is kept small, or kept elsewhere.
 
 Every identity has one in every space, from the start
 ([state.md](state.md#nodes)): it is not created, moved or deleted, its id

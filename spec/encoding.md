@@ -64,6 +64,14 @@ top-level value when the context says the input is one value.
 Nesting depth MUST NOT exceed 32. Each context that carries values states
 its maximum size.
 
+Every item of a list and every field of a record takes at least one byte.
+So a length or count larger than the bytes left in the input is malformed,
+and a decoder MUST reject it on reading the header, before allocating
+anything for the value. The input is what the context hands the decoder as
+one value: a message, a file, or the contents of a bytes field that holds
+an encoding. A value is read in one forward pass, and no header can make a
+decoder allocate for more than the input holds.
+
 ## Kinds
 
 The first field of every stored or transferable object is key `0`, the
@@ -72,7 +80,7 @@ within that service; the service, named when the stream opens, says which
 table applies. Core
 kinds are small unsigned integers listed in the registry below, fixed by the
 frozen base protocol. Every other kind is a 32-byte bytes value: the BLAKE3
-hash of the document that defines it, whether an application's schema or a
+hash of the document that defines it, whether an [application](profiles.md#applications-normative) or a
 [protocol extension](evolution.md). Op records follow the same rule: key `0`
 is a small integer defined by the base, or the 32-byte name of an extension.
 No registry is needed for anything but the base, and the base never grows.
@@ -146,11 +154,23 @@ value   = uint | neg | bytes | text | list | record
 uint    = digits                         ; 42
 neg     = "-" digits                     ; -5
 bytes   = "h'" hexdigits "'"             ; h'00ff', lowercase
-text    = JSON string                    ; "hi\n"
+text    = '"' *char '"'                  ; "hi\n"
 list    = "[" [value *(", " value)] "]"
 record  = "{" [field *(", " field)] "}"
 field   = digits ": " value              ; {0: 3, 1: "x"}
 ```
+
+Text is written between double quotes, each character as itself in UTF-8,
+except:
+
+| Character | Written |
+|---|---|
+| `"` | `\"` |
+| `\` | `\\` |
+| line feed, U+000A | `\n` |
+| any other control character: U+0000 to U+001F, U+007F to U+009F | `\u{` its code point in lowercase hex, without leading zeros, `}`: `\u{9}` for a tab, `\u{7f}` |
+
+So every text value has one rendering.
 
 A tool that knows the schema MAY show field names instead of keys
 (`{kind: 3, name: "x"}`). That is a display form and is never hashed.
@@ -172,7 +192,8 @@ A tool that knows the schema MAY show field names instead of keys
 | 11 | envelope | [hosts.md](hosts.md#envelopes) |
 | 12 | bundle | [sync.md](sync.md#sneakernet-and-delay-tolerant-carriage) |
 | 13 | canonical state | [state.md](state.md#canonical-state) |
-| 14–63 | reserved for this specification, until the base is frozen | |
+| 14 | application document | [profiles.md](profiles.md#applications-normative) |
+| 15–63 | reserved for this specification, until the base is frozen | |
 
 Operation records inside entries carry their own small `op` numbers, defined
 in the document that defines the entry.

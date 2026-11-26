@@ -105,10 +105,40 @@ A person's own devices help each other ([D49](decisions.md)), and trusted
 contacts can ([D50](decisions.md)). One more thing could make hosts matter less
 still.
 
-A device could open its own port with UPnP, NAT-PMP or PCP, which would make an
-ordinary device reachable with nobody setting anything up, and so close most of
-what is left of the need for a host. Not every router allows it, and it needs
-testing on real ones.
+A device can open its own port with UPnP, NAT-PMP or PCP, which makes an
+ordinary device reachable with nobody setting anything up, and so closes most of
+what is left of the need for a host. Asking is how a device does its own part,
+not protocol; what it does with the address it gets is
+([hosts.md](spec/hosts.md#a-device-that-can-be-reached-names-itself), D72).
+The reference service asks by PCP, then NAT-PMP, then UPnP, renews at half the
+lifetime, and asks again when its port moves. Not every router allows any of it.
+
+On the home pfSense (2026-11-19) PCP was answered at once, and the mapping was
+renewed every hour. A device listening on 7171 behind a host's static forward
+on 7171 was given outside port 7171 too, and the forward still won, so the
+mapping led to the host. So the reference service is to:
+
+- give back a mapping whose outside address is one where another of the
+  person's devices is reached, and ask for another outside port;
+- keep the outside address with what it saves about its own devices, not
+  only in what it presents over live sessions, which a device leaving home
+  took nothing of;
+- name itself in its reach nodes with it.
+
+A device outside the home network has since reached one behind a PCP
+router this way in the lab, with no relay. Since 2026-11-20
+([D76](decisions.md)) a device asks a router only on a network its person
+has said is theirs, which is their consent both to the port and to naming
+it: a guest does not open ports on someone else's router. Each device has
+its own setting for this in network settings, and one switch turns off
+asking any router at all.
+
+The better answer is a router that knows Cardinal, and Daniel means to
+build one. Then whoever owns the network sets its policy: the router holds
+grants for the identities its owner trusts to use it as a way in, rather
+than giving a port to any device that asks, and it could forward a port to
+help a friend's device connect. A cousin's router would let in whom the
+cousin chose.
 
 A router could also be a small host itself, as a package for pfSense or OpenWrt
 to begin with. It already has the public address, so it needs no forwarded port,
@@ -116,6 +146,23 @@ and two friends' routers could be each other's way in. It is safe to leave
 listening because it answers no stranger: rejecting one costs a single keyed hash
 ([link.md](spec/link.md#silence-and-cookies)), which hardware could do on the
 port.
+
+## A mesh of phones
+
+Bluetooth reaches only as far as the next device ([carriers/ble.md](carriers/ble.md)).
+The Bluetooth SIG's mesh (managed flooding with a hop limit, addresses
+handed out by one provisioner, one network key shared by all, a few bytes
+per message) is built for lights and switches, and fits none of this. A
+Cardinal mesh would be store and forward of the sealed envelopes mailboxes
+already take: each device in range a small travelling mailbox. Envelopes
+would be addressed by a rotating drop tag derived from the space's key, so
+only members make or recognize it and a carrier learns nothing of who it
+is for. Both ends hold the space's key already, so a field of the reach
+node, keyed by the mesh document's name
+([evolution.md](spec/evolution.md#fields-in-a-base-node)), need say only
+whether this person accepts envelopes carried by others, and how large:
+their consent for strangers' phones to carry their mail. Sketched
+2026-11-20 ([D74](decisions.md)); not designed.
 
 ## Post-quantum signatures
 
@@ -168,6 +215,20 @@ both members' software names; what remains to specify is the policy field
 that lets it do so without asking each time, and how the two agree on the
 schedule. See
 [decisions.md](decisions.md) D4.
+
+## Reconciling with less traffic
+
+An open idea, for the sync measurements still to be made. Rateless
+invertible Bloom lookup tables (Yang, Gilad and Alizadeh, "Practical
+Rateless Set Reconciliation", 2024) let one side send coded symbols, as
+many as it takes, until the other can decode the difference between the
+two sets: about one round trip, with traffic that grows with the
+difference rather than with the sets. That could serve long-delay links
+better than a [summary](spec/sync.md#long-delays), which sends a short id
+for everything held, and ordinary links better than the drill-down, which
+takes a round trip per level. It would be a new sync op beside the two,
+with the exact drill-down still the backstop. Worth trying once there are
+measurements to compare it with.
 
 ## Keeping without a full copy
 

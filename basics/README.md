@@ -41,6 +41,9 @@ The same as any application's.
 | [voice.md](voice.md) | the sound of a call | draft; built in the three Cardinal clients, by agreement among them and not yet by name |
 | [mail.md](mail.md) | letters with a subject, kept in threads | draft; not built |
 | [card.md](card.md) | the name and picture a person shows their contacts, earlier names, and mentions | draft; not built |
+| [clipboard.md](clipboard.md) | copied on one of a person's devices, pasted on the others | draft; built in the reference service and its command line, by agreement and not yet by name |
+| [calendar.md](calendar.md) | events, one calendar to a space, in RFC 5545's values | draft; built in the reference service's command-line calendar |
+| [meals.md](meals.md) | what a household eats, day by day | draft; not built |
 
 ## What is not here
 

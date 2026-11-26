@@ -117,8 +117,19 @@ varint(power) || encoding of link key`, where `binding` is the identity id,
 or, in the genesis entry, the root key. It proves the device consented to
 join this identity with that power, and it stops anyone from listing
 someone else's device in their own log, or replaying its consent at another
-power. Verifiers MUST reject an `add_key` without a valid proof, except for
-the genesis root key, whose proof is the genesis signature.
+power. Every `add_key` MUST carry a valid proof, except the genesis root
+key's, whose proof is the genesis signature. A root has no link key, so its
+proof ends at `varint(power)`.
+
+**An op not written as its table says is allowed to no key**: an `add_key`
+without a valid proof, of a device or admin key without a link key, of a
+root without a recovery public key, or with a power other than 1, 2 or 3;
+an op with a [malformed](crypto.md#hybrid-public-keys) hybrid public key
+in any field, such as a link key whose ML-KEM half fails its check;
+and an op the table does not define, unless it is an op of an extension
+the entry's causal past, or the entry itself, declares
+([evolution.md](evolution.md#critical-and-ignorable)). Its entry is invalid
+but stays in the log, and later entries are judged as usual.
 
 **A key is named once.** An `add_key` of a key already named in the entry's
 causal past, by an `add_key` or as a recovery's new root, is invalid, and so
@@ -135,6 +146,10 @@ A **wrap** is the record `{1: target signing key, 2: fingerprint of the
 encryption key, 3: sealed record}`. The sealed record is
 [`seal`](crypto.md#sealing) of the encryption private key material to the
 target's link key, with context `"identity key" || identity id`.
+
+The genesis entry's id covers what it seals, so a context that ends in the
+identity id ends, for whatever the genesis seals, in the genesis root key
+instead, as the proof's binding does.
 
 The genesis entry MUST contain `add_key` for one root key, with its
 recovery public key, MUST be signed by it, and MUST contain `set_recovery`,
@@ -311,9 +326,11 @@ warning, to the person and to their contacts.
 
 The first root key comes from 256 bits of entropy, shown as 24 words from
 the BIP-39 English wordlist, with BIP-39's checksum. The root key seed is
-`derive("root key", entropy)`; the Ed25519 key pair is generated from that
-seed. BIP-39's PBKDF2 step is not used: it adds nothing to 256 bits of
-entropy.
+`derive("root key", entropy)`, and it is the Ed25519 private key of RFC 8032
+(section 5.1.5), from which the key pair follows. BIP-39's PBKDF2 step is not
+used: it adds nothing to 256 bits of entropy. Keys come from the entropy
+alone, so software may accept the words in any case and with any spacing;
+the checksum is always required.
 
 The phrase also gives the **recovery seed**, `derive("recovery key",
 entropy)`, and from it the **recovery key pair**, a
@@ -333,7 +350,7 @@ itself with a new phrase.
 `set_recovery` sets the **recovery policy**: guardians, a threshold, a
 delay, and the guardian key. The log names guardians only as
 [commitments](#hidden-guardians), so nobody learns who they are until they
-act. When guardians are named, the
+act, and then only a [persona](#personas) of each. When guardians are named, the
 threshold MUST be more than half of them and no more than all of them; a
 `set_recovery` that breaks this is never in effect, and a genesis entry that
 breaks it makes the whole log invalid. The recommended default is 3 of 5
@@ -353,16 +370,31 @@ to decide.
 ### Hidden guardians
 
 Whoever wants to take an identity by force goes after its guardians. So the
-log does not name them. Field 1 of `set_recovery` lists one **commitment**
-per guardian:
+log does not name them, and they never act as themselves.
+
+**A guardian acts through a persona** ([D79](../decisions.md)): an
+identity of their own, made for guarding this one person and for nothing
+else ([Personas](#personas)). When someone asks them to be a guardian and
+they accept, their software makes the persona and writes its id and log in
+the relationship the two share, as a guardian persona node
+([profiles.md](profiles.md#guardians-and-recovery-normative)); only the two
+of them see it. The asking is a guardian request node there, shown until
+they answer; accepting needs no request. The policy names the persona, the
+persona is what endorses and confirms, and the persona is what a recovery
+helper meets. Everywhere this document says "guardian" of an identity, as
+an identity that signs, opens a record or writes in its own log, it means
+that guardian's persona for it. A guardian of several people has a persona
+for each.
+
+Field 1 of `set_recovery` lists one **commitment** per guardian:
 
 ```
-commitment = BLAKE3.keyed_hash(salt, "cardinal guardian" || guardian identity id)
+commitment = BLAKE3.keyed_hash(salt, "cardinal guardian" || persona identity id)
 ```
 
 where `salt` is 32 random bytes, different for each guardian and each
 policy. Field 4 lists, in the same order, a **guardian record** for each,
-[sealed](crypto.md#sealing) to that guardian identity's encryption key with
+[sealed](crypto.md#sealing) to that persona's encryption key with
 context `"recovery share" || identity id`:
 
 | Key | Field |
@@ -383,9 +415,26 @@ an identity revealed this way. The model names guardians directly; the
 commitment is how a verifier learns the name ([model/rules.md](../model/rules.md)).
 
 Until a guardian acts, the identity's contacts, co-members, and hosts see
-only how many guardians there are and the threshold. The person's own
-devices know who they are, from the account space. Each guardian knows,
-because the person asked them.
+only how many guardians there are and the threshold. When they act, what
+anyone sees is a persona: an identity that appears nowhere else. Its acts
+are entries in its own log, and travel with it to whoever checks the
+recovery, the other guardians and the person's contacts included, so what
+stays visible is how many guardians acted, and when. The person's own
+devices know who they are, from a guardians node in the account, written
+before the `set_recovery` with the contact and persona of each commitment
+([profiles.md](profiles.md#account)), and from the guardian persona
+nodes. Each guardian knows, because the person asked them.
+
+**A guardian's persona is burned** only when the policy in effect no
+longer names it, so the guardians who acted in a recovery are there to
+confirm the `set_recovery` that follows it. That change, and any change of
+guardians, asks each guardian for a fresh persona, as the person asks them
+to accept the role. The new policy is the only signal, and nothing more is
+written: a guardian's devices sync the person's log as a contact's, and
+when the policy in effect no longer names their persona, and descends from
+one that did, the guardian's software burns the persona and tells the
+guardian, "Ana no longer needs you as a guardian". The person's devices
+stop sending that guardian the sealed account.
 
 ### Guardian decisions
 
@@ -450,6 +499,9 @@ decisions under one policy **in a chain**:
   so it can no longer reach its threshold.
 - It MUST sync the guardian's own log before confirming, so that a
   guardian's phone and laptop cannot confirm opposite decisions unawares.
+  It reconciles the log, and the guardian's account, briefly with each of
+  the guardian's own devices it can reach, and does not wait for one it
+  cannot.
 
 With a majority threshold, two decisions that would freeze the identity
 both need some guardian to confirm both, and the chain rule never lets one
@@ -470,17 +522,72 @@ Everything that follows is what software does, on its own clock. None of it
 affects what a set of entries means.
 
 1. **Recover.** The person's new device generates a new root key and a new
-   phrase. A guardian's device, which holds the identity's log, proposes
-   parents: the latest entries that the person recognizes, leaving out any
-   a thief wrote, and SHOULD leave out changes of the policy that are not
-   yet approved, so that the recovery does not wait on them. The new device signs the `recover` entry, naming the new
-   root, the keys to keep, its link key, and the policy, and the guardian's
-   device appends it to the identity's log.
+   phrase, and a **recovery helper**: an identity of its own, made only to
+   talk to guardians, with no words of its own and nothing it would ever
+   need to merge ([D77](../decisions.md)), a [persona](#personas) the new
+   device holds alone. The helper meets each guardian's persona through an
+   [invitation](contact.md#invitations) that names, in field 9, the
+   identity being recovered, and so has a relationship with each, one per
+   guardian: guardians never share a space through it. Usually the
+   guardian's persona makes the invitation, since the guardian's devices
+   can be reached and a new device often cannot; one the new device makes
+   serves where the two are together, on one network. A recovery needs a
+   network: it is not ruled out over Bluetooth, but waits on a network
+   built on Bluetooth that Cardinal can run over. Neither side learns the
+   other's main identity from the invitation. Guardian software shows the
+   relationship as "recovery for" the person, never as a new contact, and
+   the helper is dropped once the recovery is in effect or given up. What
+   the two carry between them, the guardian's proposal below, the
+   `recover` and every guardian's acts on it, are nodes of that
+   relationship ([profiles.md](profiles.md#guardians-and-recovery-normative)).
+
+   A guardian's device, which holds the identity's log, proposes parents:
+   the latest entries that the person recognizes, leaving out any a thief
+   wrote, and SHOULD leave out changes of the policy that are not yet
+   approved, so that the recovery does not wait on them. It proposes no
+   keys to keep. The new device signs the `recover` entry, naming the new
+   root, its link key and the policy, and no keys to keep (field 2 empty):
+   **every old key is removed, hosts included** ([D80](../decisions.md)).
+   Whatever is kept keeps its power and is wrapped for, and a recovery
+   happens when nobody can tell which old device a thief holds; the
+   person's data comes back from the guardians instead
+   ([Data recovery](#data-recovery)). Guardian software MUST NOT endorse
+   or confirm a `recover` that keeps any key. The guardian's device appends it to the identity's log, and the new device
+   gives the same `recover` to every guardian, and carries each one's
+   endorsement to the others, so that each sees the threshold. An
+   endorsement names only a persona, so none learns who the others are.
+
+   **Nobody can find guardians by asking.** A person has to know who their
+   guardians are, from memory or by asking people. Software answers a
+   recovery invitation only when its person acts on it, and a device whose
+   person is not a guardian of the identity named tells its own person so
+   and sends nothing back: guardians and others look alike from outside.
+   Guardian software shows one recovery of a person at a time, and says
+   plainly when a second one arrives.
+
+   A new device lost before the recovery is in effect is started over: a
+   new root, a new helper, a new `recover`. It holds the key the old
+   `recover` names, and shares are sealed to it, so the person tells each
+   guardian not to confirm the old one, and guardian software, once a
+   guardian says so, never does. It keeps that in the guardian's account,
+   as the setting `guardians: never confirm <id>` = true, where `<id>` is
+   the decision's id in lower-case hex, so that every device of the
+   guardian keeps to it.
 2. **Endorse.** Each guardian, after confirming with the person by whatever
    human means they trust, writes `endorse` in their own log. Before
    endorsing, guardian software MUST show a short fingerprint of `recover`
-   fields 1 and 3, which the person reads from their new device. An
-   endorsement binds nothing. It tells everyone a recovery is wanted.
+   fields 1 and 3, which the person reads from their new device: five
+   words from the BIP-39 English list, the first 55 bits of
+   `BLAKE3("cardinal recovery fingerprint" || field 1 || field 3)`, read
+   most significant first as five 11-bit word indexes, as BIP-39 reads
+   bits. An endorsement binds nothing. It tells everyone a recovery is wanted.
+
+   Software tells the guardian, in plain words, before they endorse and
+   again before they confirm: this gives someone the person's whole
+   identity; it is safest done in person; over the phone or a video call,
+   go ahead only when sure of the voice and face, and after asking
+   something only the person would know; and someone hurrying you is a
+   reason to wait.
 3. **Wait.** When a threshold of guardians has endorsed, the recovery is
    **pending**. Each guardian's software alerts the person's devices and
    waits the policy's delay, on its own clock, from when it saw the
@@ -494,10 +601,13 @@ affects what a set of entries means.
 A change of policy is decided the same way, without step 1: guardian
 software that sees a `set_recovery` alerts the person's devices, waits the
 delay (doubled after an objection), checks with the person, and confirms.
+The check is a fingerprint of the change, which the person reads from
+their own device: five words made as in step 2, from `BLAKE3("cardinal
+change fingerprint" || entry id || each commitment of field 1, in order)`.
 The first guardians, named under a policy with none, are not asked: the
 controller names them. A change that drops every guardian names, in field
 8, the root that will control the policy afterwards: the current root. Guardian software SHOULD still ask each new guardian to
-accept the role.
+accept the role, which is when their persona for the person is made.
 
 Any admin or root key of the identity may append an `object`. It cancels
 nothing and binds no one. It tells guardians that a device the person holds
@@ -509,7 +619,8 @@ When a recovery is in effect:
 
 - its new root key is the identity's root, with the recovery public key in
   its field 5;
-- the device and admin keys in its field 2 keep their powers. A removal of
+- the device and admin keys in its field 2 keep their powers (software
+  keeps none, [above](#how-guardians-act)). A removal of
   one of them in the recovery's causal past no longer counts; removals
   written later apply as usual;
 - every other key added in its causal past is removed, and so is the root
@@ -522,6 +633,20 @@ When a recovery is in effect:
   key chain carries the earlier keys, and SHOULD append a `set_recovery`
   with a new guardian key and shares. That `set_recovery` is a decision like
   any other, and the guardians who just acted confirm it.
+
+**What the person's contacts see.** A contact's software, seeing a
+recovery in effect, says so once, plainly: the person "was recovered by
+guardians they had chosen by" a date, "after" its delay, and "if in doubt,
+check with them in person". Identity entries carry no time, so the date is
+the one this contact's own device first saw the policy the recovery was
+decided under, given as a day in its person's own time. That date proves nothing to anyone else, but it does to
+this person, and a thief cannot move it earlier. Where the device first saw
+the policy together with the recovery, it gives no date, and says that it
+cannot tell when the guardians were chosen, so the person should be
+checked with another way. It cannot say who the guardians were, and that
+is the trade ([D79](../decisions.md)): a contact knows the guardians were
+the person's own choice, made with their own keys before the loss, not how
+far to trust them.
 
 A recovery is never undone. Whether it is in effect depends only on
 confirmations, and a confirmation is judged as of when it was written. A
@@ -555,6 +680,38 @@ Guardian `i`, counting from 1 in the order of field 1, receives the share
 `{1: i, 2: the 32 polynomial values at x = i}`, as field 3 of its
 [guardian record](#hidden-guardians). A guardian whose own encryption key
 changes later still opens its record, through its own key chain.
+
+**The account, held by guardians** ([D80](../decisions.md)). The person's
+devices give each guardian's persona a sealed copy of the account space:
+its entries as a host would hold them, which the guardian cannot read,
+since only the identity's encryption key opens its epochs. They keep it
+current whenever they are in touch with the guardian's devices, through
+the relationship the two share, where a held copy node names it
+([profiles.md](profiles.md#guardians-and-recovery-normative)), and the
+guardian's devices keep it for the persona, as much of it as they choose
+to hold. Chunks the account refers to, such as contacts' pictures, MAY be
+left out. A guardian learns roughly how much the person keeps, from its
+size, and nothing else. In a recovery, each guardian's device gives the new
+device, through the helper, what it holds: the sealed account, and the
+relationship space the guardian shares with the person. Once the new
+device has rebuilt the guardian key, the recovery wrap gives it the
+encryption key, and that opens both. From the account it finds everything
+else, as a device restored from the phrase does
+([hosts.md](hosts.md#restore)), so the person has their contacts, spaces
+and settings back with no host at all.
+
+The account comes back **whole**, as the guardians held it, and so do the
+relationships they give back. Every entry in them was written by a key the
+recovery removed, so the new device keeps all of it, with a `keep` for each
+removed key ([spaces.md](spaces.md#authors)). That keeps too whatever a
+thief changed there with a stolen device before a guardian's copy was last
+brought up to date, which the person puts right by hand. Likewise a
+succession another of their old devices confirmed before the loss stands,
+and the new device lists each for the person to undo
+([spaces.md](spaces.md#a-succession-by-a-device-that-is-later-removed)). Nothing is cut at
+the time the person says their devices were lost: that time would come
+from a lost device's own clock, which a thief can set, and a cut too early
+would lose contacts.
 
 A guardian's `confirm` of a recovery carries, in field 4, their share sealed
 to the link key named in the `recover` entry, with the same context. Shares
@@ -600,6 +757,45 @@ each contact recognizes the new one in person
 ([later.md](../later.md#starting-over)). That is slow on purpose: anything
 faster would work for a thief too.
 
+## Personas
+
+A **persona** is an identity a person holds for one purpose
+([D78](../decisions.md)): guarding one person, an agent that acts for
+them, a helper in a recovery. It is an identity like any other, with its
+own genesis, log and keys, and nothing in it names the person who holds
+it. Others see an identity and what it does, as with any identity.
+
+- **Its keys come back with the person's.** Its root is made from 32
+  bytes of entropy, as a [recovery phrase's](#recovery-phrase) is, and the
+  person's account keeps them in a persona node
+  ([profiles.md](profiles.md#account)), so the person's devices all hold
+  it, and a person restored by any means gets their personas back. It
+  needs no guardians and no sheet of its own: its policy names none. Each
+  of the person's devices that acts as it adds a device key of its own to
+  the persona's log, signed by the persona's root.
+- **It shares nothing with the person's identity that its purpose does not
+  need**: not their keys, hosts, reach nodes, presence secret or spaces.
+  Its devices advertise nothing for it, and it is in no space but those its
+  purpose makes and an account of its own, held by the devices that act as
+  it and shared with nobody. An agent says whose it is where it is added
+  ([apps.md](apps.md#agents-normative-where-marked)); a guardian's persona
+  says nothing.
+- **It can be burned.** When its purpose is over, the person's devices
+  mark it burned in the account, stop acting as it, and leave its spaces.
+  Its id is never used again; its keys may be dropped.
+- **Software shows personas** among the person's own things, as "Yours,
+  for" their purpose, never as contacts, and never in the
+  [one folder](profiles.md#one-folder-for-everything-guidance).
+
+A device that has no account yet, such as a new device in a
+[recovery](#how-guardians-act), holds a persona alone, in its own storage,
+and drops it when the purpose is over: there is nothing to keep it in, and
+nothing of it worth keeping.
+
+Making it hard to tell that two personas, or a persona and its holder,
+belong together is not a goal, and neither is making it easy: a person
+may use them as they like.
+
 ## Distribution
 
 An identity's log is synced, as a set of signed objects, with:
@@ -627,9 +823,15 @@ which are not in the log, or who the guardians are
 Confirmations live in guardians' logs, which a verifier would otherwise not
 know to fetch. Guardian software therefore delivers each `endorse` and
 `confirm`, with the guardian's log up to it, to the guarded identity's
-devices and hosts, which add those entries to the set synced under the
-identity's label. A verifier receives them with the log, and learns who a
-guardian is only from a guardian that has acted.
+devices, which add those entries to the set synced under the identity's
+label, and so give them to its hosts. A verifier receives them with the
+log, and learns who a guardian is only from a guardian that has acted.
+
+Under an identity's label a device keeps another identity's entries only as
+the causal past of an `endorse` or `confirm` that names a decision in that
+log and opens a commitment of its policy. It holds back others, a bounded
+number, until such an act arrives, and neither stores nor serves them
+meanwhile.
 
 ## Display names
 
