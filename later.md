@@ -216,6 +216,53 @@ that lets it do so without asking each time, and how the two agree on the
 schedule. See
 [decisions.md](decisions.md) D4.
 
+## Calls with several people
+
+A call with several people is a
+[group made for the call](spec/profiles.md#a-group-made-for-a-call)
+([D92](decisions.md)). What that leaves for later:
+
+- **A move nobody hears.** A call that moves to a new group is, for now,
+  one call ending and another ringing. A device whose person accepted the
+  new group could instead link to the new call silently, its person still
+  on the old one, and switch when it hears the mover there, as a device
+  [joining again](spec/profiles.md#calls-guidance) already links first and
+  joins once it hears someone. The mover's software picks the moment, so
+  no number of people has to be named.
+- **A move that travels over the live call.** An offer travels through a
+  relationship, so a mover brings along only their own contacts. For the
+  rest of a large call to follow, the move would have to be said on the
+  call itself, to members who are not the mover's contacts, by something
+  each can check.
+- **Ringing a member who is not a contact.** A ring for some of a group
+  reaches only the caller's contacts. Reaching the others takes a ring
+  that members pass on towards whom it names, and that rings nobody else.
+- **Who may send what.** Which formats a member may send, such as a shared
+  screen and call types yet to come, could be values an admin sets on
+  member nodes, which every device checks, since each frame is signed by
+  the device that sent it.
+- **The one in the middle.** Two members who are not each other's contacts
+  hear each other through a member connected to both, usually whoever
+  added them, and lose each other when that member leaves the call. That
+  member's software could say so while it is true, before they hang up.
+
+Two things the specification does not yet say, which this work ran into:
+
+- **A member added without the history.** A group whose policy does not
+  share history gives someone added later only the keys from then on.
+  They cannot open the genesis, nor the entries that gave anyone a role,
+  nor the nodes the group's state is made of, so they can neither judge
+  the group nor compute its state; and a state handed to them whole
+  would hold the very messages the policy withholds. Until that is worked
+  out, nobody is added to such a group. A new space is the way a newcomer is
+  given nothing from before: for a call, a new group, and for a group
+  that is to last, a [succession](spec/spaces.md#succession) with a fresh
+  start.
+- **A call in a group that is succeeded.** A call belongs to one space,
+  and its channels are named from that space's id. Taking someone out of
+  a group, or lowering a role, is a succession, and nothing says what
+  becomes of a call under way when its group is succeeded.
+
 ## Reconciling with less traffic
 
 An open idea, for the sync measurements still to be made. Rateless

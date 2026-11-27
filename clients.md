@@ -15,6 +15,8 @@ in the service, so that every client behaves the same.
 messages and its calls. Files, your devices and adding someone are places in the
 same list. On a phone these are pages. Simple, clean and completely unsurprising.
 Groups are listed with people, most recent first, each with how many are in it.
+A group [made for a call](spec/profiles.md#a-group-made-for-a-call) is not
+among them: it is listed with the person's calls, the most recent call first.
 A group someone added the person to, and an introduction waiting for them, are
 shown above them all until answered.
 
@@ -66,6 +68,12 @@ shown above them all until answered.
 | an introduction | *name* would like you to meet *name*. Meet, No thanks; *name* introduced you to *name*, who said yes. Connect, No thanks; Introduce to…; Ask to meet |
 | how two people met | You used their invitation, They used your invitation, *name* introduced you, *name* introduced you in *group* |
 | a group call | Call everyone; *n* on the call; Leave call |
+| ringing some of a group | Call…, and then who; on a call under way, Add people, who are then rung, and Ring beside someone in the group who is not on it |
+| a group made for a call | listed with calls, under its name; Keep this group, and then it is listed with groups |
+| a group call ringing | *group*; where the service says who, *name* is calling; Looked after by *names* |
+| a ring that joins a group | Answering adds you to *group*. Where the always-on device must be asked about, the words of a group offered, and: Answer and share it, Answer without sharing it, Decline |
+| a group declined on another device while its call rings, or a caller who gives up | the ringing stops, and nothing more is said; only the caller giving up is a missed call |
+| who looks after a group | Owner, Admin, beside a member's name; Make admin |
 
 These are held to the list of words a person never sees.
 
@@ -179,6 +187,16 @@ by what the service holds rather than by what the window shows.
 | Start again says what will be removed, asks first, and clears | | window | logic |
 | Someone who left a group is listed beneath its members, and is not counted | window | window | logic |
 | Remove from group says what the service says, and takes nobody out | window | window | logic |
+| A group made for a call is listed with calls, and Keep this group lists it with groups | | | |
+| Make admin gives a member the role, and the others see it | | | |
+| A call in a group only offered rings, says who is calling and who looks after the group, and answering joins the group | | | |
+| Declining such a call leaves the offer where it was | | | |
+| Answering such a call says that the person was shown they join the group, and without that nothing is joined | | | |
+| Declining the group on another device while its call rings stops the ringing here, and it is not a missed call | | | |
+| A caller who gives up before anyone answers stops the ringing on the devices it rang | | | |
+| Someone added to a call under way is rung, and nobody else is | | | |
+| Calling some of a group rings only them | | | |
+| Add people on a call between two ends it and rings both in a group, and the other person's device rings whichever of the two it heard of first | | | |
 | A plugged-in device carries a group call its person is not on | service | | |
 | A group where everyone knows everyone settles into a tree | service | | |
 | Someone who left a group call joins it again | service | | |

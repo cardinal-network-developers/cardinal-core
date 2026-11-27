@@ -907,7 +907,13 @@ you to Garden club" and writes nothing until the person accepts. Until an
 identity accepts, it holds the space only for reading the offer, and the
 rules below do not apply to it, in either direction, and that includes
 [rotating](#when-to-rotate): whatever becomes due, a device writes nothing
-in a space its person has not accepted, or has declined. The adder delivers
+in a space its person has not accepted, or has declined. To read the
+offer, its devices take the space from the devices of whoever added it,
+and with it the identity logs of everyone the space's entries name, since
+no entry can be judged without its author's. One thing reaches
+a person from a space they have only been offered: a call there from
+whoever added them rings, and answering it is accepting the space
+([profiles.md](profiles.md#calls-guidance)). The adder delivers
 the offer through a relationship it already has with that identity; with no
 relationship, the offer never arrives. An offer is never of an account space
 or a relationship: software refuses one whose genesis has either profile

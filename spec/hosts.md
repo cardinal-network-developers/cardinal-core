@@ -175,6 +175,11 @@ there. No device adds another to a list already set.
 Leaving a space empties the list, and a later offer of the space asks
 afresh.
 
+Where a person joins a group by answering a call in it
+([profiles.md](profiles.md#calls-guidance)), the question is asked where
+the call rings, and its answer goes with the answer to the call. Where
+the person must be asked, answering names no host without their yes.
+
 **A yes is to the space, and to whoever it comes to hold.** Whoever is
 added later reads what is already there, and nothing takes that back: what a
 person agrees to is this space naming their hosts, not a list of its members

@@ -332,6 +332,17 @@ In a [successor](spaces.md#succession) whose old space a device does not
 hold, a carried read marker covers the carried messages up to the one it
 names, in the order the [state ranks them](state.md#canonical-state).
 
+**Which node is the conversation.** The one the genesis created, and no
+other. Of the nodes of kind 1 it is the one created first, the lowest in
+[rank](state.md#canonical-state). A successor carries it with its rank, so
+it is the same node in every space that succeeds this one, and is told
+from the state alone. Any writer can make another node of kind 1; that is
+not it, wherever it is, and software reads nothing from it. It is the
+conversation node wherever it has been moved, and whether or not it has
+been deleted: what is read from its fields, such as a group's name, is
+read all the same, and messages are written under it only while it is not
+deleted.
+
 Editing a message is a `set` on its text. Deleting it is a `delete`. Both
 remain in the history, which is honest about what was said: the members
 already saw it.
@@ -460,8 +471,10 @@ documents only, so that a draft is never the way round writing one down.
 A signal on the ephemeral service is one message on its own stream, the record
 `{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer`,
 3 `end`, 4 `join` or 5 `ongoing`. In a group, `ring` has `4:` the identity
-of whoever called, `join` has `3:` 1 when the device only carries the call,
-and `ongoing` has `3:` 1 when two or more are on the call it names. An `end`
+of whoever called, and `3:` 1 when it is for the people it is sent to and
+nobody else (Ringing some, below); `join` has `3:` 1 when the device only
+carries the call, and `ongoing` has `3:` 1 when two or more are on the call
+it names. An `end`
 that a caller sends to stop a person's other devices ringing has `3:` 1 when
 one of them answered and 2 when one said no, so that none of them counts the
 call as missed; without it, nobody answered.
@@ -476,18 +489,139 @@ the same call, not a second one: the device goes on ringing and answers on
 the session that rang last. A
 device takes a signal only from a member of the space it names, or from one of
 its own person's devices about a group, and ignores one for a call it does not
-know of, unless it is a `ring` or a `join` for a call it would carry.
+know of, unless it is a `ring` or a `join` for a call it would carry. In a
+group its person has been offered and has not accepted, it takes from other
+people only the `ring` of whoever added them, and that caller's `end` of it,
+and from its own person's devices only the `join` of one that answered,
+which stops it ringing (Someone only offered the group, and A caller who
+gives up, below).
 
 A call in a group has no centre, so that no device carries everyone's
 traffic and members who do not know each other can still talk:
 
 - **Ringing.** A device that is rung passes the `ring` on to the member devices
   it has sessions with, other than the one that rang it, once per call,
-  whether or not it rings itself. It rings for a call once, however many
-  members pass it on. A `ring` from one of its own person's devices that names
-  its person as the caller is a call they made, and does not ring; a caller
-  named by anyone else counts for nothing. Rings from one member, passed on or
-  not, count towards how often they may ring.
+  whether or not it rings itself, unless the ring is for some only (below).
+  It rings for a call once, however many members pass it on. A `ring` from
+  one of its own person's devices that names its person as the caller is a
+  call they made, and does not ring; a caller named by anyone else counts
+  for nothing. Rings from one member, passed on or not, count towards how
+  often they may ring.
+- **Ringing some.** A caller may ring some of a group's members and not the
+  rest ([D94](../decisions.md#d94-a-ring-may-be-for-some-of-a-group)). Its
+  device sends a `ring` with `3:` 1 to the devices of the members its
+  person named, and no `ring` to anyone else. A device takes such a ring
+  only from a device of the caller it names, rings for it as for any
+  ring, and does not pass it on. A `ring` that has a `3:` other than 1 is
+  ignored, and a ring that is ignored counts towards nothing, how often a
+  member may ring included. Since nobody passes it on, each one is its
+  caller asking: it rings even where the device has rung for that call
+  before, within how often that member may ring, and so the caller's
+  device sends it once to each device for each time its person asks: once
+  to the device, on one session, however many sessions it has with that
+  device. This is how someone just
+  added to a group whose call is under way is rung, the `ring` naming
+  that call, and how part of a group is called. For now it reaches only
+  members the caller's device has a session with or can find, and those
+  are its person's contacts: a member who is not one cannot be rung this
+  way. Ringing some makes no call of its own. It is a call in the group
+  like any other, rung to fewer: a member who was not rung and calls the
+  group is taken into it, as into any call going on there, and a caller
+  who rings some where a call is already going on joins that one, where
+  their device or one it rings knows of it (Joining again, below).
+- **Someone only offered the group.** Being added to a group is an offer
+  ([Group](#group)), and until its person accepts, a device takes no part
+  in the group's calls: it passes no ring on, links to nothing and carries
+  nothing. One thing reaches its person there, a call from whoever added
+  them ([D93](../decisions.md#d93-a-ring-reaches-someone-a-group-is-offered-to-and-answering-joins-it)).
+  A `ring` rings on such a device when all of this holds:
+
+  - *The offer.* The device holds an offer of a group, written by a
+    contact in the relationship the two share, and in the group that
+    offer names, an entry of that contact's added its person: a valid
+    entry with an `add_member` of them, the genesis included, from which
+    no valid `leave` of theirs descends. Any member who is a contact
+    could write an offer of a group; only whoever added them may ring.
+  - *The group.* The `ring` names the group the offer names, or a group
+    that succeeds it, through any number of successions, each of which
+    the device follows ([spaces.md](spaces.md#following)): an offer of a
+    group is an offer of the group that succeeds it. The group the `ring`
+    names has not ended: a `ring` in a group that has been succeeded does
+    not ring.
+  - *Its members.* The device holds the group the `ring` names, and it
+    has opened and shows that contact and its person as members who have
+    not left.
+  - *The caller.* The `ring` comes from a device of that contact, and
+    names them as its caller.
+  - *No decline.* The person has not declined the group, nor one that it
+    succeeds.
+
+  That contact may ring this person as in any call between the two, so
+  nobody rings who could not before. A ring there from anyone else, or
+  one that a member passed on, does not ring. The offer and the ring
+  travel apart, so a ring can come before the offer has, or before the
+  group has opened: a device keeps such a ring, where it comes from a
+  contact's own device and names them as its caller, only the last from
+  each contact, and rings once the rest holds. Its time runs from when it
+  came: kept for no longer than a call rings, it rings for what is left
+  of that. It counts once, when it comes, towards how often that contact
+  may ring.
+
+  **It rings only while all of this holds.** A device ringing for such a
+  call stops as soon as it finds that any of the above no longer holds:
+  its person declined the group, on that device or on another of theirs,
+  the caller left the group, or the group was succeeded or ended.
+  Declined, the call was declined; otherwise it was missed. A group that
+  its person joined meanwhile, on another of their devices, is no such
+  thing: the call rings on, as a call in a group they are in. And all of
+  the above is checked again when the call is answered, not only when the
+  `ring` came: where any of it no longer holds, the answer fails and
+  joins nothing, and the device stops ringing.
+
+  **Answering is accepting the group.** Software says so where the call
+  rings, and takes no answer that does not say the person was told
+  ([apps.md](apps.md#requests), `call-answer`). The device joins the
+  group as it would on its person's word ([Group](#group)), writing what
+  joining writes, with their answer about naming their hosts where they
+  must be asked ([hosts.md](hosts.md#telling-others-where-to-reach-you)),
+  and then joins the call. Where the group cannot be joined for a reason
+  that may pass, as when a question is still unanswered, the call is not
+  answered, and goes on ringing. Where the call stops ringing while the
+  group is being joined, the group stays joined and the answer fails:
+  what was written stays written. Saying no to the call is not saying no
+  to the group: it writes nothing, and the offer stays until the person
+  joins the group or declines it.
+- **A ring that comes before a call has ended.** A call between two
+  people that is to take in others is ended, and its people are rung in a
+  group ([Group](#a-group-made-for-a-call)). The caller's device ends the
+  one call and then rings the other, and does nothing more for it. But
+  the `end` and the `ring` travel apart, and the `ring` can come first,
+  to a device still on the first call. So the device that is rung waits.
+  A device on a call between two people keeps a group's `ring` that comes
+  from a device of the person it is on that call with, and names them as
+  its caller, and rings once that call has ended. It keeps only the last
+  such ring. Its time runs from when it came: kept for no longer than a
+  call rings, it rings for what is left of that, and where the call
+  between the two has not ended by then it is dropped, and nothing rings,
+  as for any group's `ring` that finds a device on a call. A ring kept
+  for this may be kept for an offer too, as above: it rings once nothing
+  holds it back.
+- **A caller who gives up.** A device that called, and leaves the call
+  having heard nobody else on it, sends an `end` for the call, with no
+  `3:`, to each device it rang: whether it rang the whole group or some
+  of it, and whether its person ended the call or it rang out. A device
+  ringing for that call stops when such an `end` comes from a device of
+  the caller, where a `ring` for the call had reached it from one of that
+  caller's own devices, and counts the call as one nobody answered; a
+  device keeping a ring for that call, until it can ring, drops it. A
+  device that carries the call, and hears someone on it other than the
+  caller, takes the `end` for the caller leaving a call that goes on, and
+  rings on: on the wire the two are the same `end`. An `end` from another
+  member's device stops no ringing: a member who only passed a ring on
+  cannot take it back from anyone. So a device rung only by a ring passed
+  on is not told, and rings until it stops by itself. Where someone else
+  is on the call, the caller leaving ends nothing, and those still
+  ringing may yet join.
 - **Links.** A device on the call sends `join` on each of its sessions with
   members' devices, its own person's other devices among them. A device on the
   call answers a `join` it had not had on that session with its own, and from
@@ -510,9 +644,11 @@ traffic and members who do not know each other can still talk:
   the group's members, as their logs say, before doing anything with it, so
   nobody can speak as someone else, even one that comes straight from the
   device whose voice it is, since it goes on to others who will check it too.
-  A frame that fails goes nowhere. Since a device passes on only what it
-  checked, one whose signature fails against a key the receiver holds was made
-  up by the device that sent it, and that link is let go. A device remembers
+  A frame that fails goes nowhere, so someone just added is heard by a
+  device once it holds the entry that added them, and their log. Since a
+  device passes on only what it checked, one whose signature fails against
+  a key the receiver holds was made up by the device that sent it, and that
+  link is let go. A device remembers
   which of each voice's last 512 numbers it has seen, and a frame further
   behind than that is old. A device's first frame on a call has as its number
   the time in fiftieths of a second, so one that left and came back goes on
@@ -596,8 +732,10 @@ It has the relationship kinds, and these:
 
 The conversation node's field 1 is the group's name, and its field 2 says
 whether members are introduced through the group (bool, true if absent). Only
-an admin's or the owner's `set` on that field counts, and only theirs on a
-member node: software ignores the others.
+an admin's or the owner's `set` on these fields counts, and only theirs on a
+member node: software ignores the others. Its field 3 says that the group
+was [made for a call](#a-group-made-for-a-call) (bool, false if absent). It
+has a rule of its own: it counts only as the group's genesis wrote it.
 
 Its shared folder is the group's folder in the one folder, under `Groups`
 ([above](#one-folder-for-everything-guidance)).
@@ -608,7 +746,8 @@ records which entry wrote each value but not who, so a member who never
 held the old space could not tell an admin's value from one to ignore. In
 a successor, the values these fields carried count for nothing. The owner
 sets each of them again in the successor's genesis: the group's name,
-whether it introduces, and every carried member node's fields.
+whether it introduces, whether it was made for a call, and every carried
+member node's fields.
 
 - **Adding someone** is one entry: `add_member`, with the current epoch key
   wrapped for them ([spaces.md](spaces.md#distribution)), and a member node
@@ -626,9 +765,22 @@ whether it introduces, and every carried member node's fields.
   leaves the node unset, and where they do not want every member to have
   their hosts, it writes their no
   ([hosts.md](hosts.md#telling-others-where-to-reach-you), [D75](../decisions.md)). Declining
-  writes nothing there. Their devices fetch the group from the adder's, and give
-  nothing of it to anyone until it opens and shows them both as members: an
-  offer can name any space at all.
+  writes nothing there. Their devices fetch the group from the adder's, and
+  with it the identity logs of everyone its entries name, which the
+  adder's devices give them for this: its owner may be nobody they know,
+  and without the owner's log the group cannot be judged, nor the offer
+  shown. They give nothing of it to anyone until it opens and shows them
+  both as members: an offer can name any space at all. Until they join,
+  one thing reaches them from the group: a call there from whoever added
+  them rings, once the group has opened, and answering it is joining
+  ([Calls](#calls-guidance)).
+  An offer of a group is an offer of the group that succeeds it. Where a
+  group someone has been offered is succeeded, by a successor that still
+  names them, their device follows it where a member's would
+  ([spaces.md](spaces.md#following)), and the offer stands for the
+  successor, unanswered as before. Following is not accepting: nothing is
+  written for it, in the group or in the account, until the person
+  answers the offer.
 - **Removing someone** is the owner [succeeding](spaces.md#succession) the
   group with one that leaves them out. Everyone else's devices follow without
   asking, and the conversation, the files and the members carry over, so the
@@ -681,6 +833,92 @@ whether it introduces, and every carried member node's fields.
   to connect: an admin or the owner introduces them as in
   [contact.md](contact.md#introductions), and their software does so unasked
   unless it has been told otherwise, so a group lets people meet.
+
+### A group made for a call
+
+A call with more than two people is a call in a group
+([Calls](#calls-guidance)). Nothing joins two calls together, and no device
+stands between people who share no space. Where no group holds just the
+people wanted, software makes one for the call: a group like any other,
+whose genesis sets the conversation node's field 3 true
+([D92](../decisions.md#d92-a-call-with-several-people-is-a-group-made-for-the-call)).
+Those on the call share its conversation and its folder, during the call
+and after it.
+
+The field changes nothing about how the group works. It says what the
+group is for, and software goes by it in these ways and no others:
+
+- **Whether it is one.** A group is made for a call while field 3 of its
+  conversation node holds exactly one value, the group's own genesis wrote
+  that value, and it is the bool true. The state says which entry wrote
+  each value of a field ([state.md](state.md#canonical-state)), and the
+  genesis is the entry whose id is the space's, so this is read from the
+  state alone, whoever wrote what and whatever role they hold. Any other
+  write to the field, by anyone and of any value, a clearing `set`
+  included, replaces what the genesis wrote or stands beside it. Either
+  way the group is an ordinary one from then on, and nothing in the same
+  space sets the mark again. Only a write that stops counting is undone,
+  as any entry is when the key that signed it is removed and nothing
+  witnesses it ([spaces.md](spaces.md#which-entries-are-valid)): the field
+  is then as if it had not been written. A value that a successor carried
+  was written in another space, so a successor is made for a call only if
+  its own genesis sets the field true; the owner's software does so where
+  the group it succeeds was one at the cut, and not otherwise.
+- **Listed with calls.** Software lists such a group with its person's
+  calls, by when it last had one, and not among their groups. Nothing in a
+  space records a call, so each device keeps this for itself: for every
+  group it holds or is offered, the last call there that it made, rang
+  for or was on, never one it only carried, when that call ended on it,
+  and how. That is kept on the device, across restarts, and sent nowhere.
+  It follows a group to the group that succeeds it, so that a group
+  someone was taken out of is not one that never had a call; and a call
+  under way when its group was succeeded is noted, when it ends, for the
+  successor.
+- **Left when software chooses.** Software may leave such a group without
+  being asked. Whether it does, and when, is the software's own choice:
+  this specification names no time. It leaves as anyone leaves a group
+  ([above](#group)): an owner's software first makes someone who stays an
+  admin, and what the device holds of the group is kept or deleted as its
+  person chooses, never because software left.
+- **Kept by setting it false.** "Keep this group" is a `set` of field 3
+  to false. From then on the group is an ordinary one, for every member:
+  it is listed with groups, no software leaves it by itself, and nothing
+  in that group makes it a call group again. Software writes false, so
+  that the state shows what was meant; a clearing `set`, or any other
+  value, reads the same. Software offers this to the owner and the
+  admins, as it offers the group's other settings, though whose write it
+  is plays no part in the reading.
+- **Adding to the call is adding to the group**, by whoever may: the owner
+  and the admins. Whoever is added is offered the group. Where a call is
+  under way, whoever added them rings them into it, and rings nobody else
+  ([Calls](#calls-guidance), Ringing some), and they answer or do not.
+  The owner or an admin makes a member an admin by adding them again with
+  that role. Taking a role back, like taking someone out, is the owner's
+  [succession](spaces.md#uses).
+- **A call between two people is not widened.** It is in their
+  relationship and stays there. To bring someone in, software makes a
+  group of everyone wanted, ends the first call and rings the group. The
+  person who was on the first call is offered the group like anyone, and
+  answers the new call or does not: having been on the first is no
+  consent to the group. Their device rings for the group once the first
+  call has ended there, whichever of the two it heard of first
+  ([Calls](#calls-guidance)).
+- **What someone added later reads.** A group shares its history with
+  those added later unless its policy says otherwise
+  ([spaces.md](spaces.md#distribution)), so someone added to a call reads
+  what its group held before they came. A group can be made with a policy
+  that does not share it. Someone added to such a group is given the keys
+  from that entry on, and can open nothing from before it, the genesis
+  included. How they then judge the group, and what they are given of its
+  state, this specification does not yet say
+  ([later.md](../later.md#calls-with-several-people)). Until it does,
+  software adds nobody to a group that does not share its history, nor
+  adds back someone who left it: whoever is to join its call is rung in a
+  new group, which gives them nothing of the old one.
+- **Files.** A call group's files are its shared folder, in `Groups` under
+  its name, as any group's are. They stay with that group and move only as
+  it does, by [succession](spaces.md#succession): a call that moves to a
+  new group takes no files with it.
 
 ## Public
 
