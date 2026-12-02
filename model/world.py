@@ -611,3 +611,17 @@ def may_confirm(world, view, guardian, d):
         if is_change(w[x]) and not dead(x):
             return False
     return True
+
+
+def counts_on_settings(world, space, x):
+    """Whether what `x` sets, deletes or restores of a group's member and
+    conversation nodes counts: its author was an admin or the owner in its
+    causal past (profiles.md#group). The genesis counts whole."""
+    here = {y: e for y, e in world.entries.items() if e.log == space}
+    if x == space:
+        return True
+    valid = {y for (y,) in evaluate_space(world, space, list(here))["valid"]}
+    who = here[x].author
+    return x in valid and any(
+        y in valid and op[0] == "add_member" and op[1] == who and op[2] >= 2
+        for y in ancestry(here)[x] for op in here[y].ops)

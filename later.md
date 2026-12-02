@@ -133,7 +133,7 @@ it: a guest does not open ports on someone else's router. Each device has
 its own setting for this in network settings, and one switch turns off
 asking any router at all.
 
-The better answer is a router that knows Cardinal, and Daniel means to
+The better answer is a router that knows Cardinal, and the author means to
 build one. Then whoever owns the network sets its policy: the router holds
 grants for the identities its owner trusts to use it as a way in, rather
 than giving a port to any device that asks, and it could forward a port to

@@ -9,7 +9,7 @@ import sys
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from world import Builder, may_confirm  # noqa: E402
+from world import Builder, counts_on_settings, may_confirm  # noqa: E402
 
 SCENARIOS = []
 
@@ -1037,6 +1037,29 @@ def a_keep_for_its_own_key_keeps_nothing():
     assert ("self",) in r["author_ok"] and ("end",) not in r["author_ok"], r
     b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("end",))], parents=["on"], head="rm")
     assert ("end",) in b.sp("S")["author_ok"]
+
+
+@scenario
+def a_group_s_settings_take_the_word_of_an_admin_of_the_time():
+    # Before the promotion, or beside it, a writer's word does not count,
+    # and the promotion changes nothing about it. After it, it does.
+    b = Builder()
+    people(b, "Ana", "Ben")
+    b.space("G", "Ana", "aAna")
+    b.swrite("G", "add", "Ana", "aAna", [("add_member", "Ben", 1)])
+    b.swrite("G", "early", "Ben", "aBen", [("app",)])
+    b.swrite("G", "raise", "Ana", "aAna", [("add_member", "Ben", 2)])
+    b.swrite("G", "beside", "Ben", "aBen", [("app",)], parents=["early"])
+    b.swrite("G", "own", "Ana", "aAna", [("app",)])
+    b.swrite("G", "after", "Ben", "aBen", [("app",)])
+    said = {x for x in ("G", "early", "beside", "own", "after")
+            if counts_on_settings(b.w, "G", x)}
+    assert said == {"G", "own", "after"}, said
+    # an admin cannot raise themselves in the entry that speaks
+    b.space("H", "Ana", "aAna")
+    b.swrite("H", "a", "Ana", "aAna", [("add_member", "Ben", 1)])
+    b.swrite("H", "self", "Ben", "aBen", [("add_member", "Ben", 2), ("app",)])
+    assert not counts_on_settings(b.w, "H", "self")
 
 
 def main():

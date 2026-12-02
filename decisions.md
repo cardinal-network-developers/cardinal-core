@@ -1834,10 +1834,10 @@ nobody else.
 
 **Replaces.** No stated line. profiles.md held whatever had been built.
 
-**Why.** Daniel, 2026-11-13: without a clean cutoff the scope grows too
+**Why.** The author, 2026-11-13: without a clean cutoff the scope grows too
 large, and with too little shared, software stops working together; and
-what a call holds will change, with VR and with codecs made on the fly. His
-condition on Basics: "What implementers end up accepting is the standard
+what a call holds will change, with VR and with codecs made on the fly. The
+author's condition on Basics: "What implementers end up accepting is the standard
 for those who decide to use those implementations", and they keep the same
 "no special codes" rule as anyone.
 
@@ -1890,13 +1890,13 @@ attendees, or a new folder and the files in it. Without this each is two
 entries, and what an entry promises, all or nothing, does not cover the
 pair.
 
-Daniel asked whether the pointer or the thing it points to is what gets
+The author asked whether the pointer or the thing it points to is what gets
 signed. The pointer is, and it cannot be otherwise: the id comes from the
 hash. It is bound all the same. Nothing in an entry is hashed or signed on
 its own; the op list and its order are, once. An index and the entry's id
 are exactly what the node's id is computed from.
 
-The earlier design, his Hashable String Bundles, bound related records the
+The earlier design, the author's Hashable String Bundles, bound related records the
 other way: each record had its own hash, the same inside a bundle or out of
 it, so one could name another by hash and the bundle could be taken apart.
 A node cannot be named by its content, because it changes, and because two
@@ -1992,7 +1992,7 @@ on anything else.
 the two sync apart: a device that had the space's news and not the
 account's saw an empty list against an old yes, and named the hosts again
 (review of 2026-11-14, P10). Kept in the list, answer and effect cannot
-differ. Daniel, 2026-11-15: the list should say only that no device is
+differ. The author, 2026-11-15: the list should say only that no device is
 selected, so that declining and having none look the same to the others;
 the order is worth keeping because the person knows what nobody can
 measure, such as which host is a friend's favour; and a table of carrier
@@ -2025,7 +2025,7 @@ added later".
 addition and set nothing in the reach node until they answered, and the
 reading of the next `set` as that answer.
 
-**Why.** Daniel, 2026-11-15: a group is trusted or it is not. That it can
+**Why.** The author, 2026-11-15: a group is trusted or it is not. That it can
 grow was the risk from the start, and it is bounded, because being added
 takes an admin's word; what matters is that addresses cannot be scanned
 for free, not that none ever spreads. The old rule also protected little:
@@ -2054,7 +2054,7 @@ it is revoked.
 by any device, and the rule that a device seeing two lists sets the one
 result.
 
-**Why.** Daniel, 2026-11-16: an always-on device is not special, only on
+**Why.** The author, 2026-11-16: an always-on device is not special, only on
 more and easier to reach, and that should be discovered, not asserted; the
 list is a handy recommendation where no route is known, with no guarantee.
 The tidying it replaces was the part that kept breaking. Each device
@@ -2086,7 +2086,7 @@ history of a contact's names, and mentions by identity are Basics
 **Replaces.** The one configured name that was both the device's name and
 the name the person suggested for themselves.
 
-**Why.** Daniel, 2026-11-17: the suggested petname in invitations came
+**Why.** The author, 2026-11-17: the suggested petname in invitations came
 from the device, so a phone was named after its person and a machine set
 up without a name introduced its person as "this device". A picture is
 part of who someone claims to be, as a name is: someone who keeps changing
@@ -2114,7 +2114,7 @@ live sessions, to the device's own devices and its hosts.
 
 **Why.** On the home pfSense, 2026-11-19, the router gave a device a port
 at once, and it did nothing: the laptop left home without the address, and
-contacts never heard of it. Daniel's design: a device that has an address
+contacts never heard of it. The author's design: a device that has an address
 publishes it, through the reach nodes it already keeps, and its services
 need not be trusted or used by anyone. It is just that at times it is the
 best there is. As with D70, the list is a recommendation and a device
@@ -2141,7 +2141,7 @@ packets (RFC 7741) ([basics/video.md](basics/video.md)). Drafts are named
 `BLAKE3("cardinal draft format: " || short name)` until published, and only
 in software not yet released to the public.
 
-**Why.** Daniel, 2026-11-20: VP8 is fine for now, H.264's liability is not
+**Why.** The author, 2026-11-20: VP8 is fine for now, H.264's liability is not
 understood; use the existing priority classes with audio first; two-person
 video first, large video conferencing later as a test of what the network
 can do without a central server; draft names, but not as a loophole app
@@ -2177,7 +2177,7 @@ invitation's session lasted.
 **Why.** 2026-11-19, a phone and another person's device on one LAN could
 not find each other once the invitation's session ended: neither had a
 host the other could use, and nothing brought them together though they
-were metres apart. Daniel wants Bluetooth soon, as a way in with no network
+were metres apart. The author wants Bluetooth soon, as a way in with no network
 at all, and to show the protocol does not depend on IP: "people just need
 the option to connect regardless of local infrastructure", two people
 alone on a mountaintop with sync and messages, and recovering reach
@@ -2228,7 +2228,7 @@ which a device that becomes a host adds itself (and the open question of
 whether it does so once or on every check, which this makes moot); and
 groups joined with no host being set to an empty list.
 
-**Why.** Daniel, 2026-11-20: the doubt between "no" and "none" was only
+**Why.** The author, 2026-11-20: the doubt between "no" and "none" was only
 ever meant for what others can see, never for the person's own devices.
 The account space is where a person's devices keep their decisions about a
 space; it already had a node for each. With the no in only one place, a
@@ -2257,7 +2257,7 @@ turns off asking any router.
 **Replaces.** Asking every router, and naming whatever address one gave,
 wherever the device was.
 
-**Why.** Daniel, 2026-11-20. A laptop visiting a cousin's house whose
+**Why.** The author, 2026-11-20. A laptop visiting a cousin's house whose
 router answers UPnP would name the cousin's outside address to the
 person's trusted contacts, push the person's own home address out of the
 three it keeps, and leave a stale entry for a month. A guest should not
@@ -2275,7 +2275,7 @@ person's. What that gains is metadata, not access: the device asks that
 router for a port and names its outside address to the person's trusted
 contacts, whose devices then try an address the impostor holds, showing
 it their addresses and when they are online; nothing gets through, since a
-session needs the person's keys. Daniel, 2026-11-20: "so much for so
+session needs the person's keys. The author, 2026-11-20: "so much for so
 little." A device that cannot read its gateway's hardware address, as
 Android has not let applications since version 10, marks no network and
 never asks a router; phones roam, and mobile carriers give no ports.
@@ -2303,7 +2303,7 @@ own clock.
 `"cardinal-node recovery help 1"`; a recovery keeping only the host whose
 sheet key the person typed; a fingerprint of ten base-32 characters.
 
-**Why.** Daniel, 2026-11-20: "we use everything we've built for connecting":
+**Why.** The author, 2026-11-20: "we use everything we've built for connecting":
 invitations, relationships, mailboxes and, later, Bluetooth, so a guardian
 need not be online at the same moment, and two guardians who are strangers
 see each other's endorsements through the new device (the service could
@@ -2342,14 +2342,14 @@ Neither hiding who holds a persona nor revealing it is a goal.
 helper of D77, and the agent of apps.md, which said only that an agent is
 its own identity.
 
-**Why.** Daniel, 2026-11-20, on guardians: "Guardians are an identity that
+**Why.** The author, 2026-11-20, on guardians: "Guardians are an identity that
 vouches for you. But it needn't be an identity that gets used for anything
 else. Burn when done and issue new." And: "Personas may be a general tool."
 Three uses had already appeared (guardian personas, the recovery helper,
 agents run by a person), each an identity held for one purpose, so it is
-defined once. On anonymity, Daniel's rule: not going out of the way to help
-people stay anonymous, nor trying to prevent it. It is a non-goal, and he
-is unbothered if features are used that way.
+defined once. On anonymity, the author's rule: not going out of the way to help
+people stay anonymous, nor trying to prevent it. It is a non-goal, and the
+author is unbothered if features are used that way.
 
 **Cost.** An identity, about 6 KB at genesis, for each persona, and a node
 in the account. Whoever holds the person's account holds their personas: a
@@ -2380,14 +2380,14 @@ learned who they were.
 can find them to pressure or recruit them, and a recovery undid that, for
 good. Signing a `recover` with the guardian key rebuilt from the shares
 would hide them too, but the log could then no longer enforce the wait or
-an objection. Daniel: "Guardians are an identity that vouches for you. But
+an objection. The author: "Guardians are an identity that vouches for you. But
 it needn't be an identity that gets used for anything else. Burn when done
 and issue new." Everything built stands; only who signs changes. A
 persona for each person guarded, so nothing links "guards Ana" with
 "guards Bo".
 
 **Cost.** Some trust: contacts learn that guardians the person chose
-vouched, not who they were, so they cannot weigh them. Daniel: "That may
+vouched, not who they were, so they cannot weigh them. The author: "That may
 be enough and a preferable trade off." How many guardians acted, and when,
 stays visible. An identity for each guardian and person guarded. A
 guardian who loses their own account loses their personas with it, and the
@@ -2414,7 +2414,7 @@ the person's reach nodes, checked against the log, were kept, and a
 recovery with no host left the person their identity and nothing else,
 with an empty account.
 
-**Why.** Daniel, 2026-11-20: "B, sealed copy with the guardians, and
+**Why.** The author, 2026-11-20: "B, sealed copy with the guardians, and
 recover whatever they have." Guardians already hold what recovers
 everything, so a copy they cannot open adds no trust, and it makes
 guardians enough with no host, for the people most likely to have none.
@@ -2506,7 +2506,7 @@ bridges and in test vectors.
 **Replaces.** One JSON request per line and one JSON reply per line, with
 binary values as hex, and a text rendering whose text was "a JSON string".
 
-**Why.** Daniel, 2026-11-21: no JSON in any specification he approves;
+**Why.** The author, 2026-11-21: no JSON in any specification the author approves;
 implementations may use it inside. There is one encoding, and its text
 rendering, with the tables' names, already serves people reading traffic.
 A second format in the specification is a second thing to get right
@@ -2521,7 +2521,7 @@ without limit (a long conversation, a huge folder) will need pages.
 
 ### D83. The node's fourteen questions answered; sync opens with a summary on long delays
 
-**Choice.** Daniel's answers, 2026-11-21 and 22, to what the reference
+**Choice.** The author's answers, 2026-11-21 and 22, to what the reference
 service's readings left open:
 
 - **Pairing.** Over Bluetooth, a tag made from the channel number alone,
@@ -2569,10 +2569,10 @@ message and a 20-second wait for a busy peer. D81's short Bluetooth form;
 0 for no limit; the `guardians: named` setting.
 
 **Why.** Found in the readings, triaged 2026-11-21. Most answers make two
-implementations judge the same bytes alike. Daniel: never let a sloppy
+implementations judge the same bytes alike. The author: never let a sloppy
 construction quasi-work; a witness date proves nothing to others but does
 to you; recovering your work is fine; a successor is technically a new
-space. Long delays were his: on a link to another planet each round trip
+space. Long delays were the author's: on a link to another planet each round trip
 costs minutes or hours, and one summary does most of the work. Spread
 `want`s keep the load off any one peer, which "I hold nothing" would not.
 
@@ -2618,7 +2618,7 @@ emptying reaches all of the person's devices, is software's choice.
 
 **Replaces.** History kept forever or not at all, as the record said.
 
-**Why.** Daniel, 2026-11-22: people should see what history costs and
+**Why.** The author, 2026-11-22: people should see what history costs and
 let old versions go after a while, the way a recycle bin is emptied.
 Nothing current refers to a history-only chunk, so dropping one never
 loses current state.
@@ -2686,23 +2686,23 @@ time, which a device whose clock was off could not use.
 **Why.** Field report, 2026-11-23: a trusted contact's Android phone, with
 no host on either side and on the same home Wi-Fi, could not be found until
 Bluetooth was turned on; multicast does not carry reliably on Wi-Fi and
-phones. Daniel: keeping a known path to every trusted contact's devices is
+phones. The author: keeping a known path to every trusted contact's devices is
 everyone's responsibility, in proportion to what a device can afford; not
 an open channel everywhere, but a known, recently confirmed way to reach
 them. "No route to host" must not become the rule for people without a
 host, and a contact whose phone is off must not have the town burnt down
-looking for them. On neighbours, Daniel: they are what keeps a family
+looking for them. On neighbours, the author: they are what keeps a family
 group from becoming a frustrating mess of sporadic delivery; and even with
 only one-to-one relationships a device needs a few lifelines, someone who
 can introduce it, carry news and keep it findable. Two-person spaces stay
 out of it, or every trusted contact would be a live session. On
-keepalives, Daniel (same day): a phone that does not help sends none of its
+keepalives, the author (same day): a phone that does not help sends none of its
 own where an anchor holds its sessions. Each ping wakes its radio, and
 radio wakeups are what being reachable costs a phone's battery; anchors,
 plugged in and unmetered, carry reliability. Where nobody in its circle has
 an anchor, a phone pings, but seldom. On dialling, from the review of
 0.1.21: a phone with no host re-dialled its own devices and contacts every
-few seconds while they were unreachable; Daniel's rule is that a device
+few seconds while they were unreachable; the author's rule is that a device
 that does not help spends no radio wakeups on upkeep, dials on waking, on
 a network change and on use, and otherwise answers.
 
@@ -2763,8 +2763,8 @@ class", which said neither how the grant is given, how it ends, nor who
 issues tokens; and the rule that a served identity records its grant in its
 account, for a grant to a contact.
 
-**Why.** Daniel, 2026-11-23: Grandma's phone is behind a router, and she
-has no host; Daniel's always-on device has one. The calendar hub and the
+**Why.** The author, 2026-11-23: Grandma's phone is behind a router, and she
+has no host; the author's always-on device has one. The calendar hub and the
 first apps need people without hosts to be reachable when their phone is
 off, without anyone running a server for them. The relationship is where
 the two already agree on things, and only they read it (D44): the offer,
@@ -2804,7 +2804,7 @@ in session with. A serving device keeps its grant to what it can give now,
 and no longer deletes its serving node when it cannot be reached from
 outside: it drops the mailbox and its endpoints, and the person hosted
 takes it out of their lists. What the offer says is said of each device:
-one with no mailbox sees no envelopes. *Why.* Daniel, 2026-11-23: a
+one with no mailbox sees no envelopes. *Why.* The author, 2026-11-23: a
 household whose always-on device sits behind a router was told it could
 host nobody, though that device can still introduce and relay for everyone
 in session with it. *Cost.* Strangers to the host's person cannot reach
@@ -2840,7 +2840,7 @@ beside `who`.
 **Replaces.** "Later others such as `Groups`", which left a group's shared
 folder, though a group has the relationship kinds, nowhere to be seen.
 
-**Why.** Daniel, 2026-11-24: he made a group, and texting and attachments
+**Why.** The author, 2026-11-24, made a group, and texting and attachments
 worked, but no folder appeared for it. A group is where a family or a club
 keeps what it shares, and the one folder is where a person's spaces are.
 The name is the admins' to give, so only they rename it; a rename that
@@ -2859,7 +2859,7 @@ another device may give the other way round. A contact category typed as
 of a group no longer sees its files in the folder, though their device
 still holds them until cleanup.
 
-*Amended, 2026-11-24: Daniel's answers.* Daniel agreed to the rename rule
+*Amended, 2026-11-24: The author's answers.* The author agreed to the rename rule
 as written and to a group's folder going when the group ends for someone.
 Sharing takes a group as well as a contact: `share` puts files in a
 group's folder, and with `text` in a message in its conversation. A name
@@ -2915,20 +2915,20 @@ whether the person must choose someone (`choose_admin`), and
 `rejoin` the groups one can; each *member* in `group-members` gives
 `reach`, `through` and `reaches_you`.
 
-**Why.** Daniel, 2026-11-24: he owned a group with two others,
-both plain members, and left it. Nothing asked him to leave anyone
+**Why.** The author, 2026-11-24, owned a group with two others,
+both plain members, and left it. Nothing asked them to leave anyone
 in charge, and two things broke. No admin was left: nobody remaining could
-add anyone, Daniel included, so the group was stuck. And there was no route
+add anyone, the author included, so the group was stuck. And there was no route
 between the others: one had joined with `--keep-host`, so the other had no
 host of theirs to use. Members who are not trusted contacts reach each
 other through the group's reach nodes, or through a member connected to
-both; Daniel was that member, so after he left the two could not
-reach each other, and messages silently did not arrive. Asking him first
+both; the author was that member, so after they left the two could not
+reach each other, and messages silently did not arrive. Asking the leaver first
 keeps the group in someone's hands without succession, which would end the
-group's id for everyone. A warning that claimed he was their only link
+group's id for everyone. A warning that claimed the leaver was the others' only link
 would need to know who are each other's contacts, which the group is built
-not to show (D44: reveal a field only to those who need it); what his devices
-carried is his own to know, and with no host named on either side it is a
+not to show (D44: reveal a field only to those who need it); what the leaver's devices
+carried is the leaver's own to know, and with no host named on either side it is a
 fair reason to say "may". The certain answer is each member's own: whom
 their device cannot reach, said where they look, the conversation. And a
 leave never took roles away, so the owner who left can undo it, which is
@@ -2997,7 +2997,7 @@ of the unnumbered entry above that a deleted file brought back is shown
 carried node's creating entry is not in the successor, and nodes carried
 with one name fell back to the order of their ids.
 
-**Why.** Daniel, 2026-11-24: "the thing coming back should give way to
+**Why.** The author, 2026-11-24: "the thing coming back should give way to
 what is already there." Someone who has been working on `a.txt` since the
 old one was deleted knows that file by that name, and so may a program
 or a link that opens it; an undelete that took the name from under it
@@ -3005,7 +3005,7 @@ would change which file they open without their doing anything to it. The
 one coming back is the one the person is acting on just then, and the
 reply of `undelete` says where it landed. A move is the same situation,
 a node coming into a folder where another already has its name, so it is
-counted the same way; Daniel confirmed this on 2026-11-24. Arrival rather than creation needs a field in the carried
+counted the same way; the author confirmed this on 2026-11-24. Arrival rather than creation needs a field in the carried
 state, since the entries that moved or restored a node are not in a
 successor; creation order (the rank) still orders sequences, such as a
 conversation's messages, and keeps its meaning.
@@ -3024,7 +3024,7 @@ another file has, or moves into a folder that has one, shows as
 `name (2)` at once, where before the older of the two kept the name.
 Devices on software from before this and after it can compute different
 initial states for one successor, where something in the space was moved
-or restored; Daniel accepted that break on 2026-11-24, the alpha having
+or restored; the author accepted that break on 2026-11-24, the alpha having
 no users outside the family, whose devices update together.
 
 ---
@@ -3121,7 +3121,7 @@ back. `hello`'s `api` is 3.
 considered and not taken: one device on two calls, passing the sound of
 each to the other.
 
-**Why.** Daniel, 2026-11-25: bridging is "a bit of a hack"; do it with
+**Why.** The author, 2026-11-25: bridging is "a bit of a hack"; do it with
 spaces, so that people on a call keep the benefits of a shared space, as
 close to what people are used to as possible. A call is always in one
 space, so a space made for the call needs no new call mechanism: the
@@ -3148,7 +3148,7 @@ also read from the state alone: the state records which entry wrote each
 value, not who, so a rule about which entry needs no roles, and a member
 who never held the space a group succeeded reads it the same as everyone.
 
-No time is named because the specification has no defaults. Daniel,
+No time is named because the specification has no defaults. The author,
 2026-11-24: "Cardinal does not have defaults. My implementation might."
 Recent calls are kept by each device and not in the group because a call
 is never stored: an entry for each call would put who called whom, and
@@ -3275,7 +3275,7 @@ accepted, nothing of the group reached them, and a ring in it was dropped.
 Someone asked into a call had first to find the offer and join, and then
 be rung again.
 
-**Why.** Daniel, 2026-11-25: answering a group call is accepting the
+**Why.** The author, 2026-11-25: answering a group call is accepting the
 group, and the ringing screen must say that it is a group call, who is
 calling, and who the group's admin is. A call that someone is added to has
 to ring them, or it is not adding them to a call.
@@ -3383,7 +3383,7 @@ now is no refusal.
 **Replaces.** A ring in a group went to every member device the caller
 had a session with, and each passed it on. Nothing rang one member alone.
 
-**Why.** Daniel, 2026-11-25: add someone to a call, and call part of a
+**Why.** The author, 2026-11-25: add someone to a call, and call part of a
 group. Someone added to a call has to be rung without ringing again
 everyone who is already on it, or who said no. The ring names nobody:
 the device it reaches is whom it is for. A list of names would tell each
@@ -3412,3 +3412,37 @@ safe only because no copy of such a ring exists but its caller's own.
   devices rung have this.
 - A service from before this ignores `ring` and rings the whole group: a
   client checks that `api` is 3 before it offers to ring some.
+
+D95 to D100 concern reconnecting after a recovery. They are still being
+decided, and are not in this release.
+
+### D101. On a group's settings the word of an admin of the time counts, and their place means nothing
+
+**Choice.** In a group, a `set`, `delete` or `restore` of a member node or a
+conversation node, and the fields its `create` gives, count only if the author
+was an admin or the owner [in the entry's causal past](spec/profiles.md#group).
+What does not count does nothing to the state and touches nothing; the rest of
+its entry stands. Both kinds are
+[placeless](spec/state.md#deletion-yields-to-concurrent-work), in a
+relationship the conversation node as well: found by kind wherever they are,
+and not taken by a delete of anything else.
+
+**Replaces.** Only `set` was under a rule, read by whoever was ever an admin,
+so a later promotion made an old word count. A writer could delete what they
+could not change, the conversation with every message in it, or move it into
+a folder and delete that.
+
+**Why.** The author, 2026-12-01: the same rule for all of them, judged as a space
+judges what a role may write, so that it is settled with the entry and no
+later role changes it. And why should folders matter here at all: these nodes
+are settings, so no place of theirs, and no rule about what is beneath a
+folder, has anything to guard. A relationship has the rule of place and not
+the rule of role, its two members being equals. An account has neither: only
+its person writes there, and what is under a node is about it. Field 3 keeps
+its own rule (D92), since losing that mark only makes a group ordinary.
+
+**Cost.** An admin who wrote beside their own promotion says it again. Software
+from before this computes another state where a writer set, deleted or
+restored one, where somebody set one before being made an admin, or where a
+deleted folder held one, until it is updated; a succession of such a group
+made by the one does not check with the other.

@@ -38,6 +38,11 @@ Kinds below are profile-local uints. Fields are numbered per kind.
   under one, as a reaction under a message. An entry with any other op on
   such a node by anyone else is not accepted for state, as a whole
   ([state.md](state.md#operations)).
+- **Placeless kinds.** Kind 1 of a relationship and of a group, and kind 11
+  of a group, are [placeless](state.md#deletion-yields-to-concurrent-work).
+  No other kind of these profiles is: what a person put in a folder goes with
+  it, and in an account, where only the person writes, what is under a node
+  is about it and goes with it too.
 - **Reach.** Every space has one reach node for each identity, which only
   that identity sets (see [Reach](#reach)).
 
@@ -318,7 +323,8 @@ the same [successor](spaces.md#following).
 | 20 | host ended | 15: author-owned = 1. Under an offer: either member ends it, or says no to it. Nothing undoes it |
 | 21 | host serving | 1: a grant (signed object bytes) to the other member, of one device that serves; 15: author-owned = 1. Under an offer, by its author |
 
-The genesis creates one conversation node. Messages are created under it. A
+The genesis creates one conversation node, which is either member's to set or
+delete, as they are equals. Messages are created under it. A
 device shows them in the order they became valid on it, and what became
 valid together, such as a new device's first sync, in log order. It keeps
 that order with the messages: the order is a record of what its person was
@@ -338,10 +344,12 @@ other. Of the nodes of kind 1 it is the one created first, the lowest in
 it is the same node in every space that succeeds this one, and is told
 from the state alone. Any writer can make another node of kind 1; that is
 not it, wherever it is, and software reads nothing from it. It is the
-conversation node wherever it has been moved, and whether or not it has
-been deleted: what is read from its fields, such as a group's name, is
-read all the same, and messages are written under it only while it is not
-deleted.
+conversation node wherever it has been moved, since kind 1 is
+[placeless](state.md#deletion-yields-to-concurrent-work) in a relationship
+and in a group: no delete of another node takes it or the messages. It is so
+whether or not it has been deleted: what is read from its fields, such as a
+group's name, is read all the same, and messages are written under it only
+while it is not deleted.
 
 Editing a message is a `set` on its text. Deleting it is a `delete`. Both
 remain in the history, which is honest about what was said: the members
@@ -731,9 +739,34 @@ It has the relationship kinds, and these:
 | 11 | member | 1: identity id; 2: the name members see for them; 3: introduce (bool, true if absent) |
 
 The conversation node's field 1 is the group's name, and its field 2 says
-whether members are introduced through the group (bool, true if absent). Only
-an admin's or the owner's `set` on these fields counts, and only theirs on a
-member node: software ignores the others. Its field 3 says that the group
+whether members are introduced through the group (bool, true if absent).
+
+**Whose word counts (normative).** On a node of kind 1 or 11 of a group, a
+`set`, a `delete` and a `restore` count only if the entry's author is an
+admin or the owner **in the entry's causal past**: a valid entry that it
+descends from gave them that role
+([spaces.md](spaces.md#which-entries-are-valid)). The fields a `create` of
+one gives count on the same terms; where they do not, the node has none, so
+it is not [author-owned](#shared-rules-normative) either. The
+genesis counts whole. What does not count
+[does nothing](state.md#operations), so a field's value is the last that an
+admin or the owner set, as if nobody else had. An entry written before its
+author was made an admin, or beside the entry that made them one, so never
+counts, whenever either arrives, and they may say it again. The one exception
+is field 3 of kind 1, below, on which any `set` counts. Field 3 in a `create`
+is not excepted: it counts or not with the other fields the `create` gives.
+
+This holds for every node of the two kinds, so that nothing turns on which of
+them is [the conversation](#relationship), which is found as it ever was. Both
+kinds are [placeless](state.md#deletion-yields-to-concurrent-work): a node is
+found by its kind, wherever it is, and deleting a folder takes none of them.
+A `move` of one, by whoever, therefore changes nothing anybody sees.
+
+Of two member nodes that are not deleted and name one person, software reads
+the one with the lowest node id, and nothing more. It MAY show an admin that
+there are two.
+
+Field 3 of the conversation node says that the group
 was [made for a call](#a-group-made-for-a-call) (bool, false if absent). It
 has a rule of its own: it counts only as the group's genesis wrote it.
 
@@ -741,13 +774,14 @@ Its shared folder is the group's folder in the one folder, under `Groups`
 ([above](#one-folder-for-everything-guidance)).
 
 **These values do not carry.** A [successor](spaces.md#succession) is a new
-space, with new values and perhaps new admins, and the state at its cut
-records which entry wrote each value but not who, so a member who never
-held the old space could not tell an admin's value from one to ignore. In
+space, with new values and perhaps new admins, and a member who never held
+the old space cannot check that a value it carried counted there. In
 a successor, the values these fields carried count for nothing. The owner
-sets each of them again in the successor's genesis: the group's name,
+sets each of them again in the successor's genesis, where their word counts:
+the group's name,
 whether it introduces, whether it was made for a call, and every carried
-member node's fields.
+member node's fields, those of a deleted one too, since an admin there may
+restore it.
 
 - **Adding someone** is one entry: `add_member`, with the current epoch key
   wrapped for them ([spaces.md](spaces.md#distribution)), and a member node

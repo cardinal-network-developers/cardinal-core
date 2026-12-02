@@ -728,7 +728,8 @@ same. It travels with the [trail](#following).
 
 If a `succeed` stops counting, the old space was never closed, and the
 devices that followed it return and post again what they wrote. A `keep`
-that arrives after that raises the succession again; devices move as before,
+that arrives, or that this device writes, after that raises the
+succession again; devices move as before,
 and no work is posted twice. That is also why a new entry never has an
 invalid entry as a parent ([Entries](#entries-and-sealed-entries)): work
 built on a `succeed` that did not count would be closed with everything

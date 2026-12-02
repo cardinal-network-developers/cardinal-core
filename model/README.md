@@ -6,7 +6,7 @@ The authority rules of Cardinal Core, as a program a machine can check.
 |---|---|
 | [rules.md](rules.md) | **Normative.** The identity and space validity rules, in a small stratified logic notation, with prose |
 | [datalog.py](datalog.py) | Parser, stratification checker, and evaluator for that notation |
-| [world.py](world.py) | Abstract entries (no bytes, no signatures), the input facts the rules read, evaluation of identities and spaces, and the guardian software rule (`may_confirm`) |
+| [world.py](world.py) | Abstract entries (no bytes, no signatures), the input facts the rules read, evaluation of identities and spaces, the guardian software rule (`may_confirm`), and whose word counts on a group's settings (`counts_on_settings`) |
 | [check.py](check.py) | Checks that the rules are stratified: one result for any set of entries |
 | [scenarios.py](scenarios.py) | One scenario per review finding that still applies, and per rule of a space, with the outcome the rules must give |
 | [fuzz.py](fuzz.py) | Random histories with honest actors, thieves and strangers, including identities that guard each other, checked against determinism and against what the rules are for |

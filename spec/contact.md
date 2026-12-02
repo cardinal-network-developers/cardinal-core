@@ -146,14 +146,18 @@ person adding a device.
 
 1. One device shows a code like `4-anchor-harbor-quick`: a channel number from
    0 to 999 and three words from the BIP-39 English list.
-2. That device advertises the channel and listens: on a local network,
-   `_cardinal-pair._udp` by multicast DNS, with TXT `c=<channel>`, on the
-   advertised UDP port; over Bluetooth, a tag anyone can make from the
-   channel number ([carriers/ble.md](../carriers/ble.md#finding)). The
-   advertisement says only that someone here is pairing on that channel,
-   and nothing of the words. The device where the code is typed finds it,
-   on either carrier; where an attempt over Bluetooth fails for the radio
-   rather than for the code, it tries the local network.
+2. That device listens, where its service listens, on a UDP port of its
+   own, and advertises the channel: on a local network, where it does
+   [local discovery](hosts.md#local-discovery), `_cardinal-pair._udp` by
+   multicast DNS, with TXT `c=<channel>`, on that port; over Bluetooth,
+   where that is on, a tag anyone can make from the channel number
+   ([carriers/ble.md](../carriers/ble.md#finding)). The advertisement says
+   only that someone here is pairing on that channel, and nothing of the
+   words. The device where the code is typed finds it on either carrier,
+   or is given its address, as it must be where either device does no
+   local discovery and Bluetooth does not find it; where an attempt over
+   Bluetooth fails for the radio rather than for the code, it tries the
+   local network.
 3. Each attempt starts with the typer sending `{0: 4, 1: r}` and the
    shower answering `{0: 4, 1: r}`, each `r` 16 random bytes new for the
    attempt. The two devices then run CPace (Ristretto255, SHA-512) in

@@ -5,7 +5,7 @@ document, document nodes, families, translations and the change rule are
 now normative in [profiles.md](../spec/profiles.md#applications-normative),
 approvals and the application interface in [apps.md](../spec/apps.md#approvals);
 the calendar and meals documents are drafts in [basics/](../basics/calendar.md).
-This file stays as their rationale. Daniel's answers
+This file stays as their rationale. The author's answers
 are in [Answers](#answers), and the sections before them say what was
 agreed. Once built, it is folded into [apps.md](../spec/apps.md),
 [profiles.md](../spec/profiles.md), [identity.md](../spec/identity.md#personas),
@@ -624,9 +624,9 @@ nobody else can change or delete, and that history keeps.
 ### Freeze what has run
 
 The base is one document, frozen with its hash ([evolution.md](../spec/evolution.md#the-base-is-frozen)).
-Daniel's rule is to freeze only what has been built and run, and **run**
-means three things: the node's tests, a drive of a client, and Daniel
-living with it on his own devices. So base 1 is written from what has run,
+The author's rule is to freeze only what has been built and run, and **run**
+means three things: the node's tests, a drive of a client, and the author
+living with it on their own devices. So base 1 is written from what has run,
 and anything in the draft that has not is left out of it. It comes later in
 a second base, a new document with a new hash, which evolution.md already
 allows, or as an extension. Whoever starts on base 1 moves to base 2 with
@@ -685,7 +685,7 @@ Then family chat, the circle feed and the schoolhouse, as applications.
 
 ## Answers
 
-Agreed with Daniel, 2026-11-21 and 22. Each was a question here before.
+Agreed with the author, 2026-11-21 and 22. Each was a question here before.
 
 1. **An application is data interchange and its meaning,** a document
    named by its hash; a program implements many, and nothing in a space
@@ -746,7 +746,7 @@ Agreed with Daniel, 2026-11-21 and 22. Each was a question here before.
     absent for Earth, and a calendar of a frame its program does not know
     is never shown as Earth times ([section 6](#the-calendar-application)).
 13. **Base 1 holds what has run,** and running means the node's tests, a
-    client's drive, and Daniel living with it. The table in
+    client's drive, and the author living with it. The table in
     [section 7](#freeze-what-has-run) says which parts are in now, which
     once lived with, which once the calendar has run, and which wait for
     base 2. It is checked again before freezing.

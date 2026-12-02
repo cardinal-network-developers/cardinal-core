@@ -99,6 +99,19 @@ node is **named** by:
 - any field a profile declares to hold a node id, such as a message's "in
   reply to".
 
+A profile may say that some ops **do not count**
+([profiles.md](profiles.md#group)). Such an op does nothing, as if it were not
+in its entry: a value is not recorded and supersedes nothing, no flag is set
+or cleared, and it touches nothing. The rest of its entry stands, and the
+places of the entry's ops are as they are. Which ops those are is told from
+the entry, its causal past and the [initial state](spaces.md#the-successor)
+alone, so it is settled when the entry is.
+
+Such an op is still an op of its entry when whether the entry is accepted
+is told. One that names a node that does not exist, gives a field a key too
+large, or is an op on somebody else's author-owned node makes the whole
+entry not accepted for state, whether it would count or not.
+
 ### A node made in the same entry
 
 A node's id follows from the id of the entry that creates it, and that id
@@ -225,6 +238,16 @@ meant to delete.
 
 **A `delete` of a node that is already deleted does nothing**, beside or
 not: it flags nothing, on the node or beneath it.
+
+**A placeless node is beneath no other node.** A profile may say that a kind
+is placeless. In everything this section says, a node of it has nothing above
+it, wherever it was put: it, and what is beneath it, is beneath no node above
+it. So a `delete` of another node flags neither, a delete of it flags it and
+what is beneath it, and an op on either touches nothing above it. Nor does
+putting one somewhere touch anything: a `create` or a `move` of it touches
+neither it nor the parent it names. Its position is kept like any other, in
+the [canonical state](#canonical-state) too, where its parent may be a deleted
+node, and has no other meaning.
 
 Deleted nodes keep their fields. Each deleted flag remembers the `delete`
 that set it: a delete of `N` flags `N` and every node beneath it that is

@@ -883,6 +883,12 @@ order, stopping when it has one with each:
 On a local network, a person's devices find each other without any host,
 and so do trusted contacts ([D74](../decisions.md)).
 
+A person may turn local discovery off on a device. It then neither
+advertises nor looks on any network, for a
+[pairing](contact.md#pairing) neither. A device advertises and looks only
+on the networks its service listens on: one that listens on a single
+address, on that address's network alone.
+
 Each device advertises with DNS-SD over multicast DNS (RFC 6762, RFC 6763),
 service type `_cardinal._udp`, with two TXT records, each the letter, `=`,
 and hex of a **tag**, `nonce (8) || first8(BLAKE3.keyed_hash(k, nonce))`:
