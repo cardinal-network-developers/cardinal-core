@@ -26,7 +26,7 @@ with exactly one signature.
 | 2 | parents | list of bytes(32) | ids of entries this one follows; absent in genesis, otherwise non-empty |
 | 3 | ops | list of op records | applied in list order |
 | 4 | | | reserved. Identity entries carry no time: it would tell everyone the log is synced with when the person changed their devices |
-| 5 | protocol | record | genesis only: the [protocol record](evolution.md#declaring-what-you-speak) this identity speaks; its base fixes the suite, [suite 1](crypto.md#suite-1) for this specification |
+| 5 | protocol | record | genesis only: the [protocol record](evolution.md#declaring-what-you-speak) this identity speaks, left out for this specification's base; its base fixes the suite, [suite 1](crypto.md#suite-1) for this specification |
 
 - The **identity id** is the id of the genesis entry.
 - The **signer** of an entry is the key of its one signature, and the
@@ -126,9 +126,8 @@ without a valid proof, of a device or admin key without a link key, of a
 root without a recovery public key, or with a power other than 1, 2 or 3;
 an op with a [malformed](crypto.md#hybrid-public-keys) hybrid public key
 in any field, such as a link key whose ML-KEM half fails its check;
-and an op the table does not define, unless it is an op of an extension
-the entry's causal past, or the entry itself, declares
-([evolution.md](evolution.md#critical-and-ignorable)). Its entry is invalid
+and an op the table does not define
+([evolution.md](evolution.md#anything-new-is-named-by-hash)). Its entry is invalid
 but stays in the log, and later entries are judged as usual.
 
 **A key is named once.** An `add_key` of a key already named in the entry's

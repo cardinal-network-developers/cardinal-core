@@ -40,8 +40,7 @@ separate processes.
 | E | Nobody ends another's work: without one identity's space entries, no one else's entry becomes valid, unless that identity named a successor the entry descends from |
 | N | Nobody writes in a space before a valid entry in their causal past added them |
 | W | A valid space entry by a key since removed was built on, or kept, by an entry of the same author under another key, whose signature counts; and a `succeed` among them was kept |
-| S | At most one successor stands, and only one that everyone who must name a successor named in a valid entry: with an owner, the smallest id the owner named |
-| X | With [extensions](../spec/evolution.md): a verifier that knows every extension used gets the plain result; for any one set of known extensions, the result does not depend on entry order; a verifier stops only at valid entries using a critical extension it lacks |
+| S | At most one successor stands: the smallest id the owner named in a valid entry. A space with no owner never ends |
 
 Each fix for the cold review of this program (V1–V11) was checked by
 putting the flaw back and confirming that the fuzzer or a scenario finds
@@ -51,7 +50,7 @@ caught only by a scenario.
 The space rules were checked the same way. Twelve flaws were put into them,
 one at a time: any member's `succeed` ends the space; a closed space stays
 open; an addition counts whoever wrote it; a closed `succeed` still names a
-successor; a `succeed` counts without its signature; one member of a space
+successor; a `succeed` counts without its signature; a member of a space
 with no owner ends it; the largest id stands; a removed key needs no
 witness; the signature is not checked; roles are not checked; a badly
 formed genesis counts; a succession is witnessed by being built on. A
@@ -61,14 +60,13 @@ signature is caught only by a scenario.
 
 **Blind spots.** The fuzzer does not model epochs, encryption or the state
 tree; honest owners never drop all their guardians in the H histories,
-because without guardians a phrase thief may freeze the identity by
-design; E judges one identity at a time; and the hash-seed check compares a
-sample of twenty histories of each kind. Extensions are modeled in identity
-logs only; spaces stop at opaque entries the same way, but the model does
-not evaluate that. The rules judge one space. What software does across two
-(following a successor, posting work again there, keeping a succession
-together with its genesis) is in [spaces.md](../spec/spaces.md#succession)
-and is not modeled, and a successor is only a name here.
+because without guardians a phrase thief may freeze the identity by design;
+E judges one identity at a time; and the hash-seed check compares a sample
+of twenty histories of each kind. The rules judge one space. What software
+does across two (following a successor, showing the work it did not carry,
+keeping a succession together with its genesis) is in
+[spaces.md](../spec/spaces.md#succession) and is not modeled, and a
+successor is only a name here.
 
 ## Why a program
 

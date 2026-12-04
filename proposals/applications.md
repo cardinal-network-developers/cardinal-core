@@ -372,7 +372,7 @@ deduplicated, only chunks are.
 ## 4. The application interface
 
 A second endpoint beside the person's own, in the same encoding and with
-the same framing ([apps.md](../spec/apps.md#the-local-interface),
+the same framing ([interface.md](../interface.md),
 [D82](../decisions.md)): one record of the base encoding per message, key
 0 a request's number from its own table, `hello` with `api`, and `watch`
 for events that carry only a sequence number. It is read, when debugging,

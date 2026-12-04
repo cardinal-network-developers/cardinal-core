@@ -78,15 +78,22 @@ Key, certificate, scope, epoch, entry, blob, chunk, hash, session, host
   never offers to replace a contact whose old identity is still in good
   standing.
 - **Starting fresh.** A space whose history has grown too long is succeeded
-  by a new one: by whoever made it, or by both people in a conversation.
-  What should carry over does; the old one can be archived or dropped. A
-  friendship that has gone wrong is not settled this way. Either person can
-  refuse the other, and each keeps what they had.
+  by a new one, by whoever made it. What should carry over does; the old one
+  can be archived or dropped. Someone added to a group reads all of it; to
+  bring someone in without what came before, whoever made the group starts
+  it afresh with them in it. A conversation between two people is never
+  succeeded: its history grows slowly. A friendship that has gone wrong is
+  not settled this way. Either person can refuse the other, and each keeps
+  what they had.
 - **Someone is taken out of a group.** Whoever made the group removes them.
   For everyone else nothing moves: the conversation, the files and the
   people are where they were, and nobody is asked anything. The person
   removed is told, keeps what was shared with them until then, and sees
   nothing after.
+- **Software too old.** When a contact or a group has moved to something
+  this software cannot check, it says so plainly, "Update to check Ben's
+  identity", and relies on none of it until it is updated. Nothing
+  half-works meanwhile.
 - **Running out of copies.** "Your photos are only on this laptop" is a
   warning the software can give, because the person's devices check where
   the copies are ([blobs.md](spec/blobs.md#counting-copies)). Fixing it is

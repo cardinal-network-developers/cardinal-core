@@ -79,8 +79,7 @@ whether it is valid, and which roles each identity held there.
   that author.
 - **The end of the space.** Do the same for `succeed` entries. An entry in a
   space with an owner is closed if its set holds a `succeed` of the owner
-  whose signature counts. With no owner, count the members with a `succeed`
-  naming one successor in the set.
+  whose signature counts. A space with no owner never closes.
 - **Share the sets.** An entry with one parent, where that parent is neither
   an addition nor a `succeed`, has its parent's set: point at it and copy
   nothing. A merge whose sides hold the same set, or where one holds the
@@ -161,8 +160,7 @@ of everything but one step. *Tried:* Cardinal Node.
 
 As soon as an entry's id is known, replace each index in its parsed ops
 with the id it names, and keep the entry's bytes as they came. Nothing
-after that step needs to know an index exists, except posting again, which
-writes them afresh for the new entry. Hash the varint of the index, not the
+after that step needs to know an index exists. Hash the varint of the index, not the
 encoded integer the op holds: for 1 those are the bytes `01` and `08`. Read
 the integer at its full width, so that a huge one names nothing instead of
 wrapping round to an op that is there.
@@ -284,18 +282,6 @@ successor's first epoch and compare the reference it gets with field 4 of
 If they differ, fetch the blob and compare the states themselves before
 deciding: nothing says which epoch's secret the writer used.
 
-### Remembering what was posted again
-
-*For:* never posting the same work twice, and finding nodes by what they
-were. *Untried.*
-
-Two small tables on the device do both. One maps each entry the device
-wrote to the entry that carries that work in each space it has been posted
-into; a device looks there before posting anything again. The other maps the
-`was` of each `create` it has seen in a successor to that node's id, filled
-as entries arrive, so that an op waiting to name a node finds it when it
-comes.
-
 ## Storage
 
 ### The store says which format it is
@@ -356,15 +342,57 @@ Report its count and size first, and delete on the person's word.
 
 ## Sync
 
-### Fingerprints of any range
+### Symbols kept between exchanges
 
-*For:* answering a reconcile message in time that does not grow with the
-set. *Untried here; the method is from the paper [sync.md](spec/sync.md)
-cites.*
+*For:* answering and opening [exchanges](spec/sync.md#reconciliation) of a
+small difference in time that does not grow with the set. *Tried:* Cardinal
+Node, in its reconciliation measurements.
 
-Keep a set's ids in a balanced search tree in which every node also holds
-the count and the sum of the ids beneath it. The fingerprint of any range
-is then a walk down two paths, and adding an id updates one path.
+Coding a set from scratch costs a pass over every id for each batch of
+symbols: about 30 ms a side for 100,000 ids on a desktop, several times
+that on a laptop, and no doubt more on a phone. Since a symbol depends only on the label and
+the ids, keep each set's first few thousand symbols, and change them as ids
+come and go: an id added or dropped touches the symbols it goes into among
+them, about `2 ln(m)` of the first `m`. An exchange then takes its first
+symbols from those kept, as an opener, or subtracts them, as a responder,
+and codes the set only for symbols past them. Copy them when an exchange
+opens, since every symbol of an exchange codes the set as it was then.
+4,096 kept symbols are 192 KiB a set as 48-byte structures, and decode a
+difference of up to about 2,800 ids.
+
+### The load follows who answers
+
+[sync.md](spec/sync.md#fetching-objects) asks that a peer that answers
+sooner be asked for more. How is the implementation's business; what
+follows is what the reference node does, measured on simulated links with
+one device on a slow link (1.5 Mbit/s) holding new entries that three peers
+on fast links to each other lacked. Asking each peer in ascending order, as
+the node first did, made the slow device send every entry three times, once
+to each peer. With the three changes below it sent each about 1.1 times
+for 10,000 new entries and 1.6 times for 1,000, and finished in half the
+time. Small batches still go out about twice: they reach every peer before
+anything can pass between them.
+
+- **Each device asks in an order of its own.** It sorts what it lacks by a
+  keyed hash (the node keys BLAKE3 with a hash of its signing key), not
+  by id. Devices fetching the same news from one peer then start on
+  different parts, and get the rest from each other as notices and
+  exchanges show them held. Its blob fetches already did this.
+- **What arrived meanwhile is left out** of the next batch, whoever it came
+  from.
+- **A peer is trusted with more as it answers.** The node asks a new peer
+  one batch of 8 ids. While each answer comes within 250 ms beyond two
+  round trips, or at least half as fast as the best peer's lately, the
+  batch doubles up to 256 ids, and then the number of batches in flight
+  doubles up to 8. An answer that does neither halves the batch and leaves
+  one in flight. A slow peer is then asked for little, and nobody measures
+  anyone on purpose.
+
+With one fast and one slow peer serving a new device, the slow one no
+longer sets the pace (12.6 s against 10.4 s for the fast peer alone, and
+16.4 s before). The cost: with three equally fast peers and a large
+difference, up to 14% slower, since every peer starts small. The numbers
+are the node's choices, not the protocol's.
 
 ## Blobs
 
@@ -379,3 +407,19 @@ spaces it descends from, a table from a hash of each chunk's plaintext to
 its reference. Before encrypting a chunk, look there. The table never leaves
 the device, so the hash can be any keyed hash under a key of the device's
 own.
+
+## Hosts
+
+### A host named by DNS
+
+*For:* reaching a host whose [endpoint](spec/hosts.md#grants) names it by
+a host name, after the name stops resolving, or after whoever gives the
+name out withdraws it. *Untried.*
+
+Each time the name resolves, save the addresses it gave, beside the
+endpoint and with when, and keep the [known paths](spec/hosts.md#known-paths)
+that reached the host. When the name does not resolve, or no session comes
+from what it gives now, try the saved addresses and paths before giving
+up. A session proves itself by the host's key, so an address that has gone
+stale costs one attempt and nothing else. Keep the endpoint as it came:
+the name is what others were given, and what they still try.

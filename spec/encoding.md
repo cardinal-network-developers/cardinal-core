@@ -79,11 +79,11 @@ The first field of every stored or transferable object is key `0`, the
 within that service; the service, named when the stream opens, says which
 table applies. Core
 kinds are small unsigned integers listed in the registry below, fixed by the
-frozen base protocol. Every other kind is a 32-byte bytes value: the BLAKE3
-hash of the document that defines it, whether an [application](profiles.md#applications-normative) or a
-[protocol extension](evolution.md). Op records follow the same rule: key `0`
-is a small integer defined by the base, or the 32-byte name of an extension.
-No registry is needed for anything but the base, and the base never grows.
+frozen base protocol. An [application](profiles.md#applications-normative)'s
+kinds are named by the BLAKE3 hash of its document
+([evolution.md](evolution.md#anything-new-is-named-by-hash)). Op records
+follow the same rule: key `0` is a small integer defined by the base. No
+registry is needed for anything but the base, and the base never grows.
 
 ## Unknown fields
 
@@ -96,10 +96,10 @@ where a table says a record holds only its keys, a decoder MUST reject any
 other.
 
 A record means what it would mean without the keys its reader does not
-know; only a [critical extension](evolution.md#critical-and-ignorable)
-changes that. An op that is defined with no fields is still that op when it
+know. An op that is defined with no fields is still that op when it
 carries some. A key marked reserved in a table is not written, and is read
-as any unknown key is.
+as any unknown key is. So is a key marked retired: it was used once, and
+is never used again.
 
 ## Signed objects
 
@@ -130,7 +130,7 @@ Signature record:
 - A signed object and a signature record hold only the keys in these
   tables. Neither the id nor a signature covers anything else in them, so
   anyone could add to them or change it: a decoder MUST reject one that
-  holds any other key. What an extension adds goes in the body.
+  holds any other key.
 - An object with a signature that does not verify is not that object, and
   a device that can check it rejects it.
 
@@ -186,9 +186,9 @@ A tool that knows the schema MAY show field names instead of keys
 | 5 | blob index | [blobs.md](blobs.md) |
 | 6 | invitation | [contact.md](contact.md) |
 | 7 | envelope payload | [hosts.md](hosts.md#envelopes) |
-| 8 | join request | [contact.md](contact.md#when-the-inviter-is-offline) |
+| 8 | | retired (join request, [D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)) |
 | 9 | host grant | [hosts.md](hosts.md#grants) |
-| 10 | public address | [contact.md](contact.md#following) |
+| 10 | | retired (public address, [D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)) |
 | 11 | envelope | [hosts.md](hosts.md#envelopes) |
 | 12 | bundle | [sync.md](sync.md#sneakernet-and-delay-tolerant-carriage) |
 | 13 | canonical state | [state.md](state.md#canonical-state) |

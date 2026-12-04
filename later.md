@@ -144,7 +144,7 @@ A router could also be a small host itself, as a package for pfSense or OpenWrt
 to begin with. It already has the public address, so it needs no forwarded port,
 and two friends' routers could be each other's way in. It is safe to leave
 listening because it answers no stranger: rejecting one costs a single keyed hash
-([link.md](spec/link.md#silence-and-cookies)), which hardware could do on the
+([link.md](spec/link.md#silence)), which hardware could do on the
 port.
 
 ## A mesh of phones
@@ -158,8 +158,7 @@ already take: each device in range a small travelling mailbox. Envelopes
 would be addressed by a rotating drop tag derived from the space's key, so
 only members make or recognize it and a carrier learns nothing of who it
 is for. Both ends hold the space's key already, so a field of the reach
-node, keyed by the mesh document's name
-([evolution.md](spec/evolution.md#fields-in-a-base-node)), need say only
+node need say only
 whether this person accepts envelopes carried by others, and how large:
 their consent for strangers' phones to carry their mail. Sketched
 2026-11-20 ([D74](decisions.md)); not designed.
@@ -171,8 +170,10 @@ signatures, as a new base protocol ([evolution.md](spec/evolution.md)).
 Each identity moves with a [replacement](spec/identity.md#roots) of the
 root carrying `set_protocol`: an entry signed by the old root key, carrying
 a signature by the new root key over the entry's other contents, as
-`add_key` carries a proof of possession. Larger signatures make entries larger, which matters only for
-mailbox envelopes. Those may then carry heads messages instead of entries.
+`add_key` carries a proof of possession. Each space moves by a
+[succession](spec/spaces.md#uses) whose genesis names the new base. Larger
+signatures make entries larger, which matters only for mailbox envelopes.
+Those may then carry heads messages instead of entries.
 
 ## Software distribution
 
@@ -180,10 +181,11 @@ Applications and updates are published in public spaces by their authors.
 Devices follow the publishers they trust. An update is a new file in that
 space, and installing it is a local decision. No store and no special
 update channel are involved. A device may prefer copies already held by its
-contacts' hosts. Protocol extensions travel the same way, through
-[protocol publishers](spec/evolution.md#who-decides-which-extensions-to-adopt);
-what remains to specify is the layout of a publisher's space and how a
-device matches implementations to extension names.
+contacts' hosts. It needs [public spaces](#public-spaces), and what
+remains to specify is the layout of a publisher's space. Protocol
+publishers, who endorsed extensions for the devices following them, went
+with the extensions themselves ([D104](decisions.md#d104-no-protocol-extensions)):
+applications arrive, and are trusted, by means outside Cardinal.
 
 ## Agents that stand on their own
 
@@ -193,7 +195,7 @@ A person can protect their keys physically and meet their friends; an agent
 can do neither. If agents come to run on hardware that binds a key to one
 agent and attests to it, such as a dedicated chip per agent, an agent could
 hold an identity whose root it protects itself. That would be an
-[extension](spec/evolution.md) defining a new kind of key and what its
+[new base](spec/evolution.md#anything-new-is-named-by-hash) defining a new kind of key and what its
 attestation proves. Until then, agents are vouched for, not trusted on
 their own.
 
@@ -202,19 +204,20 @@ their own.
 Finding people and public spaces without global names happens through the
 graph: friends' public spaces link to others, and introductions connect
 people. A directory is just a public space someone curates, and is only as
-trusted as its curator. None of this is protocol.
+trusted as its curator. None of this is protocol, and public spaces are
+themselves for later ([below](#public-spaces)).
 
 ## Ephemeral conversations
 
-A space policy under which the space is
+A space that is
 [succeeded](spec/spaces.md#succession) every few days, carrying nothing
 forward, and every member's devices delete the old space and its keys. It
 gives disappearing conversations to those who want them, without imposing
-that on everyone. A conversation has no owner, so each successor is one
-both members' software names; what remains to specify is the policy field
-that lets it do so without asking each time, and how the two agree on the
-schedule. See
-[decisions.md](decisions.md) D4.
+that on everyone. A relationship has no owner and is never succeeded
+([below](#ending-a-space-with-no-owner)), so this waits for that, or is a
+group of two that one of them owns; what remains to specify is how a
+space says it is to be succeeded without asking each time, and how the two
+agree on the schedule. See [decisions.md](decisions.md) D4.
 
 ## Calls with several people
 
@@ -246,36 +249,26 @@ A call with several people is a
   added them, and lose each other when that member leaves the call. That
   member's software could say so while it is true, before they hang up.
 
-Two things the specification does not yet say, which this work ran into:
+One thing the specification does not yet say, which this work ran into:
 
-- **A member added without the history.** A group whose policy does not
-  share history gives someone added later only the keys from then on.
-  They cannot open the genesis, nor the entries that gave anyone a role,
-  nor the nodes the group's state is made of, so they can neither judge
-  the group nor compute its state; and a state handed to them whole
-  would hold the very messages the policy withholds. Until that is worked
-  out, nobody is added to such a group. A new space is the way a newcomer is
-  given nothing from before: for a call, a new group, and for a group
-  that is to last, a [succession](spec/spaces.md#succession) with a fresh
-  start.
 - **A call in a group that is succeeded.** A call belongs to one space,
   and its channels are named from that space's id. Taking someone out of
   a group, or lowering a role, is a succession, and nothing says what
   becomes of a call under way when its group is succeeded.
 
-## Reconciling with less traffic
+## Loss on long links
 
-An open idea, for the sync measurements still to be made. Rateless
-invertible Bloom lookup tables (Yang, Gilad and Alizadeh, "Practical
-Rateless Set Reconciliation", 2024) let one side send coded symbols, as
-many as it takes, until the other can decode the difference between the
-two sets: about one round trip, with traffic that grows with the
-difference rather than with the sets. That could serve long-delay links
-better than a [summary](spec/sync.md#long-delays), which sends a short id
-for everything held, and ordinary links better than the drill-down, which
-takes a round trip per level. It would be a new sync op beside the two,
-with the exact drill-down still the backstop. Worth trying once there are
-measurements to compare it with.
+The link takes any loss as a sign of congestion and narrows its window, a
+little where no queue had built up. With random loss that holds a session
+to a roughly fixed amount per round trip whatever the link's speed: about
+100 KB at 1% loss, which a 20-minute round trip makes under 1 kbit/s. No
+use meets it: on Earth the radios correct and resend below the link, and
+what loss reaches it is mostly a full queue. A long link is expected to be
+the same: whoever carries traffic that far codes it below Cardinal (a
+superframe with fountain coding, say), and offers either delivery that is
+guaranteed or a raw stream, each carrier's choice. Nothing here builds that.
+If a link ever delivers random loss to Cardinal at long delay, the change
+is to stop narrowing the window for a loss with no queue behind it.
 
 ## Keeping without a full copy
 
@@ -363,7 +356,7 @@ that is met. An organization keeps an off-site archive that never deletes.
 against. Everything here is guidance to devices and changes no validity
 rule.
 
-- **Targets in observed terms.** New [space policy](spec/spaces.md) fields:
+- **Targets in observed terms.** Values a space would carry:
   minimum copies seen, minimum distinct places, longest time between
   checks, and how long to keep chunks of old versions (all, a period, or a
   thinning schedule of hourly, then daily, then monthly).
@@ -393,9 +386,10 @@ rule.
   are. A space that archives forever should say so to members before they
   write.
 
-What remains to specify: the policy fields, the place labels, and whether
-holders of a shared space make themselves known to all members or only to
-its owner, since a list of holders is a list of machines to seize.
+What remains to specify: where a space keeps its targets, the place
+labels, and whether holders of a shared space make themselves known to all
+members or only to its owner, since a list of holders is a list of machines
+to seize.
 
 ## Starting over
 
@@ -428,3 +422,195 @@ The warnings software shows when a contact asks to be replaced
 Scammers will find tactics no one has thought of yet, and the wording, the
 friction, and the checks software asks for must change as those tactics
 become known.
+
+## Public spaces
+
+**Goal.** Publish to whoever wants to read, with no relationship: a
+blog, a shop's page, software and its updates.
+
+**What it was.** A profile (5) whose genesis made the space public for
+good, so that every sealed entry carried its epoch key in the clear
+(sealed field 5, policy field 2). Readers who were not members followed a
+successor by its public address (`succeed` field 3), a member's device
+asked before following a successor that was public where the old space
+was not, and chunks used a convergence secret of zero bytes. Nothing but
+the check of the genesis was built. Removed with
+[D102](decisions.md#d102-no-public-spaces), together with policy field 3,
+rotating a space's keys every so many entries, which nothing built either.
+
+**Why it waits.** No use needs it ([requirements.md](requirements.md#not-required)):
+use 6 is friends, not followers, and what feels wide comes from friends
+of friends a few steps away (R14). A reader with no relationship is also
+the one case where a device must answer someone it does not know.
+
+**Fit.** A profile and a way to fetch without a relationship. The
+retired numbers stay retired: a new design takes new ones.
+
+## Strangers and followers
+
+**Goal.** Let people one does not know reach a person or read what they
+publish: a shop, a doctor or a public figure taking first contact, and
+readers following a public space.
+
+**What it was.** A **front door**: a multi-use invitation published in
+the person's public space, whose token had a small quota class of its own.
+**Following**: a public address (core kind 10) naming hosts that served a
+public space to anyone, a reader pulling from them, and a `succeed`
+carrying the successor's address. A host's **public service**: labels
+marked public (storage op 4), fetched by anyone over a handshake from an
+unknown key, with no secret. Storage op 3, `allow`, let a token's holders
+fetch a set from the owner's host while the owner's devices slept. And
+WireGuard's **cookie replies** under load (link packet type 3, a non-zero
+`mac2`). Removed with
+[D103](decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public);
+only the cookie replies were built, and `public` was partly built.
+
+**Why it waits.** No use deals with strangers
+([requirements.md](requirements.md#simplifying-assumptions), assumption 1),
+and public spaces wait ([above](#public-spaces)). A friend fetches what was
+shared with them from a device of the sharer's, as the reference service
+already does, so `allow` served nobody. With no public service, only people
+a person deals with know a device's key, so a flood is attributable and
+ends with a refusal, and cookies have nothing left to stop.
+
+**Fit.** A front door is an invitation with more uses and a quota; a public
+address is a record naming hosts. Both would come back with public spaces,
+under new numbers: the retired ones stay retired.
+
+## Protocol extensions
+
+**Goal.** Let anyone add to the base without a registry: new kinds of key,
+new authority ops, fields in the base's own nodes, and publishers whose
+endorsement a person's devices follow.
+
+**What it was.** Extension ops and kinds named by a 32-byte hash, and
+fields in reach and account nodes keyed by 7 bytes of one. A protocol
+record listed the extensions an identity or a space used, each marked
+critical or ignorable; an op was invalid unless a record before it declared
+its extension, and a device that lacked a critical one judged a log up to
+it and stopped, re-evaluating up to eight rounds where the declarations
+turned on each other. Protocol publishers endorsed extensions from public
+spaces, and an account listed the publishers it followed. Only the
+judging was built, with no extension to judge. Removed with
+[D104](decisions.md#d104-no-protocol-extensions).
+
+**Why it waits.** No extension exists or is planned, and no use needs one
+([requirements.md](requirements.md#not-required)): applications arrive,
+and are trusted, by means outside Cardinal. The base is frozen (R21); what
+would change validity is a new base, which every implementation takes up
+whole.
+
+**Fit.** The protocol record still names its base, and its field 2 is
+retired. Anything that came back would take new numbers.
+
+## Families of applications, and translations
+
+**Goal.** Let a third party add kinds to someone else's application, such
+as a recurring-chores add-on to a calendar, and show an application's
+words in other languages.
+
+**What it was.** An application document could name a parent (field 3)
+and so be a child in a family; a child's kind `n` was named in a space by
+`BLAKE3(child's name || varint(n))`, places could name an ancestor's
+kinds, and an approval covered every space of a family. A translation was a
+document of its own (fields 7 and 8) whose words replaced the original's.
+Only the checks of documents were built. Removed with
+[D105](decisions.md#d105-an-application-is-one-document-and-an-approval-is-for-one-space).
+
+**Why it waits.** No Basic has a parent, and no use needs a third party's
+kinds in someone's application, or the words of a document in another
+language ([requirements.md](requirements.md#not-required): applications
+are trusted by means outside Cardinal). An application that wants more is
+a new document, and its spaces move to it by succession.
+
+**Fit.** Both would come back as fields of the application document,
+under new numbers.
+
+## Ending a space with no owner
+
+**Goal.** Let the members of a space with no owner, a relationship above
+all, end it together: to start a conversation afresh, bound its history,
+or make it ephemeral ([above](#ephemeral-conversations)).
+
+**What it was.** Each member wrote a `succeed` naming the same successor,
+agreeing by hand, and the space closed only behind every member's
+naming. Not built. Removed with
+[D106](decisions.md#d106-succession-is-the-owners-and-carries-what-the-cut-holds),
+with `start` field 7, the keys of the old space's epochs for members added
+to a successor, and the automatic posting again of work a successor did not
+carry (`create` field 5).
+
+**Why it waits.** A relationship removes nobody, and a two-person history
+grows slowly: no use needs to end one. Assumption 6 keeps rapidly changing
+data out of spaces ([requirements.md](requirements.md#simplifying-assumptions)).
+
+**Fit.** The owner's succession, which stays, is the pattern: a successor
+genesis, a cut, and an initial state. What is missing is a rule for
+agreeing without an owner, which the model checked before and would check
+again.
+
+## Join requests, quota classes and rotating tokens
+
+**Goal.** Take up an invitation while every device of the inviter is off;
+give different tokens different limits; and keep a token from whoever can
+no longer read a space.
+
+**What it was.** A **join request** (core kind 8): an invitation could
+name a host and a token there (invitation field 5), and an invitee who
+found nobody home left an envelope at the host saying where to reach them.
+A grant listed numbered **quota classes** (grant field 4), and a token was
+registered under one. And every member **rotated** their tokens with each
+epoch of a space, in three steps, keeping the old one until everyone had
+the new. None of the three was built. Removed with
+[D107](decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last).
+
+**Why it waits.** An invitation names one of the inviter's own devices,
+their host where they have one, which answers it whoever made it; when it
+is off, the invitee tries again. The only token that needed another class
+was the front door's ([above](#strangers-and-followers)). A token lets
+its holder deposit at most its quota and opens nothing, so it is revoked
+when someone leaves or is refused, not with every key change (R9).
+
+**Fit.** A join request is an envelope with a kind of its own; classes
+are a list in the grant; rotation is each member writing its reach node
+again. All would come back under new numbers.
+
+## Keeping a group's past from those added later
+
+**Goal.** Add someone to a group so that they read what is written from
+then on, and nothing from before.
+
+**What it was.** A space's policy (`start` field 2, changed by `set_policy`,
+op 6) said whether history was shared with new members. Where it was not,
+an `add_member` started a new epoch, and a `rotate` carried no older keys.
+Someone added so could not open the genesis, the entries that gave anyone a
+role, or the nodes the state is made of, so they could neither judge the
+group nor compute its state, and the specification never said what they
+were given. Software added nobody to such a group. Removed with
+[D111](decisions.md#d111-history-is-always-shared-within-a-space).
+
+**Why it waits.** No use needs it
+([requirements.md](requirements.md#what-cardinal-must-do)), and a
+succession already does it: the owner adds the newcomer to a successor,
+which starts from the state now ([spaces.md](spec/spaces.md#uses)).
+
+**Fit.** It would need a way to hand someone a state they can check without
+the entries behind it, which is what [light holders](spec/state.md#light-holders)
+and checkpoints ask too. The fields would take new numbers.
+
+## Changing a space's base in place
+
+**Goal.** Move a space to a new base without succeeding it.
+
+**What it was.** Space control op 9, `set_protocol`, the owner's, replaced
+the protocol record the genesis gave a space. It was parsed and judged, and
+nothing applied it. Removed with
+[D112](decisions.md#d112-a-base-changes-by-succession-in-a-space-by-root-replacement-in-an-identity).
+
+**Why it waits.** Partitions are normal, so entries written beside such a
+change would be judged under two sets of rules, for good. A succession has
+a cut: one boundary, and one meaning on each side of it (R21). No base but
+this one exists yet.
+
+**Fit.** A later base that wants changes within a space can define them
+itself, and spaces reach it by one succession.

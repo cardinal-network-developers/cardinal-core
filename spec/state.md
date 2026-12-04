@@ -53,7 +53,7 @@ start at 32. These are shared by every profile:
 
 | Op | Name | Fields |
 |---|---|---|
-| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: was: list of the ids this node has had, when the op is [posted again](spaces.md#what-the-successor-does-not-carry) in a successor; read by devices posting again, and no part of the state |
+| 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: retired ([D106](../decisions.md#d106-succession-is-the-owners-and-carries-what-the-cut-holds)) |
 | 33 | `set` | 1: node id; 2: field key; 3: value (absent to clear); 4: beside (bool) |
 | 34 | `move` | 1: node id; 2: new parent id; 3: new name |
 | 35 | `delete` | 1: node id; 2: beside (bool) |
@@ -188,14 +188,10 @@ op list.
   a change whose writer had not seen every value the field has. An entry
   descends from everything its device holds, seen or not, so without it
   such a change would replace those values instead of standing in
-  conflict with them. That happens in two places:
-  - a change [posted again](spaces.md#what-the-successor-does-not-carry)
-    after a succession: a new entry in a successor descends from its
-    genesis and from whatever was written there since;
-  - a change the person makes to a field whose values include one their
-    device holds but has not shown them, such as an edit that arrived
-    while the file had changes of its own on this device. Software MUST
-    write that `set` beside.
+  conflict with them. That happens when the person changes a field whose
+  values include one their device holds but has not shown them, such as an
+  edit that arrived while the file had changes of its own on this device.
+  Software MUST write that `set` beside.
 
 ### Moves form a tree
 
@@ -230,9 +226,8 @@ count: they were written knowing about it. If the delete is touched:
 A `delete` written **beside** (field 2) deletes nothing. It flags the node
 delete conflict, as a delete that concurrent work had touched does. It is
 for a delete whose writer had not seen everything that touches the node,
-in the same two places as a `set` written beside: posted again after a
-succession, or made by a person whose device holds a change to the node,
-or to anything beneath it, that it has not shown them. Software MUST write
+as a `set` written beside is: made by a person whose device holds a change
+to the node, or to anything beneath it, that it has not shown them. Software MUST write
 that `delete` beside. The flag says that a node stayed which someone
 meant to delete.
 
@@ -381,7 +376,7 @@ A device short on storage MAY instead run as a **light holder**:
   trusts its own devices; it trusts no one else's checkpoint.
 - It keeps the sealed ids of the entries before the checkpoint, so that it
   reconciles the space's set like any holder, and omits their content when
-  asked for them ([sync.md](sync.md#fetching-objects)).
+  asked for them or pushing ([sync.md](sync.md#push)).
 - It applies directly only entries whose causal past includes every entry of
   the checkpoint's frontier. It fetches the full history from a full holder
   and recomputes, or asks a full holder of its own identity for a new

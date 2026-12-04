@@ -119,7 +119,7 @@ viewport, keeps the newest number of each voice, and passes a newer one on
 to every other link, so that everyone on the call has every sender's.
 
 **Between window and service** it is a record on the `call-media`
-connection ([apps.md](../spec/apps.md#the-local-interface)),
+connection ([interface.md](../interface.md)),
 `{0: 7, 1: camera}`, a boolean, from the window: when it opens, and
 whenever its camera comes on or goes off. The service tells those on the
 call, and takes the camera to be off when the window's connection goes. It
@@ -206,7 +206,7 @@ devices join late, and a viewport not heard again for twelve seconds is
 gone.
 
 **Between window and service** a viewport is a record on the `call-media`
-connection ([apps.md](../spec/apps.md#the-local-interface)),
+connection ([interface.md](../interface.md)),
 `{0: 3, 1: width, 2: height}`. A window sends its own when it starts
 showing the call and whenever it changes; the service tells those on the
 call, says it again every five seconds, and forgets it when the window's
@@ -296,7 +296,7 @@ Words about a voice that is not one of the group's members' devices are
 ignored.
 
 **Between window and service**, on the `call-media` connection
-([apps.md](../spec/apps.md#the-local-interface)):
+([interface.md](../interface.md)):
 
 - A window says its level for each sender, `{0: 4, 1: level, 3: from}`,
   when it starts showing them and whenever it changes; 0 stops them. The

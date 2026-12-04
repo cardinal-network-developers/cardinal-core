@@ -4,7 +4,7 @@ There is one Cardinal for every platform, and a thin window for each. A window
 is native to its platform: its fonts, colors, controls and keys are the
 platform's own, so it never surprises anyone who uses that platform. What it
 *does* is the same everywhere, and this is where that is written down. The
-interface it speaks is in [apps.md](spec/apps.md#the-local-interface), and what a
+interface it speaks is in [interface.md](interface.md), and what a
 person should experience in [experience.md](experience.md).
 
 **The rule.** A window draws what the service says and sends what the person
@@ -98,7 +98,7 @@ the lock screen, until answered or declined. The window shows over the lock
 screen only while there is a call. Held to the ear, the screen goes dark.
 
 When the service does not answer, a window asks which data is there
-([apps.md](spec/apps.md#the-local-interface)) and shows why it will not
+([interface.md](interface.md)) and shows why it will not
 start: the phone's and Windows' ask the service's program, which they start
 themselves, and the Linux window asks the `cardinal` command. A window that
 starts the service offers to start again, and only over data from an

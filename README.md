@@ -33,20 +33,25 @@ cryptographer before anything is frozen.
 | [link.md](spec/link.md) | sessions, handshake, streams, priority, roaming |
 | [hosts.md](spec/hosts.md) | mailbox, rendezvous, relay, storage, discovery |
 | [contact.md](spec/contact.md) | invitations, pairing, introductions |
-| [profiles.md](spec/profiles.md) | account, files, relationship, group, public |
-| [apps.md](spec/apps.md) | applications without keys; agents with their own identity |
-| [evolution.md](spec/evolution.md) | extensions named by hash; critical and ignorable; publishers |
+| [profiles.md](spec/profiles.md) | account, files, relationship, group |
+| [apps.md](spec/apps.md) | applications without keys, their grants and approvals; agents with their own identity |
+| [evolution.md](spec/evolution.md) | the frozen base; anything new named by hash; the protocol record |
 
 6. [model/](model/): the authority rules as a checked logic program, which
    is normative for which identity and space entries are valid, with a
    checker, scenarios for every review finding, and an adversarial fuzzer.
    See [model/README.md](model/README.md).
-7. [implementing.md](implementing.md): notes to implementers. Not
+7. [interface.md](interface.md): the local interface between a node and the
+   programs on its device that drive it, such as a person's window, whose
+   behaviour is in [clients.md](clients.md). Normative for both sides, so
+   that any window works with any node; versioned by its `api` number, and
+   not part of the frozen base.
+8. [implementing.md](implementing.md): notes to implementers. Not
    normative: ways to build a node, never what a node must do.
-8. [later.md](later.md): designed for, not yet specified.
-9. [basics/](basics/README.md): applications the authors endorse and build
-   into their own software first, such as mail and the sound of a call.
-   Not normative, and under the same rules as anyone's application.
+9. [later.md](later.md): designed for, not yet specified.
+10. [basics/](basics/README.md): applications the authors endorse and build
+    into their own software first, such as mail and the sound of a call.
+    Not normative, and under the same rules as anyone's application.
 
 ## The five concepts
 

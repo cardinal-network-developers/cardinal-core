@@ -23,7 +23,7 @@ runs to hundreds of pages. What is needed instead:
 - simple enough to implement from this document.
 
 The design is the WireGuard model (fixed handshake, indexes instead of
-connection state tied to addresses, MAC-gated silence, cookies under load)
+connection state tied to addresses, MAC-gated silence)
 with a small stream layer on top and ML-KEM added to the key schedule.
 
 ## Keys
@@ -40,7 +40,7 @@ A device accepts sessions only from:
 - initiators holding an invitation it issued ([contact.md](contact.md)).
 
 A host additionally accepts initiators holding a delivery token it serves,
-and the narrow public and restore cases in [hosts.md](hosts.md).
+and the narrow restore case in [hosts.md](hosts.md#restore).
 
 ## Packets
 
@@ -53,7 +53,7 @@ Integers are little-endian.
 |---|---|---|
 | 1 | initiation | 1216 |
 | 2 | response | 1180 |
-| 3 | cookie reply | 64 |
+| 3 | retired ([D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)) | |
 | 4 | data | 32–1200 |
 | 5 | relayed | 8 + an inner packet ([hosts.md](hosts.md#relay)) |
 | 6 | probe | 28 ([hosts.md](hosts.md#probe)) |
@@ -70,7 +70,7 @@ Integers are little-endian.
 | ML-KEM ciphertext to the responder's link key | 1088 |
 | encrypted initiator static X25519 key | 48 |
 | mac1 | 16 |
-| mac2 | 16 |
+| mac2: 16 zero bytes ([Silence](#silence)) | 16 |
 
 ### Response (type 2)
 
@@ -83,7 +83,7 @@ Integers are little-endian.
 | ML-KEM ciphertext to the initiator's link key | 1088 |
 | encrypted empty payload | 16 |
 | mac1 | 16 |
-| mac2 | 16 |
+| mac2: 16 zero bytes | 16 |
 
 ### Data (type 4)
 
@@ -121,9 +121,9 @@ Let `R` be the responder's link key and `I` the initiator's.
    `MixHash(ct)`, `MixKey(ss)`. It is unknown only when connecting with an
    invitation, which carries just an X25519 key; then the ciphertext field
    is 1088 zero bytes and nothing is mixed. A responder that receives a
-   zero ciphertext MUST require a secret at step 5, except in the public and
-   restore cases ([hosts.md](hosts.md#public-service)), which carry no
-   secret and rely on the rekey that follows.
+   zero ciphertext MUST require a secret at step 5, except in the restore
+   case ([hosts.md](hosts.md#restore)), which carries no secret and relies
+   on the rekey that follows.
 4. `MixKey(X25519(e, R.x25519))`. The **secret hint** in the header is then
    `first3(H(p)) XOR first3(BLAKE3.keyed_hash(ck, "hint"))` if a secret `p`
    is used at step 5, and 3 random bytes otherwise. The mask is fresh for
@@ -188,7 +188,7 @@ Receivers MUST reject replayed data packets, with a sliding window of at
 least 2048 counters, as in WireGuard. The window is updated only after a
 packet authenticates.
 
-### Silence and cookies
+### Silence
 
 `mac1` is `first16(BLAKE3.keyed_hash(m1, packet bytes before mac1))`, with
 `m1 = H("cardinal 1 mac1" || R.x25519)`. Only a party that knows the
@@ -197,17 +197,15 @@ MUST NOT send anything in response to a packet with an invalid mac1, or to a
 handshake from an unknown static key with no matching invitation,** nor to a
 probe that carries no tag it recognizes ([hosts.md](hosts.md#probe)). To an
 outsider, the address looks unused. Hosts also accept token holders, plus
-two narrow cases (public service and restore) defined in
-[hosts.md](hosts.md). All of these still require mac1.
+one narrow case, restore, defined in [hosts.md](hosts.md#restore). All of
+these still require mac1.
 
-Under load, a responder MAY reply to a valid-mac1 initiation with a cookie
-reply instead of a response, exactly as WireGuard does. The cookie is
-`first16(keyed_hash(rotating secret, source address))`. It is sent encrypted
-with XChaCha20-Poly1305 under `H("cardinal 1 cookie" || R.x25519)`, with the
-initiation's mac1 as associated data. The initiator
-then retransmits with
-`mac2 = first16(keyed_hash(cookie, packet bytes before mac2))`. Otherwise
-mac2 is zero.
+`mac2` is 16 zero bytes, and a device drops an initiation or a response
+whose `mac2` is anything else. It was for WireGuard's cookie replies under
+load, which are not used
+([D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)):
+only people a person deals with know a device's key, and a flood from one
+of them is attributable and ends with [refuse](contact.md#who-a-person-knows).
 
 ### Identity binding
 
@@ -230,9 +228,25 @@ key of a device it has a session with sends it the removal first, since
 nobody answers that device afterwards. A device that learns it was removed
 stops writing, and tells its person.
 
-Simultaneous handshakes between the same two devices both complete. The
-session initiated by the device with the smaller static key survives; the
-other is closed.
+Two devices keep one session between them. When a session is established
+while another with the same peer is open, both ends close the same one of
+the two, by the first of these rules that tells them apart:
+
+1. By the path each is on: one direct over IP survives one over a local
+   radio, and either survives one relayed through a host, whichever came
+   first.
+2. Unless the two **crossed**, each end having initiated one and the two
+   having been established less than 10 seconds apart, the newer
+   survives.
+3. Of two that crossed, one whose handshake used a secret (step 5) survives
+   one that did not: its initiator opened it to take up an invitation while
+   the other was open, as two contacts [reaching each other
+   again](contact.md#reaching-a-contact-again) do.
+4. Of two that crossed and both used a secret, the one whose initiation
+   counter is greater survives: the later is the one its person is waiting
+   on.
+5. Otherwise the session initiated by the device with the smaller static key
+   survives.
 
 ## Frames
 

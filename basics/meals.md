@@ -15,7 +15,6 @@ A draft has no name yet: every change to it is another application.
 | 4 | `{1: 1, 2: 1}`: shared; those added are writers unless the owner says otherwise |
 | 5 | the kinds below |
 | 6 | the words below |
-| 8 | `en` |
 
 | Kind | Name | Goes under | Fields |
 |---|---|---|---|

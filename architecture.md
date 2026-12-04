@@ -34,7 +34,6 @@ backup. There is a space, and changes to it.
 - **A friendship** is a space with two members. Messages are entries in it.
   Sharing a file with that friend is adding it to that space.
 - **A family** or a club is a space with several members.
-- **A public blog** is a space anyone may read.
 - **Backup** is a host holding encrypted copies of a space's entries and chunks.
 
 Because everything is a space, everything gets the same properties for free:
@@ -45,7 +44,7 @@ where the people are.
 ## Layers
 
 ```
- Applications   files · conversations · calls · public pages · (compute, commerce)
+ Applications   files · conversations · calls · (compute, commerce)
                      all expressed as space profiles             profiles.md
  ─────────────────────────────────────────────────────────────────────────────
  Data           spaces · state merge · blobs · sync               spaces, state,
@@ -197,7 +196,7 @@ verify or deliver, and is revealed only when it is used.
 | **An application** | the spaces you granted it, members as handles | keys, logs, addresses, other spaces, other applications ([apps.md](spec/apps.md)) |
 | **Your hosts** | the encrypted objects they store and their sizes; envelope counts per token; the addresses of devices that connect | content, members, authors, or which space an envelope concerns ([hosts.md](spec/hosts.md#what-a-mailbox-learns)) |
 | **The network** | packet sizes, timing, and addresses | identities, keys, or sessions: static keys are encrypted and session indexes are random ([link.md](spec/link.md)) |
-| **Anyone** | public spaces and front doors you publish | everything else; devices answer strangers with silence |
+| **Anyone holding an invitation you sent** | what the invitation says: your identity, one endpoint and its key | everything else; devices answer strangers with silence |
 
 What remains visible is what verification needs. A contact must know which
 keys speak for you, so they see your keys and powers. A member must know who

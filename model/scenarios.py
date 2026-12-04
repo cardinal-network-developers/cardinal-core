@@ -531,32 +531,19 @@ def a_successor_s_genesis_is_kept_never_witnessed():
 
 
 @scenario
-def a_space_with_no_owner_ends_when_every_member_says_so():
+def a_space_with_no_owner_never_ends():
     b = Builder()
     people(b, "Ana", "Ben", "Cy")
     b.space("R", "Ana", "aAna", members=[("Ana", 1), ("Ben", 1)])
     b.swrite("R", "m1", "Ben", "pBen", [("app",)])
     b.swrite("R", "add", "Ana", "aAna", [("add_member", "Cy", 0)], parents=["m1"])
     b.swrite("R", "pa", "Ana", "aAna", [("succeed", "T")], parents=["m1"])
-    b.swrite("R", "m2", "Ana", "aAna", [("app",)], parents=["pa"])
+    b.swrite("R", "pb", "Ben", "pBen", [("succeed", "T")], parents=["pa"])
+    b.swrite("R", "m2", "Ana", "aAna", [("app",)], parents=["pb"])
     r = b.sp("R")
-    # nobody may add to it, and one member's word ends nothing
-    assert {"m1", "pa", "m2"} <= valid(r) and "add" not in valid(r) and not successor(r)
-    b.swrite("R", "pb", "Ben", "pBen", [("succeed", "T")], parents=["m2"])
-    b.swrite("R", "m3", "Ben", "pBen", [("app",)], parents=["pb"])
-    b.swrite("R", "m4", "Ana", "aAna", [("app",)], parents=["m2"])
-    r = b.sp("R")
-    # closed is what descends from both namings; what had seen only one stands
-    assert successor(r) == {"T"} and {"m2", "pb", "m4"} <= valid(r) and "m3" not in valid(r)
-    # naming different successors agrees on none
-    c = Builder()
-    people(c, "Ana", "Ben")
-    c.space("R", "Ana", "aAna", members=[("Ana", 1), ("Ben", 1)])
-    c.swrite("R", "pa", "Ana", "aAna", [("succeed", "T1")], parents=["R"])
-    c.swrite("R", "pb", "Ben", "pBen", [("succeed", "T2")], parents=["R"])
-    c.swrite("R", "m", "Ben", "pBen", [("app",)])
-    r = c.sp("R")
-    assert not successor(r) and "m" in valid(r)
+    # nobody may add to it, and nobody's succeed, nor both, ends it
+    assert {"m1", "m2"} <= valid(r) and not {"add", "pa", "pb"} & valid(r), valid(r)
+    assert not successor(r)
 
 
 @scenario
@@ -922,102 +909,34 @@ def V10_decisions_are_alone_and_signed_by_a_key_in_effect():
 # ------------------------------------------------------------ evolution
 
 @scenario
-def X1_unknown_critical_extension_stalls_only_the_verifier_who_lacks_it():
+def X1_a_root_replacement_may_change_the_protocol():
     b = Builder()
     guarded(b)
-    b.write("I", "decl", "A0", [("protocol", ("X",))])
-    b.write("I", "use", "A0", [("ext", "X", True)])
-    b.write("I", "after", "A0", [("add", "D1", 1)])
-    knows = b.ident("I", known=frozenset({"X"}))
-    lacks = b.ident("I", known=frozenset())
-    assert "D1" in keys(knows) and not knows["stalled"], knows
-    assert "D1" not in keys(lacks) and lacks["stalled"] == {"use"}, lacks
-    assert "D0" in keys(lacks)            # what came before still stands
-
-
-@scenario
-def X2_undeclared_critical_extension_is_invalid():
-    b = Builder()
-    guarded(b)
-    b.write("I", "use", "A0", [("ext", "X", True)])
-    r = b.ident("I", known=frozenset())
-    assert ("use",) not in r["valid"] and not r["stalled"], r
-
-
-@scenario
-def X3_a_device_key_cannot_stall_its_identity():
-    b = Builder()
-    guarded(b)
-    b.write("I", "decl", "A0", [("protocol", ("X",))])
-    b.write("I", "use", "D0", [("ext", "X", True)])
-    b.write("I", "after", "A0", [("add", "D1", 1)])
-    r = b.ident("I", known=frozenset())
-    assert not r["stalled"] and "D1" in keys(r), r
-
-
-@scenario
-def X4_removing_the_signer_lifts_the_stall():
-    b = Builder()
-    guarded(b)
-    b.write("I", "decl", "A0", [("protocol", ("X",))])
-    b.write("I", "add", "R0", [("add", "A1", 2)], parents=["decl"])
-    b.write("I", "use", "A1", [("ext", "X", True)], parents=["add"])
-    b.write("I", "rm", "R0", [("rem", "A1")], parents=["add"])
-    r = b.ident("I", known=frozenset())
-    assert not r["stalled"] and "A1" not in keys(r), r
-
-
-@scenario
-def X5_unknown_ignorable_extension_is_skipped():
-    b = Builder()
-    guarded(b)
-    b.write("I", "use", "D0", [("ext", "Y", False)])
-    b.write("I", "after", "A0", [("add", "D1", 1)])
-    r = b.ident("I", known=frozenset())
-    assert ("use",) in r["valid"] and not r["stalled"] and "D1" in keys(r), r
-
-
-@scenario
-def X6_a_root_replacement_may_change_the_protocol():
-    b = Builder()
-    guarded(b)
-    b.write("I", "rep", "R0", [("add", "R1", 3), ("protocol", ("S2",)), ("rem", "R0")])
+    b.write("I", "rep", "R0", [("add", "R1", 3), ("protocol", "B2"), ("rem", "R0")])
     r = b.ident("I")
     assert roots(r) == {"R1"}, r
 
 
 @scenario
-def X7_only_valid_records_of_admins_declare():
-    # a device key's set_protocol is invalid, and declares nothing: what uses
-    # the extension it names is an op nobody declared
+def X2_only_admins_and_roots_write_set_protocol():
     b = Builder()
     guarded(b)
-    b.write("I", "theirs", "D0", [("protocol", ("X",))])
-    b.write("I", "use", "A0", [("ext", "X", True)])
-    r = b.ident("I", known=frozenset({"X"}))
-    assert ("theirs",) not in r["valid"] and ("use",) not in r["valid"], r
-    b.write("I", "decl", "A0", [("protocol", ("X",))])
-    b.write("I", "again", "A0", [("ext", "X", True)], parents=["decl"])
-    assert ("again",) in b.ident("I", known=frozenset({"X"}))["valid"]
+    b.write("I", "theirs", "D0", [("protocol", "B2")])
+    b.write("I", "ours", "A0", [("protocol", "B2")])
+    r = b.ident("I")
+    assert ("theirs",) not in r["valid"] and ("ours",) in r["valid"], r
 
 
 @scenario
-def X8_records_that_never_settle_freeze():
-    # P (admin A0) declares X and Q (admin A1) declares Y; the root's E1
-    # uses X and removes A1 beside Q, and its E2 uses Y and removes A0
-    # beside P. With both records counting neither is valid; with neither,
-    # both are. No round's answer is taken: the identity is frozen.
+def X3_an_op_nobody_defined_is_allowed_to_no_key():
+    # with no extensions, an op the table does not define makes its entry
+    # invalid whoever signs it, and later entries are judged as usual
     b = Builder()
-    unguarded(b)
-    b.write("I", "base", "R0", [("add", "A1", 2)])
-    b.write("I", "P", "A0", [("protocol", ("X",))], parents=["base"])
-    b.write("I", "Q", "A1", [("protocol", ("Y",))], parents=["base"])
-    b.write("I", "E1", "R0", [("ext", "X", True), ("rem", "A1")], parents=["P"])
+    guarded(b)
+    b.write("I", "odd", "R0", [("unknown",)])
+    b.write("I", "after", "A0", [("add", "D1", 1)])
     r = b.ident("I")
-    assert ("E1",) in r["valid"] and not r["frozen"], r
-    b.write("I", "E2", "R0", [("ext", "Y", True), ("rem", "A0")], parents=["Q"])
-    r = b.ident("I")
-    assert r["frozen"] and r["contested"], r
+    assert ("odd",) not in r["valid"] and "D1" in keys(r), r
 
 
 @scenario

@@ -21,7 +21,6 @@ invented.
 | 4 | `{1: 1, 2: 0}`: shared; those added are readers unless the owner says otherwise |
 | 5 | the kinds below |
 | 6 | the words below |
-| 8 | `en` |
 
 | Kind | Name | Goes under | Fields |
 |---|---|---|---|

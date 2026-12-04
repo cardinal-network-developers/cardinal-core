@@ -79,10 +79,6 @@ current member, so only changed chunks are new. The same holds across a
 carries the old space's references as they are, the old space's chunks are
 the successor's, and nothing is encrypted or sent again.
 
-Public spaces use a convergence secret of 32 zero bytes. Anyone holding a
-file can then confirm that a public space contains it, which is harmless for
-public data.
-
 ## Index
 
 A blob with more than one chunk has an **index**, the record:

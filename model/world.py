@@ -153,51 +153,14 @@ def graph_facts(entries, prefix=""):
 
 ALLOWED = {
     # power -> op names a key of that power may sign (decisions excepted)
-    3: {"add", "rem", "sek", "object", "confirm", "policy", "protocol", "exti", "extc"},
-    2: {"add", "rem", "sek", "object", "confirm", "protocol", "exti", "extc"},
-    1: {"confirm", "exti"},
+    # "protocol" is set_protocol: it changes nothing these rules read
+    3: {"add", "rem", "sek", "object", "confirm", "policy", "protocol"},
+    2: {"add", "rem", "sek", "object", "confirm", "protocol"},
+    1: {"confirm"},
 }
 
 
-def op_name(op):
-    """An extension op is ("ext", hash, critical); the rules see only whether
-    it is critical. Its meaning is the extension's, outside the model."""
-    if op[0] == "ext":
-        return "extc" if op[2] else "exti"
-    return op[0]
-
-
-DECLARER_ROUNDS = 8
-
-
-def settle_declarers(start, run, found):
-    """Which protocol records count (evolution.md#critical-and-ignorable):
-    evaluated with `start`, every record that could count, then again with
-    those `found` to count, until that holds of what is found. A history
-    whose found records repeat a set already seen, or have not settled
-    after DECLARER_ROUNDS evaluations, has no answer the rules can give: it
-    is evaluated once more with only the records found in every round, and
-    the second value is True, so that what is judged is frozen rather than
-    one round's answer taken."""
-    seen = [start]
-    now = start
-    r = run(now)
-    while True:
-        f = found(r)
-        if f == now:
-            return r, False
-        repeats = f in seen
-        seen.append(f)
-        if repeats or len(seen) > DECLARER_ROUNDS:
-            every = frozenset.intersection(*seen)
-            return run(every), True
-        now = f
-        r = run(now)
-
-
-def identity_facts(world, ident, ids, declarers=None):
-    """With `declarers`, only the protocol records in those entries, and in
-    the entry itself, declare (evolution.md#critical-and-ignorable)."""
+def identity_facts(world, ident, ids):
     entries = {x: world.entries[x] for x in sorted(ids) if world.entries[x].log == ident}
     f, anc = graph_facts(entries)
     order = log_order(entries)
@@ -213,7 +176,7 @@ def identity_facts(world, ident, ids, declarers=None):
     for x in sorted(entries):
         e = entries[x]
         f["signer"].add((x, e.signer))
-        names = [op_name(op) for op in e.ops]
+        names = [op[0] for op in e.ops]
         named_before = set().union(*(names_of[a] for a in anc[x])) if anc[x] else set()
         readd = any(op[0] == "add" and op[1] in named_before for op in e.ops)
         if readd:
@@ -249,11 +212,6 @@ def identity_facts(world, ident, ids, declarers=None):
                     f["keeps"].add((x, k))
             elif op[0] == "sek":
                 f["sek"].add((x,))
-        # a critical extension is used only after a set_protocol declares it
-        declared = {h for a in anc[x] | {x} for op in entries[a].ops
-                    if op[0] == "protocol" and (declarers is None or a == x or a in declarers)
-                    for h in op[1]}
-        undeclared = any(op[0] == "ext" and op[2] and op[1] not in declared for op in e.ops)
         decision = "recover" in names or "policy" in names
         if decision and e.parents and len(e.ops) != 1:
             f["bad_decision"].add((x,))    # a decision is alone in its entry
@@ -270,7 +228,7 @@ def identity_facts(world, ident, ids, declarers=None):
         # decisions are judged only as decisions, never as ordinary entries;
         # whether a removal targets a lower power is decided by the rules
         for p in (1, 2, 3):
-            bad = decision or readd or undeclared or any(n not in ALLOWED[p] for n in names)
+            bad = decision or readd or any(n not in ALLOWED[p] for n in names)
             for op in e.ops:
                 if op[0] == "add" and (op[2] >= 3 or op[2] > p):
                     bad = True            # roots are added only by replacement
@@ -279,7 +237,7 @@ def identity_facts(world, ident, ids, declarers=None):
     return f
 
 
-def confirm_facts(world, ident, ids, known=None):
+def confirm_facts(world, ident, ids):
     """confirm_ok(G, D): a confirmation of D, judged in G's log as of its own
     causal past."""
     out = set()
@@ -291,7 +249,7 @@ def confirm_facts(world, ident, ids, known=None):
         for op in e.ops:
             if op[0] == "confirm" and op[1] in decisions:
                 past = world.closure([c])
-                r = evaluate_identity(world, e.log, past, known)
+                r = evaluate_identity(world, e.log, past)
                 if (c,) in r["valid"] and not r["frozen"]:
                     out.add((e.log, op[1]))
     return out
@@ -302,7 +260,7 @@ _active = []                       # evaluations in progress, outermost first
 depth = {"max": 0}
 
 
-def evaluate_identity(world, ident, ids, known=None):
+def evaluate_identity(world, ident, ids):
     """Evaluate identity `ident` over the causally closed set `ids`.
 
     Judging a confirmation evaluates the guardian's log over the
@@ -314,7 +272,7 @@ def evaluate_identity(world, ident, ids, known=None):
     """
     ids = frozenset(x for x in ids if x in world.entries)
     own = frozenset(x for x in ids if world.entries[x].log == ident)
-    key = (world.serial, ident, ids, known)
+    key = (world.serial, ident, ids)
     if key in _cache:
         return _cache[key]
     assert key not in _active, f"identity evaluation of {ident} recurs"
@@ -322,52 +280,16 @@ def evaluate_identity(world, ident, ids, known=None):
     depth["max"] = max(depth["max"], len(_active))
     try:
         f = identity_facts(world, ident, own)
-        f["confirm_ok"] = confirm_facts(world, ident, ids, known)
+        f["confirm_ok"] = confirm_facts(world, ident, ids)
     finally:
         _active.pop()
     rel = evaluate(PROGRAMS["identity"], f)
-    # Only records in valid entries signed by admin and root keys declare,
-    # and a record whose key the log never makes an admin or root never
-    # does: evaluated again with those found so, until that holds of what is
-    # found (settle_declarers).
-    mighty = {op[1] for x in own for op in world.entries[x].ops
-              if (op[0] == "add" and op[2] >= 2) or op[0] == "recover"}
-    every = {x for x in own if any(op[0] == "protocol" for op in world.entries[x].ops)}
-    protos = {x for x in every if world.entries[x].signer in mighty}
-
-    def run(declarers):
-        if declarers == protos == every:
-            return rel
-        g = identity_facts(world, ident, own, declarers)
-        g["confirm_ok"] = f["confirm_ok"]
-        return evaluate(PROGRAMS["identity"], g)
-
-    def found(rel):
-        power = {k: p for (k, p) in rel.get("kpow", set())}
-        return frozenset(x for x in protos if (x,) in rel.get("valid", set())
-                         and power.get(world.entries[x].signer, 0) >= 2)
-
-    rel, unsettled = settle_declarers(frozenset(protos), run, found)
     r = {k: rel.get(k, set()) for k in (
         "valid", "in_effect", "applied", "tainted", "effective", "effective_at", "removed",
         "removed_at", "removal", "root_eff", "current_policy", "current_key", "rec_removes",
         "key_added", "votes", "suspended", "kpow")}
-    r["frozen"] = unsettled or bool(rel.get("frozen"))
-    r["contested"] = unsettled or bool(rel.get("contested"))
-    r["stalled"] = set()
-    # A valid entry using a critical extension this verifier does not know
-    # cannot be judged. The verifier stops there: it evaluates again without
-    # that entry and everything descending from it (evolution.md).
-    if known is not None:
-        opaque = {x for (x,) in r["valid"] if any(
-            op[0] == "ext" and op[2] and op[1] not in known
-            for op in world.entries[x].ops)}
-        if opaque:
-            entries = {x: world.entries[x] for x in own}
-            anc = ancestry(entries)
-            cut = {x for x in own if x in opaque or anc[x] & opaque}
-            r = dict(evaluate_identity(world, ident, ids - cut, known))
-            r["stalled"] = opaque
+    r["frozen"] = bool(rel.get("frozen"))
+    r["contested"] = bool(rel.get("contested"))
     _cache[key] = r
     return r
 
@@ -406,14 +328,13 @@ def space_facts(world, space, ids):
     # a space has one genesis: the entry whose id is the space's
     f["s_genesis"] = {(space,)} if space in entries else set()
     for k in ("author", "skey", "cites", "adds", "s_names", "s_keep", "s_structural",
-              "s_badops", "s_badgenesis", "decider", "quorum"):
+              "s_badops", "s_badgenesis", "decider"):
         f[k] = set()
     owner = None
     if space in entries:
-        owner, first, ok = genesis_shape(entries[space])
-        deciders = [owner] if owner else first
-        f["decider"] = {(m,) for m in deciders}
-        f["quorum"] = {(len(deciders),)}
+        owner, _, ok = genesis_shape(entries[space])
+        # only the owner names a successor: a space with no owner never ends
+        f["decider"] = {(owner,)} if owner else set()
         if not ok:
             f["s_badgenesis"].add((space,))
     for x, e in entries.items():
@@ -436,11 +357,9 @@ def space_facts(world, space, ids):
         for r in (0, 1, 2, 3):
             bad = False
             for op in e.ops:
-                if op[0] == "succeed":
-                    # the owner's alone; with no owner, every member's
-                    bad = bad or (owner is not None and r != 3)
-                elif op[0] not in ROLE_OPS[r]:
-                    bad = True         # includes a start outside a genesis
+                if op[0] not in ROLE_OPS[r]:
+                    bad = True         # includes a start outside a genesis, and
+                                       # a succeed by anyone but the owner
                 elif op[0] == "add_member" and not 0 <= op[2] <= 2:
                     bad = True         # only a genesis names an owner
             if bad:
@@ -533,8 +452,8 @@ class Builder:
         self.last[space] = name
         return name
 
-    def ident(self, log, ids=None, known=None):
-        return evaluate_identity(self.w, log, frozenset(ids or self.w.entries), known)
+    def ident(self, log, ids=None):
+        return evaluate_identity(self.w, log, frozenset(ids or self.w.entries))
 
     def sp(self, space):
         return evaluate_space(self.w, space, [x for x, e in self.w.entries.items()

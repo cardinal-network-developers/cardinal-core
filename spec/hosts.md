@@ -23,20 +23,18 @@ A host serves an identity under a **grant**, a signed object whose body is:
 | 1 | host identity | bytes(32) |
 | 2 | served identity | bytes(32) |
 | 3 | services | list of uint: 3 mailbox, 4 rendezvous, 5 relay, 6 storage |
-| 4 | classes | list of quota classes (below) |
+| 4 | | retired ([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)) |
 | 5 | storage bytes | uint |
 | 6 | retention | uint: days an unfetched envelope or unrenewed storage is kept |
 | 7 | endpoints | list of endpoints |
 | 8 | host link key | hybrid public key of the serving device |
+| 9 | quota | `{1: envelopes outstanding per token, 2: deposits per day per token, 3: relay bytes per day per token}` |
 
-A **quota class** is `{1: class number, 2: envelopes outstanding per token,
-3: deposits per day per token, 4: relay bytes per day per token}`. Class 0
-applies to tokens registered without a class.
+A grant has one quota, and every token registered under it has that quota.
 
 **A limit left out is no limit, and 0 is a limit of zero.** That holds for
-storage bytes (field 5), retention (field 6) and the three limits of a
-quota class. So a person's own device granting itself, which keeps what it
-holds, leaves fields 5 and 6 out.
+storage bytes (field 5), retention (field 6) and the three limits of the
+quota.
 
 An **endpoint** is `{1: carrier, 2: address, 3: port}`. The carrier is 1
 for UDP, 2 for TCP, or the 8-byte name of a carrier defined elsewhere
@@ -55,15 +53,28 @@ stores the record or passes it on. That holds for whatever is a record
 where an endpoint belongs: a carrier that is neither 1, 2 nor 8 bytes, or
 a port out of range, is an endpoint it cannot use.
 
-The grant is signed by a device key of the host identity. The served identity
-records it in its account space ([profiles.md](profiles.md#account)), except
-a grant to a contact, which the relationship the two share holds
-([Hosting a contact](#hosting-a-contact)). A host
-may end a grant at any time: no one can be forced to keep serving. Software
-SHOULD keep at least two hosts for anything important.
+The grant is signed by a device key of the host identity. A grant is
+between two identities: its host identity and its served identity are never
+the same. The served identity records it in its account space
+([profiles.md](profiles.md#account)), except a grant to a contact, which
+the relationship the two share holds
+([Hosting a contact](#hosting-a-contact)). A host may end a grant at any
+time: no one can be forced to keep serving. Software SHOULD keep at least
+two hosts for anything important.
 
-A person's own device can grant itself to its own identity. That is
-the common case, and needs no other party.
+### A person's own host
+
+A person's own device that is their host, the common case, needs no grant.
+Its own device node in the account says so
+([profiles.md](profiles.md#account)): field 4, that it is a host for its
+person; field 5, that it keeps a mailbox for them; field 6, the endpoints
+where it can be reached. That one record is all there is, signed in the
+account like any entry of the person's devices, so nothing has to agree with
+anything else. Such a host serves its own person's devices with every
+service, keeps what it holds with no limit, sets for itself the quota it
+gives each token, and is named in reach nodes as any host is, with its
+static key from its link key in the person's identity log
+([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)).
 
 ## Telling others where to reach you
 
@@ -90,10 +101,7 @@ has only been told about. A person's contacts have a host of theirs already,
 from the relationship they share. So software sets a reach node unasked only
 in a space whose other members are all its person's contacts. In any other
 it MUST ask first, and say who will learn what, now and as the space
-grows. In a
-[public](spaces.md#public-spaces) space that is anyone at all, so software
-never sets a reach node there unasked, whoever its members are, and says so
-when it asks. A contact here is anyone the person has connected with and has
+grows. A contact here is anyone the person has connected with and has
 not [refused](contact.md#who-a-person-knows), trusted or not. Setting an
 empty list tells nobody anything, and needs no asking. Neither does keeping
 current what the person has agreed to share: when a host's endpoints change,
@@ -130,8 +138,8 @@ refused:
   spaces, and a host may hold the list first: a device elsewhere passed it
   on, and the account entry has not reached the host yet. So a list a
   device empties, or takes a host out of, names the account entry that
-  records it, in the reach node's `no record` field (an extension field,
-  [evolution.md](evolution.md#fields-in-a-base-node)), and a host names
+  records it, in the reach node's `no record` field
+  ([profiles.md](profiles.md#reach)), and a host names
   itself in that list only once it holds that entry and finds no no there.
   A list with no `no record` was not emptied by a no, and is filled as
   above.
@@ -212,12 +220,14 @@ can still find them.
 ### A device that can be reached names itself
 
 A device that can receive connections from outside its own network, through
-a port its router gave it, a forwarded port or a public address, grants
-itself to its own identity and names itself in its person's reach nodes as
-a host ([D72](../decisions.md)). It is named as any host is, with endpoints,
-its static key and a token, and like any entry it promises nothing: others
-try it, use it when it answers and nothing serves them better, and
-otherwise use another host or none. At times it is the best there is.
+a port its router gave it, a forwarded port or a public address, says in its
+device node that it is its person's host, with a mailbox where it has room,
+at those addresses ([above](#a-persons-own-host)), and names itself in its
+person's reach nodes as a host ([D72](../decisions.md)). It is named as any
+host is, with endpoints, its static key and a token, and like any entry it
+promises nothing: others try it, use it when it answers and nothing serves
+them better, and otherwise use another host or none. At times it is the best
+there is.
 
 - **It serves what it chooses**, as any host does: rendezvous for its
   person's devices at least, relay only while it
@@ -269,15 +279,13 @@ otherwise use another host or none. At times it is the best there is.
   one, as when the network's outside address changed under a port
   forwarded by hand. One person's word is not enough, and nothing is
   concluded while the device is on another network.
-- **Its grant says it.** The grant in the account is the one record that
+- **Its device node says it.** The device node is the one record that
   this device is its person's host with a mailbox: software counts it as
   the person's always-on device (not a restore point, and not on the
   recovery sheet) and offers it, with mail, to those the person hosts, for
-  as long as the grant is there, whatever else says otherwise. The device
-  also says in its device node that it is a host, and puts that right
-  itself whenever the two differ, as when its device node arrived after
-  the grant. Taking itself out takes the grant away, and it drops back to
-  a device reached only through its own sessions.
+  as long as the node says so. Taking itself out clears fields 4 to 6
+  there, and it drops back to a device reached only through its own
+  sessions.
 - **Where.** Unasked, it SHOULD name itself only in spaces where every
   other member is a trusted contact: the address is a home address, and
   only a trusted contact gets a session with it. Anywhere else it is the
@@ -297,33 +305,25 @@ host's services for that owner.
 
 Token registration merges, so devices with stale views cannot undo each
 other's revocations. A host keeps, for each served identity, a set of active
-tokens with their classes, and a set of revoked tokens. A revoked token can
-never become active again.
+tokens and a set of revoked tokens. A revoked token can never become active
+again.
 
-Tokens rotate whenever the space's epoch rotates: the old token was known to
-whoever the new epoch leaves out, a device since removed from its identity,
-or a member who left or can no longer be trusted. Each member rotates its
-own:
+**A token lasts** while its space does. It does not change when the space's
+epoch does: whoever holds it can deposit at most the quota, and opens
+nothing with it ([The worst case](#the-worst-case)). A device revokes a
+token it gave out when:
 
-1. On seeing a new epoch, the member's device registers a fresh token and
-   writes its reach node with it, in the new epoch.
-2. That reach node is a write like any other. It reaches the other members
-   through [notices](sync.md#notices), in their mailboxes if they are
-   offline, using their current tokens.
-3. It keeps the old token active until every other member who has not left has
-   written an entry that descends from the new reach node, or until the
-   grant's retention period has passed, and then revokes it. A token is
-   revoked at once only if it is being abused.
-
-A member who missed every notice can still reach the others through any
-older token that has not yet been revoked.
+- its person leaves the space: every token it gave out there
+  ([spaces.md](spaces.md#members-and-roles));
+- its person [refuses](contact.md#who-a-person-knows) someone who holds
+  it: it registers a fresh token, sets it in its reach node there, and
+  revokes the old one at once. The other members learn the new one as
+  they learn any write ([notices](sync.md#notices));
+- it is being abused: at once, in the same way.
 
 **A successor.** When a space is [succeeded](spaces.md#what-comes-across),
-its tokens serve the successor too, so that the members who follow first can
-reach those who have not yet. A succession is a change of epoch for everyone
-at once: each member who follows replaces its token by the same three steps,
-in the successor, and the members it left out are among those the old token
-was known to.
+its tokens serve the successor too: the successor is the space going on,
+and the members who follow first reach those who have not yet with them.
 
 ## Service messages
 
@@ -336,8 +336,8 @@ in order. An error reply is `{0: 0, 1: code}`, with codes 1 not permitted,
 
 A mailbox holds **envelopes**: sealed messages of at most 1024 bytes, waiting
 for the owner to collect them. Envelopes carry notice of change: a small
-space entry, a heads message, an updated reach node, or a join request. Bulk
-data never enters a mailbox.
+space entry, a heads message, or an updated reach node. Bulk data never
+enters a mailbox.
 
 ### Envelopes
 
@@ -345,8 +345,7 @@ An envelope is `{0: 11, 1: epoch id (16), 2: nonce (24), 3: ciphertext}`,
 at most 1024 bytes encoded. The ciphertext is XChaCha20-Poly1305 under
 `derive("mailbox", epoch key)`, where the epoch is the one named in field 1,
 of the space the token belongs to. The owner knows the space from the token,
-and the epoch from field 1. Join requests omit field 1
-([contact.md](contact.md#when-the-inviter-is-offline)).
+and the epoch from field 1.
 
 The plaintext is an **envelope payload**:
 
@@ -362,12 +361,13 @@ The plaintext is an **envelope payload**:
 | 1 | deposit: `{0: 1, 1: token, 2: envelope}` | `{0: 1}` | token holder |
 | 2 | fetch: `{0: 2, 1: after sequence}` | `{0: 2, 1: list of {1: sequence, 2: token, 3: envelope}, 2: more (bool)}` | owner device |
 | 3 | ack: `{0: 3, 1: sequence}` | `{0: 3}` | owner device |
-| 4 | register: `{0: 4, 1: list of {1: token, 2: class}}` | `{0: 4}` | owner device |
+| 4 | register: `{0: 4, 1: list of {1: token}}`; field 2 of an item, a class, is retired | `{0: 4}` | owner device |
 | 5 | revoke: `{0: 5, 1: list of tokens}` | `{0: 5}` | owner device |
 | 6 | usage: `{0: 6}` | `{0: 6, 1: list of {1: token, 2: envelopes held, 3: deposits today}}` | owner device |
 | 7 | waiting: `{0: 7}` | (none) | sent by a contact's [serving device](#hosting-a-contact) to the owner devices present there |
 
-A deposit that exceeds the token's class is refused with error 2. A full
+A deposit that exceeds the grant's quota for the token is refused with
+error 2. A full
 mailbox refuses; it never absorbs. The depositor tries another host, or tries
 later.
 
@@ -379,12 +379,12 @@ retention period has acknowledged it, or when the retention period ends.
 
 How many envelopes arrive under each token, their sizes, when, and when the
 epoch changes. Not who sent them, which space they concern, or what they
-contain. Tokens rotate with epochs, so this record does not accumulate.
+contain.
 
 ### The worst case
 
-A person's worst-case unsolicited inbound traffic is: tokens issued × class
-quota × 1 KiB. It is bounded, attributable to a specific token, and revocable
+A person's worst-case unsolicited inbound traffic is: tokens issued × quota
+× 1 KiB. It is bounded, attributable to a specific token, and revocable
 token by token. There is no stranger in that formula.
 
 ## Rendezvous
@@ -444,7 +444,7 @@ inner packet, unchanged and under the same header, to the other side. The
 two devices run an ordinary end-to-end session through it, which the host
 cannot read. A relay is just another path for the session
 ([link.md](link.md#paths-and-roaming)), abandoned as soon as a direct path
-validates. Relay bytes count against the token's class.
+validates. Relay bytes count against the grant's quota for the token.
 
 ## Help from a person's own devices
 
@@ -556,7 +556,7 @@ holds none of their data.
   ([profiles.md](profiles.md#account)), written when that changes, so that
   its person's other devices can tell; a host is one that
   [names itself](#a-device-that-can-be-reached-names-itself), or a host by
-  the person's act. One with a grant of its own at endpoints others can
+  the person's act. One whose device node names endpoints others can
   reach is **reachable from outside**, and serves with services 3, 4 and 5;
   any other serves with 4 and 5. Software lists each device that can serve
   with what it can give, offers all of them unless the person names some
@@ -569,10 +569,9 @@ holds none of their data.
   services 3, 4 and 5 for a device reachable from outside and 4 and 5 for
   any other, storage bytes 0, retention left out, the endpoints of a device
   reachable from outside and none for any other, and the link key of the
-  serving device (from its own grant, or from the person's identity log). Its one quota class, class
-  0, is by default 256 envelopes outstanding, 256 deposits a day, and
-  50,000,000 relay bytes a day, for the person hosted: all their tokens
-  together, however many they register. The host's person may change
+  serving device (from the person's identity log). Its quota is the one the
+  host's person sets, for the person hosted: all their tokens together,
+  however many they register. The host's person may change
   the quota, add a device that can serve now, or drop one, by setting a
   grant, making a serving node under the offer, or deleting one: none needs
   a new yes, since the yes is to being hosted by that person. A serving
@@ -622,11 +621,11 @@ holds none of their data.
   mailbox is named nowhere: nobody but those in session with it could use
   it.
 - **Serving.** A serving device with service 3 takes deposits under the
-  person's tokens within the class, and refuses the rest with error 2; one
+  person's tokens within the quota, and refuses the rest with error 2; one
   without refuses `register` with error 1, and so holds no token of theirs.
   `connect` with one of their tokens reaches only their devices present
   there, asked first as their own host asks them; and `relay` only while it
-  [helps others](#devices-that-help), within the class's relay bytes for the
+  [helps others](#devices-that-help), within the quota's relay bytes for the
   day. Every serving device also helps the person's devices to each other
   as their own devices do ([above](#help-from-a-persons-own-devices)): a
   device of theirs present there may ask `connect` with no token and no
@@ -670,33 +669,23 @@ its id and nothing else, because it can read nothing else, except identity
 logs, which are not secret and which it evaluates.
 
 Sets are reconciled, fetched, and filled with the ordinary
-[sync service](sync.md): owner devices for any label, token holders for
-labels allowed to their token and for the owner's identity log, and anyone for
-public labels. Without that log, a holder could not judge what the owner's
-devices write, and two people with only tokens between them have no other way
-to get it. Only owner devices may send `objects`. The storage service manages the sets:
+[sync service](sync.md): owner devices for any label, and token holders for the
+owner's identity log. Without that log, a holder could not judge what the
+owner's devices write, and two people with only tokens between them have no
+other way to get it. Only owner devices may send `objects`. The storage
+service manages the sets:
 
 | Op | Request | Reply | Who |
 |---|---|---|---|
 | 1 | drop: `{0: 1, 1: label, 2: list of ids}` | `{0: 1}` | owner device |
 | 2 | list: `{0: 2}` | `{0: 2, 1: list of {1: label, 2: count, 3: bytes}}` | owner device |
-| 3 | allow: `{0: 3, 1: token, 2: label}` | `{0: 3}` | owner device |
-| 4 | public: `{0: 4, 1: label, 2: bool}` | `{0: 4}` | owner device |
+| 3 | retired ([D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)) | | |
+| 4 | retired | | |
 | 5 | prove: `{0: 5, 1: root signing key, 2: signature}` | `{0: 5, 1: identity id}` | restore (below) |
 
-`allow` lets members of the token's space fetch from the host while the
-owner's devices are asleep. This is how a photo shared with a friend can be
-fetched when the sharer's laptop is closed.
-
-### Public service
-
-A label marked public may be reconciled and fetched by anyone who can reach
-the host. A host with any public label accepts handshakes from unknown static
-keys, without a secret and without an ML-KEM ciphertext, but only for the
-sync and blob services on public labels. A public address carries only the
-host's X25519 key, so these sessions rely on the post-quantum rekey.
-Such a host still requires mac1, so only those given its static key (for
-example in a [public address](contact.md#following)) can reach it.
+A friend fetches a photo shared with them from a device of the sharer's,
+such as their always-on one, not from a host the sharer chose: a host serves
+chunks only to its owner's devices ([sync.md](sync.md#blob-transfer)).
 
 ### Restore
 
@@ -841,7 +830,7 @@ gave it: one keyed hash per trusted contact. It answers, once, to the address
 the probe came from, only if one matched, the probe is exactly 28 bytes with
 its three zero bytes, and it has not answered that nonce in the last ten
 minutes; that is, it keeps the nonces it answered for ten minutes. To anything else it says nothing
-([link.md](link.md#silence-and-cookies)). It MAY limit how many probes from
+([link.md](link.md#silence)). It MAY limit how many probes from
 one address it answers in a minute. A device whose person has given their
 presence secret to nobody answers only its own devices.
 

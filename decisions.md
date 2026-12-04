@@ -210,6 +210,9 @@ limit per message.
 that cannot. It needs no per-peer state, and it costs a few round trips even
 for millions of objects.
 
+*Partly superseded by D113:* the algorithm is rateless set reconciliation
+with push; fetching by id stays.
+
 ---
 
 ### D11. One host role, with several services
@@ -1852,7 +1855,7 @@ Others have been here. XMPP kept a small core of contacts, presence and
 messages with everything else as extensions, and its clients disagreed
 about which extensions they had until a baseline was named each year. Here
 the naming is an endorsement by a publisher, which
-[evolution.md](spec/evolution.md#who-decides-which-extensions-to-adopt)
+[evolution.md](spec/evolution.md) then
 already had: the authors are one publisher among many.
 
 Reactions, read markers and edits do not pass the first test strictly.
@@ -2491,7 +2494,7 @@ advertisements leaves Bluetooth off.
 
 **Choice.** No document of the specification, core or Basics, uses JSON.
 The local interface between the service and a person's clients
-([apps.md](spec/apps.md#the-local-interface)) carries one record of the
+([interface.md](interface.md)) carries one record of the
 base encoding per message, with numbered fields, over a channel that marks
 where each message ends: a `SOCK_SEQPACKET` socket on Linux and Android, a
 named pipe in message mode on Windows. Key 0 of a request is its number,
@@ -2582,6 +2585,9 @@ thief's changes to the account before the guardians' copy was last updated
 come back, for the person to undo. A group's successor has no name until
 its owner sets one. A summary costs a few bytes per id, and a large `E`
 sends a whole set. Older phones never find anyone nearby.
+
+*Partly superseded by D113:* the drill-down and the summary are retired;
+one rateless exchange with push serves every link, and wants stay spread.
 
 ### D84. After a recovery, a kept group change is shown to undo
 
@@ -3131,7 +3137,7 @@ encoded again by a device that would then be speaking for others.
 
 The mark is a field of a base profile because nothing else can be: an
 extension adds a field only to a node one identity writes
-([evolution.md](spec/evolution.md#fields-in-a-base-node)), and the
+([evolution.md](spec/evolution.md), before D104), and the
 conversation node is not one. It meets the test for the base. Without it,
 two people whose software came from different makers would disagree about
 whether a thing is a call or a group; and a call among several people that
@@ -3446,3 +3452,561 @@ from before this computes another state where a writer set, deleted or
 restored one, where somebody set one before being made an admin, or where a
 deleted folder held one, until it is updated; a succession of such a group
 made by the one does not check with the other.
+
+### D102. No public spaces
+
+**Choice.** No space publishes its keys. The public profile (5) goes, and
+with it everything only it used: sealed-entry field 5 (the epoch key in
+the clear), policy field 2 (public), `succeed` field 3 (the successor's
+public address), the fifth condition for following and the "made public"
+offer, readers of a public space, how = 4 ("their front door") in a
+contact's field 10, and the zero convergence secret for chunks. Policy
+field 3, rotating after a number of entries, goes too. Their numbers are
+retired and never used again ([encoding.md](spec/encoding.md#unknown-fields)):
+a sealed entry with a field 5 is rejected, as one with any field its table
+does not give, and a policy or a `succeed` that carries a retired field
+means what it would without it. The policy record, `set_policy` and policy
+field 1, history shared with those added later, stay for now: whether
+field 1 stays is not yet decided.
+
+**Replaces.** Public spaces ([D62](#d62-a-space-is-public-from-its-genesis-or-never)),
+and a policy that rotated a space's keys every so many entries.
+
+**Why.** The author, 2026-12-03, by
+[requirements.md](requirements.md#not-required): no use needs public
+spaces or a global view. Use 6 is friends, not followers, and what feels
+wide comes from friends of friends a few steps away (R14). Nothing but the
+check of a genesis was built. Rotating by count serves no requirement: keys
+change when a member's key changes or someone leaves, which is what R4 and
+R12 ask.
+
+**Cost.** Nobody publishes to whoever wants to read until public spaces
+come back ([later.md](later.md#public-spaces)), with new numbers. The front
+door, following and the public host service lose their reason, and go in
+D103. A long-lived space keeps one epoch until a member's key changes or
+someone leaves.
+
+### D103. Nothing on the wire for strangers or the public
+
+**Choice.** The front door, following and the public address (core kind
+10), a host's public service, storage ops 3 (`allow`) and 4 (`public`), and
+cookie replies (link packet type 3) are removed, and their numbers retired.
+A device takes a handshake from an unknown static key only with an
+invitation it issued, and a host also with a delivery token it serves or
+for a restore. A host serves its sets and chunks to its owner's devices,
+and the owner's identity log to token holders, and to nobody else. `mac2`
+stays in the handshake as 16 zero bytes, and a packet with anything else
+there is dropped. The sync summary for long delays, and bundles carried by
+hand, are not touched: they wait on a measurement.
+
+**Replaces.** The front door and the public host service, and the cookie
+replies of [link.md](spec/link.md) as WireGuard has them.
+
+**Why.** The author, 2026-12-03, by
+[requirements.md](requirements.md#simplifying-assumptions), assumption 1:
+you know everyone you deal with, or a person you know introduced them.
+With public spaces gone ([D102](#d102-no-public-spaces)), all of these
+served people a person does not know. `allow` let a friend fetch a shared
+photo from the sharer's host while the sharer slept; a device of the
+sharer's that is on serves it as well, which is what the reference service
+does. Cookies defend against a flood by someone who knows a device's key,
+and now only people a person deals with know it: a flood is theirs, and
+ends with refusing them.
+
+**Cost.**
+
+- A shop, a doctor or a public figure cannot be reached by people they
+  have not invited ([later.md](later.md#strangers-and-followers)).
+- A friend whose sharer has no device on cannot fetch a photo from the
+  sharer's host. Hosts that keep copies for others (R15) say who may fetch
+  when they are specified.
+- A device flooded by someone who knows its key has no cookie to send; it
+  drops what it cannot handle, and its person refuses whoever it is.
+- `mac2` keeps 16 bytes in every handshake packet, so that their sizes do
+  not change. A service from before this that sends cookie replies under
+  load is not answered by one after it, which drops packet type 3.
+
+### D104. No protocol extensions
+
+**Choice.** Nothing adds to the base but a new base. Extension ops, fields
+an extension adds to a base node, critical and ignorable marks, declaring
+an extension before using it, the opaque entries and repeated evaluation
+that followed from them, and protocol publishers with the account's list
+of those it follows, are removed ([evolution.md](spec/evolution.md)). An op
+the base does not define is allowed to no key and no role, whatever its key
+0 holds. The protocol record and `set_protocol`, in identities and in
+spaces, stay for now with field 1, the base hash; field 2, the extensions
+used, is retired. The reach node's `no record`, the one field an extension
+gave a base node, becomes a field of the base under the key it had
+([profiles.md](spec/profiles.md#reach)). The model's extension rules,
+scenarios and fuzzing go with them.
+
+**Replaces.** Extensions named by hash, critical and ignorable, and
+protocol publishers
+([D42](#d42-the-core-is-frozen-extensions-are-named-by-hash)).
+
+**Why.** The author, 2026-12-03: "Applications arrive out of band. They
+are verified out of band. The only thing that needs to survive is a
+description of the data and links the application uses. Any program that
+generates data in the correct format and hands it to a node is a valid
+implementation. This isn't verified... Cardinal simply handles connection
+and identity." [requirements.md](requirements.md#not-required) lists
+checking applications' data as not required, and R21 freezes the base. No
+extension exists or is planned; the machinery for one was about a hundred
+lines of the specification and a fixpoint in the model, for nothing to
+judge.
+
+**Cost.**
+
+- Anything that changes validity waits for a new base, taken up whole.
+- Whether the protocol record stays at all is not yet decided. Until it is,
+  a record names a base and nothing more, and what a device does with a
+  base it does not know is only what it tells its person.
+- `no record` keeps a key wider than any other the base defines, so that
+  lists written by earlier software keep their meaning.
+- Software from before this judged an op with a 32-byte key 0 by the
+  records before it. Every such op was undeclared there too, since none was
+  ever written, so both judge it invalid.
+
+### D105. An application is one document, and an approval is for one space
+
+**Choice.** An application is one document. Children, families, kinds named
+by `BLAKE3(child's name || varint(n))`, places that name an ancestor's
+kinds, and translations are removed; application document fields 3, 7 and
+8 are retired, and a document that has one is malformed. A space of an
+application names kind `n` of its document as the integer `n`, and holds
+one document node, made in its genesis. An approval (account kind 18)
+covers one space, on one device, for one program: field 4 is now that
+space's id ([apps.md](spec/apps.md#approvals)). A program asks for a space
+of an application it implements, and the service's picker asks the person
+which; a new space a program starts is approved for it as it is made.
+Kept for now: the writer's service checking a program's ops against the
+space's application document
+([profiles.md](spec/profiles.md#what-the-writers-service-checks)), and a
+program being told which nodes do not fit that document.
+
+**Replaces.** Approvals for every space of a family, now and later, and the
+families and translations of
+[proposals/applications.md](proposals/applications.md) as
+[profiles.md](spec/profiles.md#applications-normative) had them.
+
+**Why.** The author, 2026-12-03: "Applications arrive out of band. They
+are verified out of band. The only thing that needs to survive is a
+description of the data and links the application uses." A space names
+its application, and the document describes its kinds, fields and links;
+nothing else is needed. R16 says the person grants which spaces, and
+[experience.md](experience.md#trust-is-visible) has an application
+asking for access say which space; an approval of a whole family could not
+let Calendar see one calendar and not another.
+
+**Cost.**
+
+- A person who uses one program for many spaces approves each of them.
+- An approval written before this names an application in field 4, which
+  is no space's id, so it covers nothing: the person approves again, space
+  by space.
+- A child document, or a translation, from a draft is malformed now, and a
+  program that sends one in `hello` is refused.
+- `approve` takes `application` (argument 3) where it took `family`, and
+  answers one space. A program from before this sends only `family`, and
+  nobody is asked anything.
+
+### D106. Succession is the owner's, and carries what the cut holds
+
+**Choice.** Only an owner succeeds a space. A space whose genesis names no
+owner, a relationship among them, is never succeeded and never ends: a
+`succeed` in it is allowed to no role. `start` field 7, the old space's
+keys handed to a successor, is retired: members added to a successor read
+only the successor. Nothing is posted again on its own: work the successor
+did not carry stays valid in the old space, software shows each person
+what of theirs was not carried, and they may send it again, as a new entry
+written now. `create` field 5, the ids a node had when it was posted again,
+is retired, and so are the rules for remapping ids, waiting for others'
+`create`s, and writing beside in a successor. A device that follows still
+says again its person's no to naming hosts, and a `leave`. Kept: the fresh
+start (`start` field 9), which now means that software offers to send
+nothing again, and checkpoints and light holders
+([state.md](spec/state.md#light-holders)), which are on the roadmap (R23).
+The model's space rules lose `quorum`: the owner is the one `decider`.
+
+**Replaces.** Ending a space with no owner by every member's `succeed`;
+old keys in a successor's genesis; and posting again by the device that
+wrote it ([D57](#d57-a-succession-carries-a-space-across-whole)). Late work
+goes back to what [D28](#d28-history-is-never-pruned-by-protocol) said:
+re-applied by hand.
+
+**Why.** The author, 2026-12-03, by
+[requirements.md](requirements.md#what-cardinal-must-do): R12 asks that an
+owner remove people, and nothing asks that two equals end what they share.
+A relationship's history grows at the speed of two people. Old keys served
+only to read old versions, while the messages and files a new member needs
+are in the initial state. Posting again was about eighty lines and a field
+in every `create`, to save work that is not lost: it stays valid in the old
+space, which every member keeps, and people settle what software cannot
+(assumption 5).
+
+**Cost.**
+
+- Two people cannot start their conversation afresh, or make it ephemeral,
+  except as a group one of them owns
+  ([later.md](later.md#ending-a-space-with-no-owner)).
+- Work written beside a succession reaches the successor only when its
+  author sends it again; until then the others see it only in the old
+  space's history.
+- Someone added to a successor cannot read back into the spaces before it.
+- Software from before this posts work again by itself, with `create`
+  field 5. Its entries are valid; the field is read as unknown, so a node
+  it posts is a new node, and ops that named the old one name nothing.
+
+### D107. Grants are between identities, with one quota, and tokens last
+
+**Choice.**
+
+- **One quota per grant.** A grant (core kind 9) has one quota, field 9:
+  envelopes outstanding, deposits a day and relay bytes a day, for each
+  token registered under it. Field 4, the numbered quota classes, is
+  retired, and so is the class in a mailbox `register`.
+- **No self-grants.** A grant is between two identities, and its host and
+  served identity are never the same. A person's own host says so in its
+  device node in the account: field 4, that it is a host; field 5, that it
+  keeps a mailbox; field 6, its endpoints
+  ([hosts.md](spec/hosts.md#a-persons-own-host)). Tokens and storage
+  labels for it are kept under that device node.
+- **Tokens last.** A token does not change with the space's epoch, and
+  serves the space's successors. A device revokes the tokens it gave out in
+  a space when its person leaves it, replaces one held by someone its
+  person refuses, and revokes one being abused.
+- **No join requests.** Core kind 8 and invitation field 5 are retired. An
+  invitation names one of the inviter's own devices, which answers it
+  whichever device made it; when it is off, the invitee tries again.
+
+Host names stay in endpoints. [implementing.md](implementing.md#a-host-named-by-dns)
+says to keep what a name resolved to, so that a device survives the name
+failing or being withdrawn.
+
+**Replaces.** Quota classes, a person's own device granting itself
+(D72's "grants itself"), rotating tokens in three steps with every epoch
+(hosts.md, Delivery tokens), and join requests
+([contact.md](spec/contact.md#when-the-inviter-is-offline) as it stood).
+
+**Why.** The author, 2026-12-03, by
+[requirements.md](requirements.md#what-cardinal-must-do), R7, R9 and R15.
+The only token that needed a class of its own was the front door's, gone
+with D103. A self-grant said in a signed grant what the device node already
+said, with a rule to make the two agree; a person's devices trust each
+other (assumption 4), so their own record is enough, and grants are left
+for what R15 asks: one household serving another. A deposit is at most the
+quota, under a token the recipient issued, and opens nothing: rotating
+with every epoch protected nothing R9 asks for, and was never built. Join
+requests served an invitation whose inviter had no device on, and the
+reference service already names the inviter's host as one of their
+devices.
+
+**Cost.**
+
+- A token given in a space stays usable by whoever had it, a device since
+  removed or a member left out of a successor, until its giver leaves or
+  refuses them, and a mailbox's record under it grows for as long. Each
+  deposit is still bounded by the quota.
+- Someone with no device on cannot be reached by their invitation, until
+  one is; one whose only always-on device is another household's takes
+  invitations only while a device of their own is on, or in person.
+- Different tokens of one host cannot have different limits.
+- Software from before this grants itself. Such a grant, with the same
+  identity on both sides, is no grant now; the device node says what it
+  said, once the device writes fields 5 and 6.
+
+### D108. The local interface is a standard of its own
+
+**Choice.** The local interface, between the service on a device and a
+person's windows, moves out of [apps.md](spec/apps.md) into
+[interface.md](interface.md), at the top of the repository beside
+[clients.md](clients.md). It is normative for the programs that speak it and
+the nodes they speak to, versioned by its `api` number, and not part of the
+frozen base: nothing in it is signed or stored. Its text is unchanged but
+for where its links point, and its first sentence, which had it last only
+until applications were sandboxed. apps.md keeps applications, their grants
+and approvals, the application interface, and agents.
+
+**Replaces.** The local interface as a section of apps.md, whose status
+line called it guidance.
+
+**Why.** The author, 2026-12-03: any program should work with any node
+implementation, so the interface stays a published standard. R22 asks that
+a programmer with these documents alone can build software that works with
+everyone else's, such as a Mac client; a client that drives someone else's
+node is such software. R21 freezes what is signed and stored, and lets
+what passes between running programs change with a version, which is what
+this interface is. Its 570 lines were a third of apps.md and none of the
+protocol between people.
+
+**Cost.** One more document to read and keep in step, and the requests
+marked as one implementation's own (†) are still listed in it, so that
+their numbers stay taken.
+
+### D109. Reaching a contact again is an invitation
+
+**Choice.** An invitation session between two identities that are already
+each other's contacts reconciles both identity logs and the relationship
+space they share, and nothing else: no new space, no petname question. Each
+device tells its person "Reached Ana again"
+([contact.md](spec/contact.md#reaching-a-contact-again)). A device never
+makes or takes a second relationship with someone its person already has
+as a contact. A refused identity's session still ends silently.
+
+**Replaces.** An invitation session that ended silently when the claimed
+identity was already a contact.
+
+**Why.** The author, 2026-12-03, by
+[requirements.md](requirements.md#what-cardinal-must-do), R6: after meeting
+once, reach someone "by an invitation sent any way at all". A recovered
+device, or one whose addresses changed while both were apart, may hold no
+working way to a contact, and the contact none to it; any invitation, sent
+by text, by mail or in person, puts them back in touch, and the identity
+logs it reconciles carry the new device to the contact (R4). It asks no new
+mechanism: the session, its checks and the relationship space are those an
+invitation already has.
+
+**Cost.** An invitation that a contact uses is spent on them, as any use
+is: one meant for someone new, passed on to a contact, reaches that contact
+again and no one else. Software from before this ends such a session
+silently, so reaching each other again this way needs both sides to have
+it.
+
+**Also decided** (the author, 2026-12-03). Where only one side still has
+the other as a contact, as after a lost account or a contact record taken
+out, the session reaches them again on both sides: the side with the record
+sends the genesis of the relationship space they share, and the other checks it as it
+would a genesis and takes it back, with a petname from its person
+([contact.md](spec/contact.md#reaching-a-contact-again)). A refused
+identity is still refused. This replaces "ends with `done` and nothing
+made", which left a person unable to bring back a contact whose record they
+had lost.
+The genesis carries the answer, so no message is added: an inviter that
+has the contact sends the shared space's genesis instead of making a
+space, and an invitee that has the contact and is sent a new one answers
+with the shared one.
+
+### D110. An invitation remembers whom it was meant for
+
+**Choice.** The inviter may give an invitation, when making it, the
+petname of whoever they mean it for. It is kept in the invitation's node in
+their account (kind 10, field 3) and never sent. When the invitation is
+used, the inviter's device offers that name as the petname, and shows the
+name the other suggests for themselves beside it when the two differ
+([contact.md](spec/contact.md#accepting)).
+
+**Why.** The author, 2026-12-03: with several invitations out, someone who
+suggests no name, or a strange one, is still known as the person the
+invitation was sent to. It serves R6 and the experience's "contacts are
+shown by the names you gave them"
+([requirements.md](requirements.md#what-cardinal-must-do)).
+
+**Cost.** One optional text field. It is an expectation, not a proof:
+an invitation sent to the wrong person, or passed on, reaches someone else,
+and software shows the difference rather than hiding it.
+
+### D111. History is always shared within a space
+
+**Choice.** Every member of a space reads its whole history, from its
+genesis on. Each `rotate` carries the keys of every epoch it supersedes,
+always ([spaces.md](spec/spaces.md#distribution)), and an `add_member` wraps
+the current epoch for whoever it adds and starts no epoch of its own. The
+policy record goes, with `start` field 2 and `set_policy` (space control op
+6); their numbers are retired and never used again: a `set_policy` is
+allowed to no role, and a `start` with a field 2 means what it would
+without it. To give someone a space's present without its past, the owner
+succeeds the space, a fresh start if wanted, and adds them to the
+successor, which starts from the state at the cut; since
+[D106](#d106-succession-is-the-owners-and-carries-what-the-cut-holds) a
+member added to a successor reads only the successor
+([spaces.md](spec/spaces.md#uses)). The local interface's `group-create`
+loses `history`, and `group-add` and `group-rejoin` lose the refusals that
+went with it ([interface.md](interface.md#requests)).
+
+**Replaces.** A policy that withheld a space's history from those added
+later, the `rotate` that carried older keys only if history was shared, the
+`add_member` that started an epoch where it was not, and the rule that
+software added nobody to such a group
+([profiles.md](spec/profiles.md#a-group-made-for-a-call)).
+
+**Why.** The author, 2026-12-03, by
+[requirements.md](requirements.md#what-cardinal-must-do): no use needs a
+group's past kept from someone added to it. The present is computed from
+every entry, so a member who cannot open the earlier ones can neither
+compute the state nor check the genesis; profiles.md admitted it did not
+say what such a member was given, and software added nobody to such a
+group. A succession already gives a newcomer the present without the past.
+
+**Cost.**
+
+- Someone added to a group reads what it held before they came. An owner
+  who does not want that succeeds the group first, which ends the old one
+  for everyone ([later.md](later.md#keeping-a-groups-past-from-those-added-later)).
+- A group made by earlier software not to share its history (`start`
+  field 2) has epochs whose `rotate` carried no older keys, and that
+  software goes on writing them so until it is updated. It added nobody to
+  such a group; someone added to it now opens nothing from before the last
+  of those epochs, so its owner succeeds it before adding anyone.
+
+### D112. A base changes by succession in a space, by root replacement in an identity
+
+**Choice.** The protocol record stays, and names one base for an identity
+and one for a space. Space control op 9, `set_protocol`, is retired and its
+number never used again: a space's base is the one its genesis names, in
+`start` field 5, and a space moves to a new base only by a successor whose
+genesis names it ([spaces.md](spec/spaces.md#uses)). Members whose software
+does not know that base cannot follow, are told so, and keep the old space.
+Identity op 10, `set_protocol`, stays, inside a root replacement where the
+suite changes: an identity has no successor, so it is the one way to a new
+signature suite. And the rule missing since
+[D104](#d104-no-protocol-extensions): a device that holds a protocol record
+naming a base it does not know cannot check that identity or that space. It
+does not follow or rely on it, never reads it in part, and its software
+says so plainly: "Update to check Ben's identity"
+([evolution.md](spec/evolution.md#a-base-a-device-does-not-know)).
+
+**Replaces.** A space's owner changing its base in place, and the open
+question of D104's cost, what a device does with a base it does not know.
+
+**Why.** The author, 2026-12-03. Partitions are normal
+([requirements.md](requirements.md#not-required)), so a change of base
+within a space would leave the entries written beside it judged under two
+sets of rules, for good. A succession has a cut: one boundary, and one
+meaning on each side of it, which is what R21 asks of what is signed and
+stored. A later base that wants changes within a space can define them
+itself, and spaces reach it by one succession
+([later.md](later.md#changing-a-spaces-base-in-place)). Reading part of a
+log or a space by rules one does not hold would show something that half
+works; saying "update" is plain.
+
+**Cost.**
+
+- Moving a space to a new base ends it, as any succession does: members
+  whose software is older stay behind in the old space until they update,
+  and work written beside the succession stays there.
+- Until they update, someone whose software is older relies on nothing of
+  a contact who moved to a new suite: no session, no entry. Old keys that
+  were good before the move are not read either.
+- A `set_protocol` in a space is now allowed to no role. Nothing wrote one:
+  the reference service judged them and wrote none.
+
+**Also decided** (the author, 2026-12-03):
+
+- A genesis with no protocol record speaks this specification's base; any
+  other base is named. Spaces and identities written so far name none, and
+  stay valid.
+- Until they update, older software relies on nothing of a contact who
+  moved to a new suite, as above: confirmed.
+- Two concurrent `set_protocol`s in one identity naming different bases
+  leave its base unknown until a later one that has both in its causal
+  past names one. The person's own devices settle it
+  ([evolution.md](spec/evolution.md#declaring-what-you-speak)).
+
+### D113. Rateless reconciliation with push is the one way to reconcile
+
+**Choice.** Two devices reconcile a set in one way: rateless set
+reconciliation (Yang, Gilad and Alizadeh, "Practical Rateless Set
+Reconciliation", 2024), with push
+([sync.md](spec/sync.md#reconciliation)). The opener sends coded symbols of
+its set, or lists its ids where that is cheaper, an empty list from a
+device that holds nothing. The responder peels the difference out, asking
+for more symbols as it needs them, or for a list, which is exact, when a
+list is cheaper. The side that finds the difference asks the other to push
+what it lacks, pushes the opener's stripe of what the opener lacks if the
+opener named one, and lists the rest, which is fetched with `want`. The
+opener sets the limits on what comes to it unasked: it names a stripe or
+none, and resets the stream past what it will take. Each of several peers
+is named a different stripe, so pushes are spread as wants are. Sync ops 6
+(symbols) and 7 (answer) are new. Op 1 (reconcile, the range drill-down)
+and op 5 (summary) are retired, and their numbers never used again.
+
+Where the measured code left room, the specification chooses:
+
+- a symbol's count on the wire is an unsigned varint, not a signed one: a
+  symbol on the wire codes one set, so a negative count could only be
+  malformed;
+- the index sequence is the paper's reference mapping, in binary64
+  arithmetic with every step rounded as IEEE 754 says, with the step of at
+  least 1 that the measured code added, and stopping below 2^60;
+- unasked objects go only to the opener, for the stripe it named; anything
+  else is pushed only when asked for with `push me`;
+- every list is ascending, `count` stays one value through the exchange,
+  and every symbol of an exchange codes each side's set as it was when the
+  exchange began;
+- an id peeled on the wrong side, or listed on the wrong side, makes the
+  message malformed.
+
+**Replaces.** Range-based reconciliation with fingerprints and turns
+([D10](#d10-one-reconciliation-protocol-for-everything)), and the summary
+of salted short ids on long delays, with its drill-down backstop
+([D83](#d83-the-nodes-fourteen-questions-answered-sync-opens-with-a-summary-on-long-delays)).
+The open idea in later.md, which had RIBLT as a third op beside the two.
+
+**Why.** The author, 2026-12-03, after the reference service's
+measurements (node branch `iblt`, `benchmarks/reconcile.md`): "I think the
+terrestrial wins are worth it." With symbols kept between exchanges,
+several `want`s in flight and windows that grow, one id missing of 100,000
+took 1.2 ms on a LAN against 4.9 ms by the drill-down, 91 ms on the
+internet against 324 ms, and 20 minutes to Mars against 80 by the
+drill-down and 101 by the summary. Rateless reconciliation with push was
+fastest, or within 5% of the fastest, in 115 of the 120 cells measured
+(five links, one and three peers, differences from one id to a whole set).
+A device that holds nothing got a third of the set from each of three
+peers and nothing twice, done in 17 s on the internet against 18 s by the
+drill-down and 50 s by the summary, which sends everything from every peer.
+Its own traffic was 5 to 16 times less than the drill-down's from 100
+differences up. It serves [R3](requirements.md#what-cardinal-must-do):
+devices that meet again merge in about one round trip whatever they hold.
+It serves R7: a phone awake for a moment, or a device reached through a
+host or a relay, where each round trip costs most, gets what it lacks
+first. And it keeps long-delay links free, as
+[assumption 7](requirements.md#simplifying-assumptions) needs: the same
+exchange serves a link to another planet, with no second mode to choose.
+
+**Cost.**
+
+- A wire change. Software from before this (the reference service 0.1.29
+  and earlier) reconciles only with ops 1 and 5, and software after it only
+  with 6 and 7. Neither answers the other's ops: software after this
+  ignores ops 1 and 5, and the reference service 0.1.29 ends a stream on an
+  op it does not know. So the two reconcile nothing; an opener gets no
+  answer, or its stream ended. Notices, `want` and `objects` are unchanged, so new objects whose
+  parents are held still travel between them; what a notice missed, and
+  parents found only by reconciling, wait until both are updated. The wire
+  has no version that would let either notice this, and the specification
+  has no rule for it beyond drafts promising no compatibility
+  ([evolution.md](spec/evolution.md#the-base-is-frozen)). Every device a
+  person has, and every contact's, needs the update before they reconcile
+  again.
+- One more algorithm to get bit-exact: the check, the index sequence in
+  binary64 arithmetic, and peeling. A language without correctly rounded
+  binary64 or 64-bit unsigned integers has to emulate them. Vectors are in
+  [sync.md](spec/sync.md#vectors).
+- Coding grows with the set, not with the difference. Kept symbols take
+  that away for small differences; past them the set is coded again. So
+  where 10,000 ids differ on a LAN it lost to the drill-down, 162 ms
+  against 132 ms. Phones were not measured.
+- One missing id costs a first batch of symbols, 11 to 31 KB as the
+  measured code sized it to the link, against about 5 KB for the
+  drill-down.
+- The check is keyed with the label alone, so two ids with the same check
+  collide in every exchange of their set until both sides hold both. They
+  never peel apart, and the exchange ends in a list. By chance that is
+  rare; a member can make such a pair with about 2^32 hashes, and it costs
+  only lists.
+- A peer can push objects nobody asked for up to the receiver's limit,
+  where a `want` asked for each.
+- Unmeasured: real daemons with both sides opening at once, peers that
+  hold different parts of a set, more than three peers, and peers that
+  send symbols that never decode or push junk.
+
+**Also decided** (the author, 2026-12-03): peers that answer sooner are
+asked for more, as before D113. A push is capped by the opener (op 6 field
+9), so a stripe pushed by a slow peer is a small head start, and the bulk
+goes by `want`, each peer asked for its next batch as it answers one. Fixed
+stripes with no cap would have let the slowest peer set the pace.
+Pushing is an offer, never owed: a device on a slow link pushes nothing,
+so its peers fetch from each other as they find what they lack, and it
+sends each object about once rather than updating every peer itself, as
+before D113.

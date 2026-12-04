@@ -37,9 +37,9 @@ An invitation is the record:
 | 0 | kind = 6 | uint |
 | 1 | inviter identity | bytes(32) |
 | 2 | responder static key | bytes(32): X25519 key of the endpoint in field 3 |
-| 3 | endpoint | an [endpoint](hosts.md#grants): an inviter device, or a host |
+| 3 | endpoint | an [endpoint](hosts.md#grants) of one of the inviter's devices |
 | 4 | secret | bytes(16) |
-| 5 | token | bytes(16): registered at the host, if field 3 is a host |
+| 5 | | retired ([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)) |
 | 6 | uses | uint: default 1 |
 | 7 | suggested name | text: the name the inviter suggests for themselves, from their [self node](profiles.md#account) |
 | 8 | for | bytes(32): if present, only this identity may use the invitation |
@@ -72,44 +72,36 @@ inviter's own.
 
 ### Accepting
 
-1. The invitee's device reaches the inviter:
-   - if the endpoint is an inviter device, it connects directly;
-   - if the endpoint is a host, it opens a session with the host using the
-     token ([link.md](link.md#handshake), step 5), and uses `rendezvous`
-     `connect` with the token. The host returns the static key and observed
-     address of each online inviter device. If no direct session completes,
-     the invitee relays.
+1. The invitee's device connects to the inviter's device at the
+   invitation's endpoint.
 2. It runs the handshake with an inviter device, using the invitation secret.
    The inviter device accepts the unknown static key because the secret
    matches an outstanding invitation.
 3. The invitee sends `device proof` ([link.md](link.md#identity-binding)) if
    it has an identity, and `hello`. If the invitation has a `for` field, the
    inviter checks that the proven identity matches it. Both sides reconcile
-   each other's identity logs. Neither side held the other's log when the
-   proof arrived, so the identity in it is only a claim: each side MUST then
-   check that the other's device is a current device in that log, and end the
-   session silently if not. An invitation is a secret that anyone holding it
-   can use, and it says nothing about who that is.
+   each other's identity logs. Neither side need hold the other's current
+   log when the proof arrives, so the identity in it is only a claim: each
+   side MUST then check that the other's device is a current device in that
+   log, and end the session silently if not. An invitation is a secret that
+   anyone holding it can use, and it says nothing about who that is.
 
    An invitation session MUST reach nothing but the responding side's own log
-   for reading, and the relationship space of step 4 once that exists. Each
-   side fetches the other's log itself and takes nothing the other pushes. The
-   session reaches no space by what the peer claims, whether the claim names
-   the inviter, a contact, or anyone else, and it ends silently if the claimed
-   identity is [refused](#who-a-person-knows), or is already a contact. A
-   session carries one exchange, however many streams ask for one.
+   for reading, and the relationship space of step 4 once that exists, or,
+   between contacts, the one they already share
+   ([below](#reaching-a-contact-again)). Each side fetches the other's log
+   itself and takes nothing the other pushes. The session reaches no other
+   space by what the peer claims, whether the claim names the inviter, a
+   contact, or anyone else, and it ends silently if the claimed identity is
+   [refused](#who-a-person-knows). A session carries one exchange, however
+   many streams ask for one.
 4. The inviter's device creates the relationship space, with a genesis entry
    naming both identities as writers and no owner, wrapped for both encryption
    keys, and sends it as `genesis`. The invitee MUST check what it was sent
    before keeping it: a genesis that is valid by the inviter's log, with the
-   relationship profile, a policy that is not
-   [public](spaces.md#public-spaces), and exactly two `add_member` ops, one
+   relationship profile and exactly two `add_member` ops, one
    naming each of these two identities as a writer; and a space it does not
    already hold.
-   Anyone can seal a genesis to a public key. If the invitation is a
-   [front door](#front-door), the inviter's software instead holds the request
-   until its person accepts it, and creates the space only then. Until then,
-   nothing the requester sends reaches the person except the request itself.
 5. Each device sets its [reach node](profiles.md#reach) in the space, to an
    empty list if its person has no host, and the two reconcile the space.
    It does not ask first: the only other member is the contact this
@@ -119,25 +111,63 @@ inviter's own.
    to reach the other.
 6. Each device asks its person for a petname, offering the other's suggested
    name, and records the contact in the account space, with the suggested
-   name in field 12. Then `done`.
+   name in field 12. Then `done`. The inviter's device offers instead the
+   name its invitation node was meant for (field 3), where it has one, and
+   where the other's suggested name differs it shows both, so the person
+   sees whom they expected beside whom they reached: "You meant this for
+   Bob. They call themselves Thunder." A name meant for is only the
+   inviter's expectation: it proves nothing about who used the invitation,
+   and an invitation sent to the wrong person reaches the wrong person.
+
+### Reaching a contact again
+
+Where either side's person already has the other as a contact, the session
+is the two reaching each other again, not a new relationship
+([D109](../decisions.md#d109-reaching-a-contact-again-is-an-invitation)).
+Neither side can know the other's records, so the genesis of step 4 carries
+the answer, and no message is added:
+
+- **The inviter** that has the other as a contact sends, as `genesis`, the
+  genesis entry of the relationship space its contact record names (field
+  3), whichever of them made it, and makes no space. One that has not makes
+  a space and sends its genesis, as step 4 says.
+- **The invitee** that has the other as a contact takes nothing new. If the
+  genesis is of the space its record names, there is nothing to take. If it
+  is of another space, it answers with the genesis of its own record's
+  space, as `genesis`. An inviter that made a space takes that answer as
+  below and forgets the space it made, which nobody else holds. An inviter
+  that has a contact takes no answer: a device never makes or takes a
+  second relationship with someone its person has as a contact, so the
+  session ends with nothing made.
+- **A side with no contact record** takes the genesis it is given. It MUST
+  check it as step 4 checks a genesis (valid by its author's log, the
+  relationship profile, exactly two `add_member` ops naming these two
+  identities as writers), except that it may already hold the space, as
+  after an account was lost or a contact record taken out.
+
+Then each sets its [reach node](profiles.md#reach) in the shared space, as
+it would at any time, and the two reconcile it, as in step 5, with each
+other's identity logs. A side that had no contact record asks its person
+for a petname and records the contact as in step 6; a side that had one
+asks nothing. Then `done`, and a device whose person had the other as a
+contact tells them: "Reached Ana again." The invitation's use is recorded
+as any use is. A genesis that fails the check ends the session with nothing
+made, as one that fails step 4 does.
+
+So a device that was recovered, or one whose addresses changed while the
+two were apart, reaches an existing contact again by any invitation, sent
+by any means. A [refused](#who-a-person-knows) identity is still refused:
+its session ends silently at step 3.
 
 ### When the inviter is offline
 
-The invitee deposits a **join request** at the invitation's host, using the
-invitation's token. It is an envelope without an epoch field, encrypted under
-`derive("invite", secret)`, whose payload is:
-
-| Key | Field |
-|---|---|
-| 0 | kind = 8 |
-| 1 | invitee identity id |
-| 2 | invitee host: endpoint, host static key, and a token for that host |
-
-The inviter's device collects it later and reaches the invitee through the
-invitee's host, with that token, exactly as in step 1. It then runs the
-handshake as initiator, with the same invitation secret, and the invitee's
-device accepts it because the secret matches the invitation it used. Steps 3
-to 6 proceed.
+An invitation names one of the inviter's devices, by its endpoint and
+static key, and that device answers it, whichever device made it: every
+device of the inviter holds the invitation in the account. So software
+names the inviter's device most often on and reachable, their own host
+where they have one. When it does not answer, the invitee's device tries
+again later; nothing is left waiting anywhere
+([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)).
 
 ## Pairing
 
@@ -255,15 +285,6 @@ unwelcome, that is visible, and people can stop accepting that introducer's
 introductions. Reputation lives where it belongs: with people who know each
 other.
 
-## Front door
-
-Some people want strangers to be able to reach them: a shop, a doctor, a
-public figure. A **front door** is a multi-use invitation, without a `for`
-field, published in the person's public space
-([profiles.md](profiles.md#public)). Its token has a small quota class, for
-example ten deposits per day. When the door is full, it is full. If it
-attracts abuse, the owner replaces it. The bound is the owner's choice.
-
 ## Who a person knows
 
 A person knows others in three ways, and software keeps which for every
@@ -293,8 +314,7 @@ reflected in the cryptography.
 - **How someone was added sets where they start.** An invitation or an
   introduction makes a trusted contact, because ordinary people mostly connect
   to other ordinary people. Either side can choose **through hosts only** when
-  sending or answering one, which makes a contact instead. Someone who comes in
-  by a [front door](#front-door) starts as a contact.
+  sending or answering one, which makes a contact instead.
 - **How they met is remembered**: whose invitation, sent how, or who
   introduced them and in which group. If an introducer or a channel proves
   unreliable, everyone who came through it can be found.
@@ -322,18 +342,3 @@ reflected in the cryptography.
 Where the trust between two people is not enough for robust communication,
 they can get better guarantees, with hosts, or build more trust and become
 mutuals. [D50](../decisions.md) has the reasons.
-
-## Following
-
-Reading someone's public space needs no relationship: the reader pulls, and
-nothing is pushed to anyone. A public space is found by its **public
-address**: `{0: 10, 1: space id, 2: list of {1: endpoint, 2: host static
-key, 3: label}}`, naming hosts that serve it publicly
-([hosts.md](hosts.md#public-service)). Its text form is `cardinal:` and the
-base32 encoding, like an invitation. Public spaces link to each other by
-public address. An address goes on working when its space is
-[succeeded](spaces.md#following): the old space's `succeed` carries the
-successor's address, and a reader follows it.
-
-Following does not let the followed person, or anyone else, send anything to
-the follower.

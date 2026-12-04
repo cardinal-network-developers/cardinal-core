@@ -9,7 +9,7 @@ build into their own software first, so that what most people expect works
 the same in more than one client from the start. An endorsement and an
 early implementation are all that set them apart. Anyone may publish
 another way to do the same thing, and nothing in the protocol prefers
-either ([evolution.md](../spec/evolution.md#who-decides-which-extensions-to-adopt)).
+either ([evolution.md](../spec/evolution.md#basics)).
 
 What makes one of these a standard is that implementers take it up. It is
 then the standard among the people who use those implementations, and for
@@ -21,7 +21,7 @@ The same as any application's.
 
 - **No special codes.** Every kind, op and format here is named by the hash
   of the document that defines it
-  ([evolution.md](../spec/evolution.md#extensions-are-named-by-hash)). No
+  ([evolution.md](../spec/evolution.md#anything-new-is-named-by-hash)). No
   small integer is set aside for any of them, and none will be.
 - **Nothing a device must know.** The service stores, syncs and carries
   what these define without understanding it, as it does for any
