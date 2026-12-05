@@ -26,7 +26,7 @@ with exactly one signature.
 | 2 | parents | list of bytes(32) | ids of entries this one follows; absent in genesis, otherwise non-empty |
 | 3 | ops | list of op records | applied in list order |
 | 4 | | | reserved. Identity entries carry no time: it would tell everyone the log is synced with when the person changed their devices |
-| 5 | protocol | record | genesis only: the [protocol record](evolution.md#declaring-what-you-speak) this identity speaks, left out for this specification's base; its base fixes the suite, [suite 1](crypto.md#suite-1) for this specification |
+| 5 | protocol | record | genesis only: the [protocol record](evolution.md#declaring-what-you-speak) this identity speaks, left out for this specification's base once it is frozen, and naming the [zero base](evolution.md#the-base-is-frozen) until then; its base fixes the suite, [suite 1](crypto.md#suite-1) for this specification |
 
 - The **identity id** is the id of the genesis entry.
 - The **signer** of an entry is the key of its one signature, and the
@@ -112,7 +112,7 @@ in their own logs, so that their own revocation rules govern them and every
 device of the guardian sees what the guardian has confirmed.
 
 **Proof of possession.** `add_key` field 5 is an Ed25519 signature by the
-added signing key over `"cardinal add key" || binding || signing key ||
+added signing key over `"cardinal add key 1" || binding || signing key ||
 varint(power) || encoding of link key`, where `binding` is the identity id,
 or, in the genesis entry, the root key. It proves the device consented to
 join this identity with that power, and it stops anyone from listing
@@ -613,6 +613,14 @@ nothing and binds no one. It tells guardians that a device the person holds
 disagrees, and doubles their wait.
 
 ### What a recovery does
+
+*Owed before the freeze.* What a recovery keeps and what it rejects, as
+this section and [model/rules.md](../model/rules.md) have it, is under the
+author's recovery review. The formats of recovery are settled for base 1;
+these rules, and the guardian and recovery nodes whose meaning rests on
+them ([profiles.md](profiles.md#guardians-and-recovery-normative)), are
+not yet
+([D119](../decisions.md#d119-guardians-are-in-base-1-what-a-recovery-keeps-is-owed)).
 
 When a recovery is in effect:
 

@@ -5,7 +5,7 @@ Status: draft. **Not normative.** A carrier endorsed by the authors
 2026-11-20 ([D74](../decisions.md)). Nothing built yet; Android and Linux
 first. Until published, its name is the first 8 bytes of
 `BLAKE3("cardinal draft carrier: ble 1")`, under the same guard as draft
-formats ([profiles.md](../spec/profiles.md#calls-guidance)).
+formats ([calls.md](../spec/calls.md#formats)).
 
 ## What it is for
 

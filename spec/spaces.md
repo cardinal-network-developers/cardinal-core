@@ -321,7 +321,9 @@ record.
 
 **A space's base** is the one its genesis names, in `start` field 5
 ([evolution.md](evolution.md#declaring-what-you-speak)), or this
-specification's when field 5 is left out, for as long as the space lasts. Nothing in a space changes it: a space moves to a new base by
+specification's when field 5 is left out once it is frozen (until then a
+genesis names the [zero base](evolution.md#the-base-is-frozen)), for as long
+as the space lasts. Nothing in a space changes it: a space moves to a new base by
 [succession](#uses), and members whose software does not know the new base
 stay in the old space ([Following](#following)).
 
@@ -814,8 +816,8 @@ epoch. Readers keep every key they have received.
 
 ## Ephemeral messages
 
-Typing indicators, presence, live cursors, and call signaling are not
-entries. They are sent on the link's `ephemeral` service, labeled with the
+Typing indicators, presence, live cursors, and call signaling
+([calls.md](calls.md)) are not entries. They are sent on the link's `ephemeral` service, labeled with the
 space id, to members' online devices, and never stored. A device MUST NOT
 send ephemeral messages for a space to a device whose identity is not a
 member.
@@ -841,7 +843,7 @@ and with it the identity logs of everyone the space's entries name, since
 no entry can be judged without its author's. One thing reaches
 a person from a space they have only been offered: a call there from
 whoever added them rings, and answering it is accepting the space
-([profiles.md](profiles.md#calls-guidance)). The adder delivers
+([calls.md](calls.md#someone-only-offered-the-group)). The adder delivers
 the offer through a relationship it already has with that identity; with no
 relationship, the offer never arrives. An offer is never of an account space
 or a relationship: software refuses one whose genesis has either profile

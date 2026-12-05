@@ -5,7 +5,7 @@ Windows clients.
 
 What a frame of a call holds when the call is someone's voice. The service
 rings, finds the other devices, and carries each frame without looking at
-it ([profiles.md](../spec/profiles.md#calls-guidance),
+it ([calls.md](../spec/calls.md),
 [interface.md](../interface.md)). What is in a frame is the
 application's, and this is one answer.
 

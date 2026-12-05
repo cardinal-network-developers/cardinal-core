@@ -73,11 +73,11 @@ settings from one.
 | 5 | secret | 1: purpose (text: `discovery`, `presence`, or another); 2: value (bytes). Holds the discovery secret, the presence secret ([hosts.md](hosts.md#local-discovery)) and similar. |
 | 6 | setting | 1: name (text); 2: value |
 | 7 | placement | under a space node: 1: device key; 2: retention policy; 3: where the device shows the space, such as a folder path; 4: light holder ([state.md](state.md#light-holders)); 5: under policy 3, the number of days history is kept |
-| 8 | storage label | under a host node, or the device node of a host of the person's own: 1: label; 2: space id; 3: 0 entries, 1 chunks |
-| 9 | token | under a host node, or the device node of a host of the person's own: 1: token; 2: space id; 3: revoked (bool) |
+| 8 | storage label | not in base 1 ([below](#not-in-base-1)). Under a host node, or the device node of a host of the person's own: 1: label; 2: space id; 3: 0 entries, 1 chunks |
+| 9 | token | not in base 1 ([below](#not-in-base-1)). Under a host node, or the device node of a host of the person's own: 1: token; 2: space id; 3: revoked (bool) |
 | 10 | invitation | 1: invitation record; 2: cancelled (bool); 3: meant for: the petname this person gave whoever they meant it for (text), never sent; 6: accept introductions from (bool, true if absent), as a contact's, for whoever uses it; 7: trusted (bool, false if absent), likewise; 10: met, as a contact's, for whoever uses it: one made for an introduction says so |
 | 11 | invitation use | under an invitation node: 1: identity id that used it |
-| 12 | member seen | 1: identity id; 2: the name it gave itself; 3: the space it was seen in; 4: accept introductions from (bool, true if absent); 5: refused (bool) |
+| 12 | member seen | not in base 1 ([below](#not-in-base-1)). 1: identity id; 2: the name it gave itself; 3: the space it was seen in; 4: accept introductions from (bool, true if absent); 5: refused (bool) |
 | 13 | self | 1: the name this person suggests for themselves |
 | 14 | not this host here | under a space node: 1: the host's static X25519 key, as its host entry names it. The person took this host out of the space's reach list by hand |
 | 15 | network | 1: the hardware (MAC) address of the network's gateway; 2: mine (bool): this person said it is their network ([hosts.md](hosts.md#a-device-that-can-be-reached-names-itself)); 3: what the device called it when asked, such as its Wi-Fi name |
@@ -146,6 +146,18 @@ A device restored from the recovery phrase finds the account space at the
 host printed on the person's recovery sheet, as described in
 [hosts.md](hosts.md#restore). From the account space it finds everything
 else.
+
+### Not in base 1
+
+Kinds 8, `storage label`, and 9, `token`, are left out of base 1 until
+storage for others
+([requirements.md](../requirements.md#what-cardinal-must-do), R15) is
+specified; kind 12, `member seen` (R13), until it is built
+([D121](../decisions.md#d121-account-kinds-8-9-and-12-wait-outside-base-1)).
+If they are not in the base when it is frozen, their numbers are never
+used again, and whatever the account needs for these later comes as a node of a kind named by hash
+([evolution.md](evolution.md#anything-new-is-named-by-hash)), as
+[mail's heading](../basics/mail.md) does in a conversation.
 
 ## Files
 
@@ -439,290 +451,16 @@ the guardian's. Such a contact is trusted, so that sessions open, takes no
 introductions, and is listed nowhere a contact is listed; guardian software
 shows it as "recovery for" the person.
 
-### Calls (guidance)
+### Calls
 
-Guidance for now. Ringing someone and carrying a call belong to
-[the base](evolution.md#what-belongs-in-the-base), and are to be normative
-before it is frozen, together with the formats below ([D73](../decisions.md)).
-What a call holds never will be.
-
-A call needs no new mechanism. One device sends a `ring` on the space's
-ephemeral service to the other members' online devices. Media then flows over
-link datagram channels labeled `first16(BLAKE3(space id || call id))`, in
-the real-time priority class. What a frame holds is an application's
-choice, and the service carries it without looking:
-[basics/voice.md](../basics/voice.md) is the one Cardinal's own clients
-use.
-
-**Formats.** A `ring` may name the formats its caller offers, in field 5:
-a list of documents' names, each the 32-byte `BLAKE3` of the document that
-says what its frames hold. An `answer` names, in field 4, those of them the
-answering device takes; it names only formats it was offered, and one that
-names none takes voice only, as software from before formats does; a
-later `answer` on the live call, from either side, changes what its sender
-takes ([basics/video.md](../basics/video.md)). A ring that names none is a voice call in [voice.md](../basics/voice.md)'s format.
-A device that takes none of the formats offered says that someone called
-and that it cannot take the call, and does not ring as if it could. Voice
-keeps the call's channel; each other format taken has its own,
-`first16(BLAKE3(space id || call id || format name))`, so a device never
-decodes frames of a format it did not take. Sound comes first: other
-formats use the interactive class, voice the real-time class. A ring stays
-within 192 bytes, so it offers at most two formats with a caller. Between
-two people only, for now; in a group a `join` will name what that device
-takes ([basics/video.md](../basics/video.md)).
-
-**Draft names.** Until a format's document is published, software may name
-it `BLAKE3("cardinal draft format: " || short name)`. A draft name is for
-software not yet released to the public: a released client names published
-documents only, so that a draft is never the way round writing one down.
-
-A signal on the ephemeral service is one message on its own stream, the record
-`{0: kind, 1: space id, 2: call id}`, where kind is 1 `ring`, 2 `answer`,
-3 `end`, 4 `join` or 5 `ongoing`. In a group, `ring` has `4:` the identity
-of whoever called, and `3:` 1 when it is for the people it is sent to and
-nobody else (Ringing some, below); `join` has `3:` 1 when the device only
-carries the call, and `ongoing` has `3:` 1 when two or more are on the call
-it names. An `end`
-that a caller sends to stop a person's other devices ringing has `3:` 1 when
-one of them answered and 2 when one said no, so that none of them counts the
-call as missed; without it, nobody answered.
-
-The call id is 16 random bytes. `end` also answers a `ring` from someone who
-is busy or does not want the call, and an `answer` to a call that has ended;
-answering a `ring` because a call is already under way, it has `3:` 3
-(busy), which the caller shows as busy and does not pass on to the other
-devices as a no. An earlier device that does not know 3 reads it as a no. A
-`ring` for the call already ringing on a device, from the same caller, is
-the same call, not a second one: the device goes on ringing and answers on
-the session that rang last. A
-device takes a signal only from a member of the space it names, or from one of
-its own person's devices about a group, and ignores one for a call it does not
-know of, unless it is a `ring` or a `join` for a call it would carry. In a
-group its person has been offered and has not accepted, it takes from other
-people only the `ring` of whoever added them, and that caller's `end` of it,
-and from its own person's devices only the `join` of one that answered,
-which stops it ringing (Someone only offered the group, and A caller who
-gives up, below).
-
-A call in a group has no centre, so that no device carries everyone's
-traffic and members who do not know each other can still talk:
-
-- **Ringing.** A device that is rung passes the `ring` on to the member devices
-  it has sessions with, other than the one that rang it, once per call,
-  whether or not it rings itself, unless the ring is for some only (below).
-  It rings for a call once, however many members pass it on. A `ring` from
-  one of its own person's devices that names its person as the caller is a
-  call they made, and does not ring; a caller named by anyone else counts
-  for nothing. Rings from one member, passed on or not, count towards how
-  often they may ring.
-- **Ringing some.** A caller may ring some of a group's members and not the
-  rest ([D94](../decisions.md#d94-a-ring-may-be-for-some-of-a-group)). Its
-  device sends a `ring` with `3:` 1 to the devices of the members its
-  person named, and no `ring` to anyone else. A device takes such a ring
-  only from a device of the caller it names, rings for it as for any
-  ring, and does not pass it on. A `ring` that has a `3:` other than 1 is
-  ignored, and a ring that is ignored counts towards nothing, how often a
-  member may ring included. Since nobody passes it on, each one is its
-  caller asking: it rings even where the device has rung for that call
-  before, within how often that member may ring, and so the caller's
-  device sends it once to each device for each time its person asks: once
-  to the device, on one session, however many sessions it has with that
-  device. This is how someone just
-  added to a group whose call is under way is rung, the `ring` naming
-  that call, and how part of a group is called. For now it reaches only
-  members the caller's device has a session with or can find, and those
-  are its person's contacts: a member who is not one cannot be rung this
-  way. Ringing some makes no call of its own. It is a call in the group
-  like any other, rung to fewer: a member who was not rung and calls the
-  group is taken into it, as into any call going on there, and a caller
-  who rings some where a call is already going on joins that one, where
-  their device or one it rings knows of it (Joining again, below).
-- **Someone only offered the group.** Being added to a group is an offer
-  ([Group](#group)), and until its person accepts, a device takes no part
-  in the group's calls: it passes no ring on, links to nothing and carries
-  nothing. One thing reaches its person there, a call from whoever added
-  them ([D93](../decisions.md#d93-a-ring-reaches-someone-a-group-is-offered-to-and-answering-joins-it)).
-  A `ring` rings on such a device when all of this holds:
-
-  - *The offer.* The device holds an offer of a group, written by a
-    contact in the relationship the two share, and in the group that
-    offer names, an entry of that contact's added its person: a valid
-    entry with an `add_member` of them, the genesis included, from which
-    no valid `leave` of theirs descends. Any member who is a contact
-    could write an offer of a group; only whoever added them may ring.
-  - *The group.* The `ring` names the group the offer names, or a group
-    that succeeds it, through any number of successions, each of which
-    the device follows ([spaces.md](spaces.md#following)): an offer of a
-    group is an offer of the group that succeeds it. The group the `ring`
-    names has not ended: a `ring` in a group that has been succeeded does
-    not ring.
-  - *Its members.* The device holds the group the `ring` names, and it
-    has opened and shows that contact and its person as members who have
-    not left.
-  - *The caller.* The `ring` comes from a device of that contact, and
-    names them as its caller.
-  - *No decline.* The person has not declined the group, nor one that it
-    succeeds.
-
-  That contact may ring this person as in any call between the two, so
-  nobody rings who could not before. A ring there from anyone else, or
-  one that a member passed on, does not ring. The offer and the ring
-  travel apart, so a ring can come before the offer has, or before the
-  group has opened: a device keeps such a ring, where it comes from a
-  contact's own device and names them as its caller, only the last from
-  each contact, and rings once the rest holds. Its time runs from when it
-  came: kept for no longer than a call rings, it rings for what is left
-  of that. It counts once, when it comes, towards how often that contact
-  may ring.
-
-  **It rings only while all of this holds.** A device ringing for such a
-  call stops as soon as it finds that any of the above no longer holds:
-  its person declined the group, on that device or on another of theirs,
-  the caller left the group, or the group was succeeded or ended.
-  Declined, the call was declined; otherwise it was missed. A group that
-  its person joined meanwhile, on another of their devices, is no such
-  thing: the call rings on, as a call in a group they are in. And all of
-  the above is checked again when the call is answered, not only when the
-  `ring` came: where any of it no longer holds, the answer fails and
-  joins nothing, and the device stops ringing.
-
-  **Answering is accepting the group.** Software says so where the call
-  rings, and takes no answer that does not say the person was told
-  ([interface.md](../interface.md#requests), `call-answer`). The device joins the
-  group as it would on its person's word ([Group](#group)), writing what
-  joining writes, with their answer about naming their hosts where they
-  must be asked ([hosts.md](hosts.md#telling-others-where-to-reach-you)),
-  and then joins the call. Where the group cannot be joined for a reason
-  that may pass, as when a question is still unanswered, the call is not
-  answered, and goes on ringing. Where the call stops ringing while the
-  group is being joined, the group stays joined and the answer fails:
-  what was written stays written. Saying no to the call is not saying no
-  to the group: it writes nothing, and the offer stays until the person
-  joins the group or declines it.
-- **A ring that comes before a call has ended.** A call between two
-  people that is to take in others is ended, and its people are rung in a
-  group ([Group](#a-group-made-for-a-call)). The caller's device ends the
-  one call and then rings the other, and does nothing more for it. But
-  the `end` and the `ring` travel apart, and the `ring` can come first,
-  to a device still on the first call. So the device that is rung waits.
-  A device on a call between two people keeps a group's `ring` that comes
-  from a device of the person it is on that call with, and names them as
-  its caller, and rings once that call has ended. It keeps only the last
-  such ring. Its time runs from when it came: kept for no longer than a
-  call rings, it rings for what is left of that, and where the call
-  between the two has not ended by then it is dropped, and nothing rings,
-  as for any group's `ring` that finds a device on a call. A ring kept
-  for this may be kept for an offer too, as above: it rings once nothing
-  holds it back.
-- **A caller who gives up.** A device that called, and leaves the call
-  having heard nobody else on it, sends an `end` for the call, with no
-  `3:`, to each device it rang: whether it rang the whole group or some
-  of it, and whether its person ended the call or it rang out. A device
-  ringing for that call stops when such an `end` comes from a device of
-  the caller, where a `ring` for the call had reached it from one of that
-  caller's own devices, and counts the call as one nobody answered; a
-  device keeping a ring for that call, until it can ring, drops it. A
-  device that carries the call, and hears someone on it other than the
-  caller, takes the `end` for the caller leaving a call that goes on, and
-  rings on: on the wire the two are the same `end`. An `end` from another
-  member's device stops no ringing: a member who only passed a ring on
-  cannot take it back from anyone. So a device rung only by a ring passed
-  on is not told, and rings until it stops by itself. Where someone else
-  is on the call, the caller leaving ends nothing, and those still
-  ringing may yet join.
-- **Links.** A device on the call sends `join` on each of its sessions with
-  members' devices, its own person's other devices among them. A device on the
-  call answers a `join` it had not had on that session with its own, and from
-  then on the session is one of the call's **links**; it answers one on a link
-  it has already at most every five seconds, since the other may have lost
-  its end of it. `end` on a link is that device leaving; the call goes on for
-  the rest. A device on the call asks again, every few seconds, any member
-  device it has a session with and no link to, so a link that went, or a
-  session that is new, is linked within seconds. Those on a call with a device
-  are in use ([sync.md](sync.md#neighbours)), so one that lost its sessions
-  looks for them again. A `join` naming a group the call is not in is ignored,
-  and a link whose device is no longer a device of a member is let go. A device ringing for
-  a call stops when another of its person's devices sends it a `join` for that
-  call.
-- **Frames.** Each frame on a link is `voice (8) || number (4, big-endian) ||
-  signature (64) || the application's frame`. The voice is
-  `first8(BLAKE3(device signing key))`, and the signature is that key's, over
-  `"cardinal call frame v1" || call id || voice || number || the application's
-  frame`. A device checks every frame it has not seen against the devices of
-  the group's members, as their logs say, before doing anything with it, so
-  nobody can speak as someone else, even one that comes straight from the
-  device whose voice it is, since it goes on to others who will check it too.
-  A frame that fails goes nowhere, so someone just added is heard by a
-  device once it holds the entry that added them, and their log. Since a
-  device passes on only what it checked, one whose signature fails against
-  a key the receiver holds was made up by the device that sent it, and that
-  link is let go. A device remembers
-  which of each voice's last 512 numbers it has seen, and a frame further
-  behind than that is old. A device's first frame on a call has as its number
-  the time in fiftieths of a second, so one that left and came back goes on
-  past where it was. A device takes at most 500 frames a second from one link,
-  and drops the rest unread.
-- **Passing frames on.** A device passes a frame it has not seen to its other
-  links, except those that asked not to have that voice. It takes each voice
-  from two links, those it came on first; one that has brought it nothing for
-  two seconds is one of them no more. A link that brings a voice a device
-  already takes from two is told `prune`, and sends it no more. To a link that
-  pruned a voice, its own voice among them, a device says now and then how far
-  it has it, in a `have`, and a device more than ten frames behind a `have`
-  asks for the voice on that link again with `graft`. So each voice settles
-  into a tree along the quickest paths, held twice over, that heals when a link
-  goes, decided by each device from what it sees itself
-  ([Plumtree](https://asc.di.fct.unl.pt/~jleitao/pdf/srds07-leitao.pdf)).
-  These words are datagrams on a second channel, labeled
-  `first16(BLAKE3(space id || call id || "routing"))`: `1 || voice` is
-  `prune`, `2 || voice` is `graft`, and `3` followed by up to 64 of `voice ||
-  number (4, big-endian)` is `have`. Words about a voice that is not one of the
-  group's members' devices are ignored. Every link hears something every two
-  seconds, an empty `have` if nothing else, and a link that has said nothing
-  for twelve seconds is taken for gone.
-- **A few voices.** A device passes on the frames of at most six voices at
-  once, those that began speaking first of those heard in the last half
-  second, so traffic stays flat however large the group. Software therefore
-  sends no frames while its person is silent.
-- **Who is on it.** Every five seconds, and when it links, a device on the call
-  sends a frame with nothing after its signature: it goes to every link, is
-  passed on as any other, at most once a second for each device, and heard by
-  no one, and says the device is still there. Anyone heard from in the last
-  twelve seconds is on the call, and one that sent `end`, or a `join` saying it
-  only carries the call, has left. A device that called is on a live call once
-  anyone else is. A device whose person is not on the call says nothing for
-  them.
-- **Carrying.** A device that [helps others](hosts.md#devices-that-help)
-  carries its groups' calls whether or not its person is on them. Rung, or
-  asked to link, it links with every member device it has a session with, if
-  that is two or more, saying it only carries the call. It passes frames on as
-  any device on the call does, has no voice, and is not counted. It carries one
-  call in each group, and four at most in all: a carried call nobody has been
-  heard on gives way to a newer one in the same group. It stops once it has had
-  fewer than two links for twenty seconds, or nobody on the call has been heard
-  for fifteen, or it no longer helps others. A device whose person leaves a
-  call it carries goes on carrying it while it links two or more.
-- **Joining again.** A device rung for a call in a group that has another call
-  with someone on it answers with `ongoing` and that call's id. A device that
-  called, with nobody else on its call yet, links to the call `ongoing` names
-  if two or more are on it, saying it only carries it, and joins it instead of
-  its own once it hears someone on it other than the device that said so,
-  within eight seconds. Calling a group whose call this device carries, with
-  someone on it, joins that call at once; one nobody is heard on is ended
-  first. So a person who left a call, or calls while one is going on, is taken
-  into it, and nobody can pull them into a call that is not going on. Two who
-  call a group at once, before anyone answers, make two calls, and whoever is
-  rung joins the first that rings them.
-
-A device that rings asks each session it has with the other person's devices
-for an answer, and looks for them at once, through their hosts and its own
-devices, ringing any it finds. A session that looks open may be one left on a
-network the other device has since left.
-
-Once a call is live, only the device on it can end it. While it is ringing, an
-`end` from any of a person's devices ends it, and the caller tells their other
-devices. A call answered on one of them, or said no to, was not missed on the
-others: in a group, the `join` of their own device says it was answered. A call that is only ringing gives way to one the person makes.
+Ringing someone and carrying a call are in [calls.md](calls.md), a wire
+document with a version of its own ([D129](../decisions.md#d129-ringing-is-a-wire-document-with-its-own-version)). A call
+between two people is in their relationship, and leaves nothing in it. A
+call with more people is in a group, as
+[below](#a-group-made-for-a-call) says. What a call holds is an
+application's: [basics/voice.md](../basics/voice.md) and
+[basics/video.md](../basics/video.md) are the formats Cardinal's own
+clients use.
 
 ## Group
 
@@ -806,7 +544,7 @@ restore it.
   both as members: an offer can name any space at all. Until they join,
   one thing reaches them from the group: a call there from whoever added
   them rings, once the group has opened, and answering it is joining
-  ([Calls](#calls-guidance)).
+  ([calls.md](calls.md#someone-only-offered-the-group)).
   An offer of a group is an offer of the group that succeeds it. Where a
   group someone has been offered is succeeded, by a successor that still
   names them, their device follows it where a member's would
@@ -870,7 +608,7 @@ restore it.
 ### A group made for a call
 
 A call with more than two people is a call in a group
-([Calls](#calls-guidance)). Nothing joins two calls together, and no device
+([calls.md](calls.md#in-a-group)). Nothing joins two calls together, and no device
 stands between people who share no space. Where no group holds just the
 people wanted, software makes one for the call: a group like any other,
 whose genesis sets the conversation node's field 3 true
@@ -924,7 +662,7 @@ group is for, and software goes by it in these ways and no others:
 - **Adding to the call is adding to the group**, by whoever may: the owner
   and the admins. Whoever is added is offered the group. Where a call is
   under way, whoever added them rings them into it, and rings nobody else
-  ([Calls](#calls-guidance), Ringing some), and they answer or do not.
+  ([calls.md](calls.md#ringing-some)), and they answer or do not.
   The owner or an admin makes a member an admin by adding them again with
   that role. Taking a role back, like taking someone out, is the owner's
   [succession](spaces.md#uses).
@@ -935,7 +673,7 @@ group is for, and software goes by it in these ways and no others:
   answers the new call or does not: having been on the first is no
   consent to the group. Their device rings for the group once the first
   call has ended there, whichever of the two it heard of first
-  ([Calls](#calls-guidance)).
+  ([calls.md](calls.md#a-ring-that-comes-before-a-call-has-ended)).
 - **What someone added later reads.** Everything: every member reads a
   group's whole history ([spaces.md](spaces.md#distribution)), so someone
   added to a call reads what its group held before they came. Someone who
@@ -960,6 +698,11 @@ a core profile, by the application's name. Why it is so is in
 [proposals/applications.md](../proposals/applications.md).
 
 ### The application document
+
+*Not yet in the base.* The application document and document nodes go into
+base 1 once the calendar has run on them
+([D123](../decisions.md#d123-the-application-document-waits-for-the-calendar));
+until then either may change.
 
 An application document is one record in the [base encoding](encoding.md),
 of core kind 14. Its **name** is `BLAKE3` of its encoding, the bytes as

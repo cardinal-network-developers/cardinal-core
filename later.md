@@ -83,7 +83,7 @@ Three things would be new, and each adds to what exists:
 
 **Checking after use: a risk, not a plan.** Group calls check every frame
 before playing it or passing it on, at 64 bytes a frame
-([profiles.md](spec/profiles.md#calls-guidance)). A stream that cannot spare
+([calls.md](spec/calls.md#frames)). A stream that cannot spare
 that could sign a block at a time, spread across its packets so that what
 arrived checks despite loss (SAIDA: Park, Chong and Siegel, 2003), and play
 and pass on what comes before the check, each kind of stream undoing a failed
@@ -175,6 +175,14 @@ a signature by the new root key over the entry's other contents, as
 signatures make entries larger, which matters only for mailbox envelopes.
 Those may then carry heads messages instead of entries.
 
+Overtaken (the author, 2026-12-05,
+[D117](decisions.md#d117-identities-are-post-quantum-from-birth-and-each-space-names-its-suite)):
+a replaced root stays in the log, so an identity cannot be moved to a new
+suite safely. Identities are to be post-quantum from their birth, and each
+space is to name its suite, as
+[proposals/pq-signatures.md](proposals/pq-signatures.md) has it, under
+outside review. This item stays until that text is in the specification.
+
 ## Software distribution
 
 Applications and updates are published in public spaces by their authors.
@@ -229,7 +237,7 @@ A call with several people is a
   one call ending and another ringing. A device whose person accepted the
   new group could instead link to the new call silently, its person still
   on the old one, and switch when it hears the mover there, as a device
-  [joining again](spec/profiles.md#calls-guidance) already links first and
+  [joining again](spec/calls.md#joining-again) already links first and
   joins once it hears someone. The mover's software picks the moment, so
   no number of people has to be named.
 - **A move that travels over the live call.** An offer travels through a
@@ -269,6 +277,29 @@ superframe with fountain coding, say), and offers either delivery that is
 guaranteed or a raw stream, each carrier's choice. Nothing here builds that.
 If a link ever delivers random loss to Cardinal at long delay, the change
 is to stop narrowing the window for a loss with no queue behind it.
+
+## Bundles
+
+**Goal.** Carry a set's objects without a session: on a USB stick, over a
+satellite store-and-forward link, or by courier.
+
+**What it was.** A **bundle** (core kind 12) was a file holding one
+record: `{0: 12, 1: list of objects messages}`, or
+`{0: 12, 2: recipient identity id, 3: sealed record}`, the list
+[sealed](spec/crypto.md#sealing) to the recipient identity's encryption key
+with context `"bundle"`. The receiver imported it as if the objects had
+arrived by fetch. Partly built. Removed with
+[D124](decisions.md#d124-bundles-are-cut); kind 12 is retired.
+
+**Why it waits.** No use names it. Where no network reaches,
+[assumption 3](requirements.md#simplifying-assumptions) has two devices
+meet on a local network instead, and sync between them is the ordinary
+one.
+
+**Fit.** Everything in a set is a self-verifying object, so a file of them
+needs no new check: the same objects and the same checks, carried by other
+means. It would come back as a document named by its hash, or in a new
+base, since kind 12 is never used again.
 
 ## Keeping without a full copy
 

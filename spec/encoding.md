@@ -61,8 +61,13 @@ top-level value when the context says the input is one value.
 
 ### Limits
 
-Nesting depth MUST NOT exceed 32. Each context that carries values states
-its maximum size.
+Nesting depth MUST NOT exceed 32. A scalar, of any type but list and
+record, has depth 0. A list or a record has depth one more than the deepest
+value it holds, and depth 1 when it holds none. So 32 lists nested one in
+another, the innermost holding an integer, are within the limit, and 33 are
+not. Depth is counted within one input (below): the contents of a bytes
+field that holds an encoding are an input of their own, and start again
+from 0. Each context that carries values states its maximum size.
 
 Every item of a list and every field of a record takes at least one byte.
 So a length or count larger than the bytes left in the input is malformed,
@@ -111,12 +116,21 @@ A **signed object** is a record:
 | 1 | body | bytes: the canonical encoding of the inner record |
 | 2 | signatures | list of signature records |
 
+The body is one canonical record and nothing else: bytes that are not a
+record, or that hold anything after it, make the signed object malformed.
+
 Signature record:
 
 | Key | Field | Type |
 |---|---|---|
 | 1 | key | bytes(32): Ed25519 public key |
 | 2 | signature | bytes(64) |
+
+These lengths are suite 1's. A device reads the body of a genesis, and its
+protocol record, before it checks the signature records against them. A
+genesis that names a base the device does not know is held unjudged,
+whatever its signature records hold, and is not malformed for their lengths
+([evolution.md](evolution.md#a-base-a-device-does-not-know)).
 
 - The object **id** is `BLAKE3` of the encoding of the record
   `{1: body, 2: keys}`, where `keys` is the list of the signatures' keys,
@@ -190,10 +204,10 @@ A tool that knows the schema MAY show field names instead of keys
 | 9 | host grant | [hosts.md](hosts.md#grants) |
 | 10 | | retired (public address, [D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)) |
 | 11 | envelope | [hosts.md](hosts.md#envelopes) |
-| 12 | bundle | [sync.md](sync.md#sneakernet-and-delay-tolerant-carriage) |
+| 12 | | retired (bundle, [D124](../decisions.md#d124-bundles-are-cut)) |
 | 13 | canonical state | [state.md](state.md#canonical-state) |
 | 14 | application document | [profiles.md](profiles.md#applications-normative) |
-| 15–63 | reserved for this specification, until the base is frozen | |
+| 15–63 | never used: the base never grows ([D128](../decisions.md#d128-four-small-readings-written-down)) | |
 
 Operation records inside entries carry their own small `op` numbers, defined
 in the document that defines the entry.

@@ -7,12 +7,15 @@ primitives, but compositions are where mistakes happen.
 
 ## One suite, no negotiation
 
-Each identity declares one suite in its genesis entry. Devices never
+Each identity's base, named in its genesis entry, fixes its suite
+([identity.md](identity.md#entries), field 5). Devices never
 negotiate algorithms on the wire: negotiation is attack surface, a
 fingerprint, and complexity. An identity moves to a new suite with a
 [root replacement](identity.md#roots) carrying `set_protocol` with a new
 base, and its contacts follow when they read the log
-([evolution.md](evolution.md)).
+([evolution.md](evolution.md)). *This changes with the base's suite:* the
+author has decided that an identity's suite is fixed at its birth
+([evolution.md](evolution.md#a-change-of-suite)).
 
 ## Suite 1
 
@@ -71,6 +74,13 @@ Every `purpose` string used anywhere in the specification is listed here:
 | `rekey` | link post-quantum rekey | [link.md](link.md) |
 | `hybrid key` | hybrid key pair from a seed | this document |
 
+**Every text a signature in [the base](evolution.md#what-the-base-holds)
+covers names the suite**, as `"cardinal sig 1"` and `"cardinal add key 1"`
+do, so that a signature made under one suite is never read under another.
+A text that goes into `derive()` names it through the prefix
+`"cardinal 1 "`, and so does a seal's context, since `seal` derives its key
+so.
+
 A keyed hash is `BLAKE3.keyed_hash(key, input)`.
 
 In an input written with `||`, a text is its UTF-8 bytes, an id or a 32-byte
@@ -83,9 +93,10 @@ text says, such as `varint(power)`.
 A **hybrid public key** is a record `{1: x25519 public (32), 2: ML-KEM-768
 encapsulation key (1184)}`. Its **fingerprint** is `BLAKE3` of its encoding.
 
-A hybrid public key is **malformed** if either field is missing or of
-another length, or if its encapsulation key fails the check FIPS 203
-requires before `ML-KEM.Encaps` uses one: each of its coefficients,
+A hybrid public key holds only keys 1 and 2, so that its fingerprint
+means one key. It is **malformed** if it holds any other key, if either
+field is missing or of another length, or if its encapsulation key fails
+the check FIPS 203 requires before `ML-KEM.Encaps` uses one: each of its coefficients,
 decoded, must encode back to the same bytes, so none is out of range. A
 device makes that check when the key arrives, not when it first encrypts
 to it. Wherever a table names a hybrid public key, a malformed one is not

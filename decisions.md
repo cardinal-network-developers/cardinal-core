@@ -3210,7 +3210,7 @@ when, into every member's history for good.
 
 **Choice.** A `ring` in a group that a person has been added to and has not
 accepted rings, where all of this holds
-([profiles.md](spec/profiles.md#calls-guidance)):
+([calls.md](spec/calls.md#someone-only-offered-the-group)):
 
 1. their device holds an offer of the group written by a contact, and in
    the group the offer names, a valid entry of that contact's added them,
@@ -3362,7 +3362,7 @@ until they had accepted.
 
 **Choice.** In a group, a `ring` with `3:` 1 is for the people whose
 devices it is sent to, and nobody else
-([profiles.md](spec/profiles.md#calls-guidance)). The caller's device
+([calls.md](spec/calls.md#ringing-some)). The caller's device
 sends it to the devices of the members its person named, and no `ring`
 to the rest. A device takes it only from a device of the caller it names,
 rings, and does not pass it on. Each one is its caller asking, so it
@@ -4010,3 +4010,502 @@ Pushing is an offer, never owed: a device on a slow link pushes nothing,
 so its peers fetch from each other as they find what they lack, and it
 sends each object about once rather than updating every peer itself, as
 before D113.
+
+### D114. The base is what is signed and stored
+
+**Choice.** The base, whose hash is frozen, holds what is signed and
+stored, the rules that give it its meaning, and the test vectors that pin
+both: what the freeze list marks
+([proposals/freeze-list.md](proposals/freeze-list.md#2-the-inventory)).
+What passes between running devices is outside it, in documents of its
+own, each with a version: the link, sync's messages and exchanges, the
+hosts' services and envelopes, the contact service and pairing, ephemeral
+messages, ringing and calls, the local interface and the application
+interface. Until the freeze the two share files, and
+[evolution.md](spec/evolution.md#the-base-is-frozen) says which parts are
+the base; at the freeze the base is published as one document drawn from
+them.
+
+**Replaces.** "The base protocol is this specification, frozen as one
+document: every small-integer kind, op, and field defined here."
+
+**Why.** The author, 2026-12-05, answering the freeze list's question 2.
+[R21](requirements.md#what-cardinal-must-do): "What is signed and stored
+keeps its meaning forever. What passes between running devices may change,
+with a version." Read as written, the old text froze the link, sync and
+hosts protocols too, and the two could not both hold. [D108](#d108-the-local-interface-is-a-standard-of-its-own)
+had already taken the local interface out of the base on this ground, and
+[D113](#d113-rateless-reconciliation-with-push-is-the-one-way-to-reconcile)
+showed a wire change that the old text would have made a new base.
+
+**Cost.**
+
+- One specification in two kinds of document, and a reader has to know
+  which a rule is in. Until the freeze they share files, and only the table
+  in evolution.md says.
+- The wire needs a way to change, which
+  [D115](#d115-a-changed-service-on-the-wire-gets-a-new-name) gives.
+- The small numbers of the wire, link services and sync ops among them,
+  are no longer fixed by the base. Each wire document keeps its own, and
+  never gives an old one a new meaning.
+
+### D115. A changed service on the wire gets a new name
+
+**Choice.** After the freeze, a change to the wire follows three rules,
+written in [evolution.md](spec/evolution.md#changing-the-wire):
+
+- **W1.** A change that an older device would misread gives the service a
+  new name, a small number or the hash of its document, and the old name is
+  never given to anything else. Adding an op or an optional field needs
+  nothing.
+- **W2.** "Not known" is said, not guessed: a stream for a service a device
+  does not know is reset with a reason that says so, and a request whose op
+  it does not know is answered so. Software that hears it tells its person
+  the peer needs an update, and uses the older service with that peer.
+- **W3.** Software that makes such a change keeps answering the old name
+  for as long as it has peers that speak only it. How long is its choice.
+
+Two parts fall outside them. The handshake and packets: a changed
+handshake is a change of suite, which the peer's identity log says, and a
+packet of a type a device does not know is met with silence. And envelopes,
+which wait in a mailbox: software that changes them reads the old form for
+one retention period. Pairing changes by advertising under a new service
+type or channel tag, which is W1 again; a grant names roles
+([D128](#d128-four-small-readings-written-down)), so a renamed service
+changes no stored grant.
+
+**Replaces.** No rule: every device updated together, as D113's cost had
+it.
+
+**Why.** The author, 2026-12-05, question 3, by the freeze list's
+[section 4](proposals/freeze-list.md#4-what-is-not-frozen-and-how-a-change-there-is-signalled).
+Use 5, relatives who are not technical, has tablets that go months without
+an update, and [assumption 7](requirements.md#simplifying-assumptions) lets
+partitions last weeks: a change like D113's would leave them half in touch,
+and nobody told why. R21 lets the wire change, with a version; R22 needs
+software from different makers, updated on different days, to keep
+working together. It is no negotiation: nothing chooses an algorithm, and
+the session is authenticated before a stream opens, so only the peer
+itself can say "not known".
+
+**Cost.**
+
+- Software keeps an old service for as long as its peers need it.
+- Owed before the freeze, in the wire's documents and not written here:
+  the `reset` reason and the sync answer that say "not known", and the line
+  that a frame of a type a device does not know is ignored
+  ([link.md](spec/link.md#frames)).
+- Before the freeze nothing changes: drafts promise no compatibility.
+
+### D116. Draft data is a fresh start at the freeze
+
+**Choice.** Data written to a draft is not read as base 1. Software made to
+a draft names the zero base, 32 zero bytes, in the protocol record of every
+genesis it writes, and never leaves the record out; software made to a
+frozen base holds what names the zero base as it holds any base it does not
+know ([evolution.md](spec/evolution.md#the-base-is-frozen)). So base 1 is a
+fresh start, as at 0.1.13: new identities, contacts met again, spaces made
+again, files copied in. identity.md and spaces.md say that a genesis leaves
+the record out for this specification's base only once it is frozen.
+
+**Replaces.** The open question of whether base 1 software reads the zero
+base as base 1 (the freeze list's D6, point 1).
+
+**Why.** The author, 2026-12-05, question 4. The zero base was never one
+document: drafts differ from each other and from base 1, so reading the
+zero base as base 1 would keep today's identities and misread every one
+that differs. The identity suite of
+[D117](#d117-identities-are-post-quantum-from-birth-and-each-space-names-its-suite)
+needs a fresh start anyway, and only the author's family uses Cardinal.
+
+**Cost.**
+
+- Everyone who uses a draft starts again at the freeze.
+- [D112](#d112-a-base-changes-by-succession-in-a-space-by-root-replacement-in-an-identity)
+  says spaces and identities written before it name no base. Base 1
+  software would read such a genesis as base 1; it is not carried over
+  either, and software made to a draft that still leaves the record out is
+  out of step with this. Whether the reference service names the zero base
+  in every space genesis, as it does in every identity genesis, was not
+  checked.
+
+### D117. Identities are post-quantum from birth, and each space names its suite
+
+**Choice.** The base's suite is the freeze list's option C with a suite
+for each space, as [proposals/pq-signatures.md](proposals/pq-signatures.md)
+has it in its second version: identities post-quantum from their birth,
+and each space naming its suite in its genesis, space suite 1 being
+today's. A change of suite:
+
+- an identity's suite is fixed at its birth, and a later identity suite is
+  a new identity;
+- an owned space moves by succession;
+- a space nobody can succeed moves by people: a member copies what they
+  hold into a new space and invites the others, with no mechanism in this
+  specification;
+- a relationship moves as the proposal's section 8 says, which is not yet
+  normative.
+
+The normative text waits for the proposal's outside review. Until then
+[evolution.md](spec/evolution.md#the-base-is-frozen) says that the base's
+identity suite is not settled and that the freeze waits for it, and the
+lines of evolution.md and crypto.md that move an identity to a new suite by
+a root replacement are marked as changing.
+
+**Replaces.** Suite 1 for identities, with a later move by a root
+replacement carrying `set_protocol` ([later.md](later.md#post-quantum-signatures)).
+
+**Why.** The author, 2026-12-05, questions 1 and 10. A replaced root stays
+in the log. A forger of the old suite can write a second replacement of it,
+concurrent with the real one, and the identity is contested, or frozen if
+it has no guardians
+([identity.md](spec/identity.md#contested-identities); model/rules.md,
+where a root replacing itself is exempt). So an identity made under Ed25519
+cannot be made safe by moving it, and has to be born post-quantum. Spaces
+can wait, and move when their suite must change. It serves R21, and R4,
+R19 and R20, which rest on root signatures. Of spaces nobody can succeed,
+the author: "It is a vote-with-your-feet succession. Otherwise we'd need a
+formal voting apparatus, and people could still do the former if they
+didn't like the result anyway."
+
+**Cost.**
+
+- The freeze waits for the review, and for the suite to be built and run
+  ([proposals/applications.md](proposals/applications.md#freeze-what-has-run)).
+- Larger identity entries and roots that are slower to sign (the
+  proposal's section 15).
+- A group copied by one of its members carries none of its authors'
+  signatures, and author-owned nodes become the copier's.
+- Until the text is written, evolution.md and crypto.md hold lines marked
+  as changing.
+
+### D118. A genesis naming an unknown base is held unjudged, whatever its signatures hold
+
+**Choice.** A device reads the body of a genesis, and its protocol record,
+before anything that base decides. A genesis that names a base the device
+does not know is held unjudged, whatever its signature records hold: their
+lengths do not make it malformed. Every other entry of that space waits
+with it ([evolution.md](spec/evolution.md#a-base-a-device-does-not-know)).
+[encoding.md](spec/encoding.md#signed-objects) says the signature record's
+lengths are suite 1's. And [crypto.md](spec/crypto.md#one-suite-no-negotiation)'s
+"Each identity declares one suite in its genesis entry" now says that an
+identity's base, named in its genesis, fixes its suite (the freeze list's
+D6, point 3).
+
+**Replaces.** A signature record read as exactly 32 and 64 bytes before
+anything else, so that a genesis of a suite with longer signatures was
+refused as malformed, and its person never told to update (the freeze
+list's D6, point 2).
+
+**Why.** The author, 2026-12-05, question 11. evolution.md promises
+"Update to check Ben's identity"; without this, no device would ever say it
+of an identity of
+[D117](#d117-identities-are-post-quantum-from-birth-and-each-space-names-its-suite)'s
+suite. R21: a later base must be recognisable to software that cannot read
+it.
+
+**Cost.** A decoder reads the body before it judges the signature record's
+types. The reference service reads a signature as exactly 64 bytes
+(`crates/encoding/src/signed.rs`, `ObjectSignature`), and changes. A held
+genesis costs storage until the device is updated.
+
+### D119. Guardians are in base 1; what a recovery keeps is owed
+
+**Choice.** Identity recovery through guardians and personas is in base 1.
+Its formats are marked for base 1: `set_recovery`, `recover`, `endorse`,
+`confirm` and `object` (identity ops 5 to 9), guardian commitments, records
+and shares, the guardian key and the recovery wraps to it, personas and
+account kinds 16 and 17, invitation field 9 and contact field 13 (the
+freeze list's E1 to E6 and E8). What a recovery keeps and what it rejects
+is still under the author's recovery review, and is owed before the
+freeze, not settled: [identity.md](spec/identity.md#what-a-recovery-does)
+and the rules for it in [model/rules.md](model/rules.md) say so, and so are
+the relationship kinds for guardians and recovery (E7), whose meaning rests
+on those rules. Those kinds keep the numbers the specification gives them,
+12 to 17; the reference service, which writes 12 and 64 to 68, changes at
+the fresh start ([D116](#d116-draft-data-is-a-fresh-start-at-the-freeze)).
+
+**Replaces.** Recovery as a whole paused for review
+([requirements.md](requirements.md#what-cardinal-must-do), R19 and R20).
+
+**Why.** The author, 2026-12-05, questions 5 and 6: identity recovery
+through personas is settled enough; "getting the identity back should
+work… a seat at the table with a thief and full recovery from a house
+fire". It serves R19 and R20, and the grandmother test. Adding guardians
+in a later base would mean a new base for every identity. The numbers the
+specification gives cost nothing to take up at a fresh start.
+
+**Cost.**
+
+- Guardians are the largest part of identity.md and of the rules, and every
+  implementation carries them for good.
+- The freeze also waits for the review of what a recovery keeps.
+- None of it is pinned by a vector yet
+  ([D127](#d127-test-vectors-are-part-of-the-base)).
+
+### D120. Checkpoints are in base 1, and are built first
+
+**Choice.** Op 37, `checkpoint` ([state.md](spec/state.md#checkpoints)), is
+in base 1, and is built first: the reference service builds it with light
+holders from 0.1.31, where the specification is silent reading it as
+[proposals/light-holders-notes.md](proposals/light-holders-notes.md) says.
+As everything in the base, it goes in once it has run.
+
+**Why.** The author, 2026-12-05, question 7. R23: a device with little room
+takes part keeping less than everything, and a light holder starts from a
+checkpoint. A relationship is never succeeded, so no later base reaches it:
+a checkpoint left out of base 1 could never serve one.
+
+**Cost.** The freeze waits for it to run, and for the questions of the
+notes to be answered.
+
+### D121. Account kinds 8, 9 and 12 wait outside base 1
+
+**Choice.** Account kinds 8, `storage label`, and 9, `token`, are left out
+of base 1 until storage for others (R15) is specified; kind 12, `member
+seen` (R13), until it is built. [profiles.md](spec/profiles.md#not-in-base-1)
+marks them. If they are not in the base when it is frozen, their numbers
+are never used again, and whatever the account needs for them later comes
+as a node of a kind named by hash, as mail's heading does in a
+conversation, or in a new base.
+
+**Why.** The author, 2026-12-05, question 8. Base 1 holds what has run
+([proposals/applications.md](proposals/applications.md#freeze-what-has-run)):
+no writer of kinds 8 or 9 was found in the reference service, and its
+DEVIATIONS say that `member seen` nodes do not exist yet. After the freeze
+no core profile gains a small-integer kind, so a kind named by hash is how
+a later need is met ([evolution.md](spec/evolution.md#anything-new-is-named-by-hash)).
+
+**Cost.**
+
+- A kind named by hash takes 32 bytes in every node of it.
+- Without kind 8, nothing in base 1 records which label a space is stored
+  under at a host. The reference service keeps spaces under their ids, and
+  a restore lists the labels and opens each
+  ([hosts.md](spec/hosts.md#restore)). If storage for others is not
+  specified by the freeze, hosts.md's "a random label the owner chose" and
+  profiles.md's sentence on the storage label of a successor need a reading
+  that does without it. Owed, not written here.
+
+### D122. The records of a "no" to naming hosts, and of networks, are in base 1
+
+**Choice.** The records of a person's "no" to naming their hosts in a
+space, account kind 2 field 5, account kind 14 and the reach node's `no
+record`, and account kind 15, `network`, are in base 1, as
+[profiles.md](spec/profiles.md#account) and
+[hosts.md](spec/hosts.md#telling-others-where-to-reach-you) have them.
+
+**Replaces.** The simplicity review's open questions Q1 and Q2
+(an internal review of 2026-12-03, not published), the
+freeze list's H3 and H4.
+
+**Why.** The author, 2026-12-05, question 18: keep both. They serve R7, as
+[D64](#d64-whether-a-space-names-a-persons-hosts-is-theirs-to-say-and-to-change),
+[D69](#d69-a-yes-is-to-the-space-whoever-is-added-to-it),
+[D75](#d75-a-persons-own-devices-read-their-no-from-the-account) and
+[D76](#d76-a-device-asks-a-router-and-names-itself-only-on-its-persons-networks)
+have it, and they are built.
+
+**Cost.** Four stored records that every implementation keeps for good.
+
+### D123. The application document waits for the calendar
+
+**Choice.** The application document (core kind 14) and document nodes go
+into base 1 only once the calendar has run on them, in the sense of answer
+13 of [proposals/applications.md](proposals/applications.md#answers): the
+reference service's tests, a client's drive, and the author living with it.
+[profiles.md](spec/profiles.md#the-application-document) says so.
+
+**Why.** The author, 2026-12-05, question 9. R16. Whether the calendar had
+run in that sense could not be checked (the freeze list's section 8).
+
+**Cost.** Until then the document may change, and with it every
+application's name. The freeze waits for the calendar, or base 1 goes
+without the document.
+
+### D124. Bundles are cut
+
+**Choice.** Bundles are cut. Core kind 12 is retired and never used again,
+and so is the `"bundle"` seal context. sync.md loses its section on them,
+and [later.md](later.md#bundles) keeps what they were.
+
+**Why.** The author, 2026-12-05, question 12. No use names them; where no
+network reaches, [assumption 3](requirements.md#simplifying-assumptions)
+has two devices meet on a local network instead.
+[D103](#d103-nothing-on-the-wire-for-strangers-or-the-public) left them
+waiting on a measurement, and the simplicity review's S15 asked the same.
+What serves no requirement goes to later.md before it is frozen
+([requirements.md](requirements.md#how-to-use-this-page)).
+
+**Cost.** No file carries a set's objects to someone never met on a
+network. The reference service builds bundles in part, and its vector
+`bundle_plain` (`sync.json`) now pins nothing in this specification.
+
+### D125. An invitation is used once
+
+**Choice.** An invitation is used once. Invitation field 6, `uses`, is
+retired. The inviter's devices keep an invitation until it is used or
+cancelled, and record its use as a node under it (account kind 11); one
+that has a use is no longer outstanding. Two devices of the inviter, apart, can each
+accept it once, and both uses count
+([contact.md](spec/contact.md#invitations)).
+
+**Replaces.** An invitation with a number of uses, kept until they ran out.
+
+**Why.** The author, 2026-12-05, question 13. R6 needs one person to meet
+another. The only user of more than one use was the front door, gone with
+[D103](#d103-nothing-on-the-wire-for-strangers-or-the-public), and the
+reference service always writes 1. No requirement has relatives join by
+one link sent to them all.
+
+**Cost.** One invitation for each person invited. The local interface's
+invitation record still reports `uses` ([interface.md](interface.md)),
+which is now always 1.
+
+### D126. Every signed text names its suite, and a hybrid key holds two keys
+
+**Choice.** Every fixed text that a signature in the base covers names the
+suite, as `"cardinal sig 1"` does: the proof of possession's text becomes
+`"cardinal add key 1"` ([identity.md](spec/identity.md#operations)). A text
+that goes into `derive()` names it through the prefix `"cardinal 1 "`, and
+so does a seal's context. And a hybrid public key holds only keys 1 and 2:
+one with any other key is malformed
+([crypto.md](spec/crypto.md#hybrid-public-keys)).
+
+**Replaces.** Stored texts that sign without naming the suite (the freeze
+list's C3), and a hybrid key record that kept unknown fields, which then
+entered its fingerprint for good (B4).
+
+**Why.** The author, 2026-12-05, question 14. A signature made under one
+suite is then never read under another (R21, R4). A fingerprint that could
+cover extra bytes would give one key pair many names.
+
+**Cost.**
+
+- Proofs of possession the reference service writes today do not verify by
+  this text, and its hybrid keys keep unknown fields (its DEVIATIONS,
+  Cryptography). Both change at the fresh start.
+- The wire's signed texts, `"cardinal device proof"` and `"cardinal
+  restore"`, are outside the base and are not changed; each signs a
+  handshake hash that the suite's handshake made. `"cardinal guardian"`
+  goes into a keyed hash, not a signature, and is not changed either.
+- The suite of
+  [D117](#d117-identities-are-post-quantum-from-birth-and-each-space-names-its-suite)
+  will rename these texts again.
+
+### D127. Test vectors are part of the base
+
+**Choice.** The base's test vectors are part of it, published with it
+under its hash. Owed before the freeze: an identity entry with its proof of
+possession; a sealed space entry; wraps, key chains, recovery wraps and an
+epoch's wraps; guardian commitments and shares; an invitation; a grant; an
+application document; and the recovery sheet's form of a host's key. The
+reference service's `vectors/` pin much of the rest, and are to be brought
+into the base, written in the [text rendering](spec/encoding.md#text-rendering)
+and hex, not in JSON. The "interoperability test vectors for the Fable
+suite" in the tools repository (commit 2442fb8, July 2026) are for an
+earlier design, with Noise, HMAC-BLAKE3, scopes and announcements, and pin
+nothing in this specification.
+
+**Why.** The author, 2026-12-05, question 15. R22: a programmer with these
+documents alone builds software that works with everyone else's. Vectors
+kept in one implementation's repository are not these documents.
+
+**Cost.** The vectors owed have to be computed, and are worth most once a
+second implementation has checked them.
+
+### D128. Four small readings written down
+
+**Choice.** Four lines a second implementer would otherwise guess, written
+as the reference service reads them:
+
+- **Nesting depth** (the freeze list's A1): a scalar has depth 0; a list or
+  a record one more than the deepest value it holds, and 1 when it holds
+  none. 32 nested lists are taken, and 33 refused. Depth is counted within
+  one input ([encoding.md](spec/encoding.md#limits)).
+- **A signed object's body** is one canonical record and nothing else (A4).
+- **Grant field 3 names roles**, mailbox, rendezvous, relay and storage,
+  not services on the wire, and keeps its meaning whatever the link calls
+  them later (K2; [hosts.md](spec/hosts.md#grants)).
+- **Core kinds 15 to 63 are never used**: the base never grows (A2;
+  [encoding.md](spec/encoding.md#registry-of-core-kinds)).
+
+**Why.** The author, 2026-12-05, question 16. R22. The reference service
+already does the first two, and its vectors pin depth (`encoding.json`,
+"depth 32 (maximum)" and "depth 33"). Field 3 needs it once a service on
+the wire can be renamed
+([D115](#d115-a-changed-service-on-the-wire-gets-a-new-name)).
+
+**Cost.** None to the reference service. Kinds 15 to 63 stay empty for
+good; a later base is a new document, and numbers its own.
+
+### D129. Ringing is a wire document with its own version
+
+**Choice.** Ringing someone and carrying a call are normative, in
+[spec/calls.md](spec/calls.md): calls 1, a wire document with a version of
+its own, outside the frozen base. Its signals stay on the link's
+`ephemeral` service, 7. A change that an older device would misread is a
+new document with a new name, as W1 of the
+[freeze list](proposals/freeze-list.md#the-smallest-rule) proposes; adding
+a kind or a field needs nothing. profiles.md's "Calls (guidance)" is now a
+pointer. "A group made for a call" stays in profiles.md, since field 3 of a
+group's conversation is stored. What a call holds stays an application's:
+[basics/voice.md](basics/voice.md) and [basics/video.md](basics/video.md)
+are still Basics, and not normative.
+
+calls.md says what the reference service 0.1.30 does, which Cardinal's
+three clients ring and answer with today, but for three bugs fixed with
+the author's approval (below). Where the service did more than
+the guidance said, calls.md says what it does: how a signal is carried and
+how large it may be; field 3 on `join` and `ongoing` written as 0 or 1;
+an `ongoing` from a person's own device taken whatever its field 3;
+timers, split into wire values and the reference service's own.
+
+**Replaces.** The guidance in profiles.md, which said ringing belonged to
+the base and was to be normative before the base was frozen
+([D65](#d65-two-lines-a-small-base-and-basics-that-are-endorsed-and-not-normative),
+[D73](#d73-a-ring-names-its-formats-video-is-vp8-in-rtp-sound-first)).
+
+**Why.** The author: ringing is wire, not part of the frozen base, and it
+must be normative before anyone outside the family rings (freeze list,
+question 17). Nothing in a call is signed and stored, so under
+[R21](requirements.md#what-cardinal-must-do) it may change, with a version.
+[R22](requirements.md#what-cardinal-must-do) asks that a programmer with the
+documents alone can build software that rings and answers everyone
+else's; the guidance left out how a signal travels, what the service
+writes in field 3, and every timer a peer counts on. R8 and R10 are the
+uses it serves.
+
+**Cost.**
+
+- What the service does is now the rule, where it is not a bug. Three
+  behaviours were first written as they were, to wait for the author, and
+  are now fixed with the author's approval (2026-12-05), in calls 1
+  itself, since no device speaking it misreads the fixes:
+  - a rung device whose 45 seconds pass sent `end`, which a caller that had
+    not ended yet read as a no, and told the person's other devices so. Now
+    it sends nothing, and the caller's own 45 seconds, which began first,
+    end the call as nobody answered. A 0.1.30 caller is told less, and
+    ends the call so too; a 0.1.30 rung device still sends the `end`, read
+    as before;
+  - a call ringing between two people that gave way to a group call the
+    person makes sent nothing, so its caller rang on until its time ran
+    out. Now it sends `end` with no field 3, a no, as calling one person
+    instead always did; a 0.1.30 caller reads it so;
+  - in a group, saying no on one device sent nothing, so the person's
+    other devices rang on. Now that device sends a new kind, `declined`
+    (6), to its own person's other devices only, and nobody else is told.
+    Not `end` with 2, though "said no on another device" is what 2 says
+    between two people: in a group an `end` on a session is its device
+    leaving the call's link, and a device that says no may carry the call,
+    linked to its person's other devices, so a 0.1.30 device would drop
+    that link. A new kind is adding, which needs nothing: a 0.1.30 device
+    ignores it, as a kind it does not know in a group, and rings on as
+    before.
+- The wire values of calls 1 (45, 12, 5 and 2 seconds; 500 frames a
+  second; 512 numbers remembered; 192 bytes) can change only where older
+  devices would not misread the change, or with a new version.
+- Frames carry suite 1's 64-byte signature. A suite whose signatures differ
+  needs a new version of calls.md.
+- The link still has no `reset` reason for "not known" (W2), so a device
+  cannot tell its person that the other needs an update.

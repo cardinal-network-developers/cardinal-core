@@ -72,7 +72,7 @@ For each granted space, the service gives the application:
   An application cannot correlate a handle with anything outside the space,
   or across applications;
 - ephemeral messages and real-time channels for that space, labeled by the
-  space, as for [calls](profiles.md#calls-guidance). The service carries
+  space, as for [calls](calls.md). The service carries
   them over its own sessions; the application sees no addresses.
 
 ### What the application writes

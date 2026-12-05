@@ -29,11 +29,12 @@ cryptographer before anything is frozen.
 | [spaces.md](spec/spaces.md) | spaces, members, succession, epochs |
 | [state.md](spec/state.md) | the shared tree and its merge rules |
 | [blobs.md](spec/blobs.md) | chunking, encryption, and references for content |
-| [sync.md](spec/sync.md) | set reconciliation; fetching; bundles |
+| [sync.md](spec/sync.md) | set reconciliation; fetching; notices |
 | [link.md](spec/link.md) | sessions, handshake, streams, priority, roaming |
 | [hosts.md](spec/hosts.md) | mailbox, rendezvous, relay, storage, discovery |
 | [contact.md](spec/contact.md) | invitations, pairing, introductions |
 | [profiles.md](spec/profiles.md) | account, files, relationship, group |
+| [calls.md](spec/calls.md) | ringing, answering and carrying a call; a wire document with its own version |
 | [apps.md](spec/apps.md) | applications without keys, their grants and approvals; agents with their own identity |
 | [evolution.md](spec/evolution.md) | the frozen base; anything new named by hash; the protocol record |
 

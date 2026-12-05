@@ -22,7 +22,7 @@ A host serves an identity under a **grant**, a signed object whose body is:
 | 0 | kind = 9 | uint |
 | 1 | host identity | bytes(32) |
 | 2 | served identity | bytes(32) |
-| 3 | services | list of uint: 3 mailbox, 4 rendezvous, 5 relay, 6 storage |
+| 3 | services | list of uint, each a role: 3 mailbox, 4 rendezvous, 5 relay, 6 storage |
 | 4 | | retired ([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)) |
 | 5 | storage bytes | uint |
 | 6 | retention | uint: days an unfetched envelope or unrenewed storage is kept |
@@ -31,6 +31,13 @@ A host serves an identity under a **grant**, a signed object whose body is:
 | 9 | quota | `{1: envelopes outstanding per token, 2: deposits per day per token, 3: relay bytes per day per token}` |
 
 A grant has one quota, and every token registered under it has that quota.
+
+**Field 3 names roles, not services on the wire.** Its numbers are those of
+[link.md's](link.md#streams) services today, and they keep the meaning this
+table gives them, whatever name a later version of the link gives the
+service that fills the role
+([evolution.md](evolution.md#changing-the-wire)). A grant is stored, and
+means what it meant when it was signed.
 
 **A limit left out is no limit, and 0 is a limit of zero.** That holds for
 storage bytes (field 5), retention (field 6) and the three limits of the
@@ -184,7 +191,7 @@ Leaving a space empties the list, and a later offer of the space asks
 afresh.
 
 Where a person joins a group by answering a call in it
-([profiles.md](profiles.md#calls-guidance)), the question is asked where
+([calls.md](calls.md#someone-only-offered-the-group)), the question is asked where
 the call rings, and its answer goes with the answer to the call. Where
 the person must be asked, answering names no host without their yes.
 
@@ -510,7 +517,7 @@ is whether it helps others now, so that its person's other devices can tell
 
 A device that helps others relays for its person's devices
 ([above](#help-from-a-persons-own-devices)) and carries its groups' calls
-([profiles.md](profiles.md#calls-guidance)). One that does not refuses both,
+([calls.md](calls.md#carrying)). One that does not refuses both,
 answering `relay` with busy. Software that knows a device's power and network
 says so, and a phone helps only once its software has said it is plugged in.
 Where nothing says, a device that can read its power supply goes by it, and

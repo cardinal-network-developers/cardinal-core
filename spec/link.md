@@ -290,7 +290,7 @@ names its **service**:
 | 4 | rendezvous | [hosts.md](hosts.md#rendezvous) |
 | 5 | relay | [hosts.md](hosts.md#relay) |
 | 6 | storage | [hosts.md](hosts.md#storage) |
-| 7 | ephemeral | [spaces.md](spaces.md#ephemeral-messages) |
+| 7 | ephemeral | [spaces.md](spaces.md#ephemeral-messages); calls in [calls.md](calls.md) |
 | 8 | contact | [contact.md](contact.md) |
 | bytes(32) | an application's own protocol | the application |
 
@@ -317,7 +317,7 @@ receives a `reset` while it is still sending on the stream answers with a
 Datagram frames are unreliable and unordered. They carry real-time media and
 game state. A **channel** is a 16-byte label that an application derives,
 for example `first16(H(space id || call id))`, so a call belongs to a space
-and only that space's members' devices may join it.
+and only that space's members' devices may join it ([calls.md](calls.md#channels)).
 
 ## Priority
 

@@ -515,22 +515,6 @@ reconciles with whoever it reaches. A writer SHOULD deposit for about eight
 of those members, chosen at random, and need not deposit again for a member
 until it has heard from that member.
 
-## Sneakernet and delay-tolerant carriage
-
-Everything in a set is a self-verifying object, so sync works without a live
-session. A device can write a **bundle**: a file containing a label and
-objects, optionally sealed to a recipient identity's encryption key. Carry it
-on a USB stick, send it over a satellite store-and-forward link, or hand it
-to a courier. The receiver imports it exactly as if the objects had arrived
-by fetch. A bundle is a file holding one record: either
-`{0: 12, 1: list of objects messages}`, or
-`{0: 12, 2: recipient identity id, 3: sealed record}`, where the sealed
-record is that list [sealed](crypto.md#sealing) to the recipient identity's
-encryption key, with context `"bundle"`.
-
-This is not a special mode. It is the same objects and the same checks,
-carried by different means.
-
 ## Vectors
 
 Computed with the reference service's code. The label is

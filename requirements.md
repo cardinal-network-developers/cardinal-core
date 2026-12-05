@@ -61,7 +61,7 @@ is the application's business.
 | R18 | Large write-once content (photos, video, books) is stored once per space and fetched by whoever opens it. | 1, 7 | built |
 | R19 | Recover after losing every device. | all | paused for review |
 | R20 | When someone else holds the person's words, it is noticed and said plainly. | all | paused for review |
-| R21 | What is signed and stored keeps its meaning forever. What passes between running devices may change, with a version. | all | the freeze list is not written |
+| R21 | What is signed and stored keeps its meaning forever. What passes between running devices may change, with a version. | all | the freeze list is written and answered ([D114](decisions.md#d114-the-base-is-what-is-signed-and-stored) to D128); the freeze waits for the suite and for what a recovery keeps |
 | R22 | A programmer with these documents alone can build software that works with everyone else's, for example a Mac client. | all | untried: one implementation |
 | R23 | A device or a person with little room takes part while keeping less than everything, as long as someone keeps it all: their own always-on device, or a generous relative's within its quota. | 1, 5; later, large shared spaces | content on open built; history: light holders specified, not built; part of the current state: not designed |
 

@@ -40,7 +40,7 @@ An invitation is the record:
 | 3 | endpoint | an [endpoint](hosts.md#grants) of one of the inviter's devices |
 | 4 | secret | bytes(16) |
 | 5 | | retired ([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)) |
-| 6 | uses | uint: default 1 |
+| 6 | | retired (uses, [D125](../decisions.md#d125-an-invitation-is-used-once)): an invitation is used once |
 | 7 | suggested name | text: the name the inviter suggests for themselves, from their [self node](profiles.md#account) |
 | 8 | for | bytes(32): if present, only this identity may use the invitation |
 | 9 | recovery of | bytes(32): if present, the invitation is between a [recovery helper](identity.md#how-guardians-act) and a guardian's [persona](identity.md#personas) for this identity |
@@ -62,12 +62,14 @@ mixes in the invitation secret instead ([link.md](link.md#handshake), step
 invitation sent over a channel the attacker records is therefore exactly as
 secure as that channel. Send invitations the way you would send a house key.
 
-The inviter's software keeps each invitation in the account space
-([profiles.md](profiles.md#account)) until its uses run out, or until the
-inviter cancels it, so every device of the inviter can accept it. Each use
-is recorded as its own node, so uses on two devices both count; under
-partition an invitation can be used a few more times than intended, which
-is the physics limit. Expiry is local policy: no clock is trusted but the
+An invitation is used once. The inviter's software keeps each invitation
+in the account space ([profiles.md](profiles.md#account)) until it is used,
+or until the inviter cancels it, so every device of the inviter can accept
+it. A use is recorded as its own node under it, and an invitation that
+has one is no longer outstanding. Under partition two devices of the inviter can
+each accept it once before either hears of the other, which is the physics
+limit; both uses count. To reach several people, the inviter makes one
+invitation for each. Expiry is local policy: no clock is trusted but the
 inviter's own.
 
 ### Accepting

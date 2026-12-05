@@ -4,7 +4,7 @@ Status: draft. **Not normative.** Built in Cardinal's GTK, Android and
 Windows clients and the reference service, between two people, tested with
 test pictures only; [viewports](#viewports), [groups](#groups) and
 [cameras](#cameras) are in the reference service only, so far. Its name, until published, is the draft name for
-`video vp8 1` ([profiles.md](../spec/profiles.md#calls-guidance)).
+`video vp8 1` ([calls.md](../spec/calls.md#formats)).
 
 What a frame on a call's video channel holds. Agreed 2026-11-20
 ([D73](../decisions.md)): VP8 for now, the existing priority classes with
@@ -187,7 +187,7 @@ each side from 1 to 65535. No RTP packet begins so, RTP's first byte
 starting with the bits 10, so a receiver tells a viewport from video by its
 first byte. Between two people it goes as it is, and only on a call that
 took video. In a group it is framed and signed as a group call's sound is
-([profiles.md](../spec/profiles.md#calls-guidance)):
+([calls.md](../spec/calls.md#frames)):
 
 ```
 voice (8) || number (4, big-endian) || signature (64) || viewport
