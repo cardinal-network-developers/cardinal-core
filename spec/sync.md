@@ -28,7 +28,12 @@ sender, MUST answer as if the set were empty. It MUST NOT reveal whether the
 set exists. A device that one of its own devices names a set it does not
 hold answers the same way, and then fetches the set from that device. That
 is how a new device gets its account space, and from it every other
-([profiles.md](profiles.md#account)).
+([profiles.md](profiles.md#account)). It reads such a set as the identity
+log of the identity whose log label it is when every object of it is an
+entry of that identity, and checks the objects against those entries' ids;
+otherwise as a space. The person's own devices name their contacts' logs as
+well, which may come before the account space that names the contacts
+([D314](../decisions.md#d314-a-set-not-yet-held-from-an-own-device)).
 
 ## Reconciliation
 

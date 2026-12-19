@@ -9027,3 +9027,21 @@ attempt and no guess. The author, 2026-12-18.
 
 **Cost.** One field in a pairing message; the node's probe under 0.1's
 labels goes.
+
+### D314. A set not yet held, from an own device
+
+**Choice.** A device that one of its own devices names a set it does not
+hold reads it as the identity log of the identity whose log label it is
+when every object of it is an entry of that identity, checking each
+object against its entry's id; otherwise it reads it as a space
+([sync.md](spec/sync.md#sets)).
+
+**Why.** A newly paired device is sent its contacts' identity logs by the
+device it paired with, and they can come before the account space that
+names the contacts. Read as a space, each entry was checked against the
+wrong id, a correct push was refused as malformed, and the new device left
+a conversation unopened until a later exchange happened to bring the log
+(round 1219a, found by the Android drive on 0.2.0). The spec said the set
+is fetched but not how it is told apart. The author, 2026-12-19.
+
+**Cost.** None on the wire; one rule for the receiver.
