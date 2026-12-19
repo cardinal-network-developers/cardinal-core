@@ -19,7 +19,7 @@ A set is named by a **label**, 32 bytes, agreed by both sides:
 |---|---|---|
 | a space's sealed entries | the space id | member devices to member devices. The set includes the [trail](spaces.md#following): the sealed genesis of the successor the space's `succeed` names. Also a space a [held copy](profiles.md#guardians-and-recovery-normative) names, between its author's devices and the other member's |
 | an identity log | `BLAKE3("identity log" \|\| identity id)` | everyone listed in [identity.md](identity.md#distribution), and the identity's storage hosts |
-| a stored set at a host | a random label the owner chose when granting storage ([hosts.md](hosts.md#storage)) | the owner's devices and that host |
+| a stored set at a host | a random label the owner chose when granting storage ([hosts.md](hosts.md#storage)); not in base 1, since its record in the account, kind 8, is not ([profiles.md](profiles.md#not-in-base-1)) | the owner's devices and that host |
 | chunks of a space held by a host | likewise | likewise |
 
 A device MUST NOT name a set to a peer that is not entitled to it. A peer
@@ -123,13 +123,14 @@ Messages on the `sync` service are records whose key 0 is an op:
 | 1 | retired ([D113](../decisions.md#d113-rateless-reconciliation-with-push-is-the-one-way-to-reconcile)) |
 | 2 | want: `{0: 2, 1: label, 2: ids}` |
 | 3 | objects: `{0: 3, 1: label, 2: list of object bytes}` |
-| 4 | heads: `{0: 4, 1: label, 2: ids}` |
+| 4 | heads: `{0: 4, 1: label, 2: ids}`, at most 256 ids, more being malformed |
 | 5 | retired ([D113](../decisions.md#d113-rateless-reconciliation-with-push-is-the-one-way-to-reconcile)) |
 | 6 | symbols: `{0: 6, 1: label, 2: count, 3: first, 4: symbols, 5: ids, 6: end of turn, 7: stripe, 8: stripes, 9: push at most}` |
 | 7 | answer: `{0: 7, 1: label, 2: status, 3: more, 4: ids, 5: last}` |
 
 A device ignores a message whose op it does not know, a retired one
-included.
+included, and answers nothing: sync has no requests to answer "not known"
+to ([evolution.md](evolution.md#changing-the-wire)).
 
 Symbols, op 6, which only the opener sends:
 
@@ -140,7 +141,7 @@ Symbols, op 6, which only the opener sends:
 | 3 | first: the index of the first symbol in field 4 | uint; with field 4 only |
 | 4 | symbols: one or more coded symbols, from index `first` on | bytes |
 | 5 | ids: ids the opener holds, ascending | list of bytes(32) |
-| 6 | end of turn | true, or left out |
+| 6 | end of turn | 1, or left out; 0 is malformed |
 | 7 | stripe `i`: which part to push ([Push](#push)) | uint, below `k`; with field 8, in the first message only |
 | 8 | stripes `k`: of how many parts | uint, 1 to 256; with field 7, in the first message only |
 | 9 | push at most: bytes of objects to push ([Push](#push)); left out, the whole stripe | uint, at least 1; with field 7 only |
@@ -153,7 +154,7 @@ Answer, op 7:
 | 2 | status | uint, from the table below |
 | 3 | more: how many more symbols | uint, at least 1; with status 1 only |
 | 4 | ids, ascending | list of bytes(32), never empty; with statuses 0, 2 and 4 only, left out where there are none |
-| 5 | last: the last message of the answer | true, or left out |
+| 5 | last: the last message of the answer | 1, or left out; 0 is malformed |
 
 | Status | Meaning | Who sends it |
 |---|---|---|
@@ -268,7 +269,8 @@ naming no stripe, fetching what it lacks with `want`. What it asked for
 with `push me`, it has bounded by asking. Either side MAY reset the stream
 when the other sends more than it will take of anything. A device waits for
 an answer, and for the rest of a turn, in proportion to the round trip it
-measures, not for a fixed time.
+measures, not for a fixed time; how long before it has measured one is its
+own ([implementing.md](../implementing.md#numbers-the-specification-leaves-open)).
 
 Pushed objects are checked as any that arrive
 ([Fetching objects](#fetching-objects)).
@@ -289,19 +291,25 @@ exchange's stream that nothing asked for, or that holds an object outside the st
 on the wrong side of what its receiver held; and an id peeled on the wrong side.
 
 The receiver of a malformed message sends nothing more for it, and resets
-the stream ([link.md](link.md#frames)). Objects it had already taken in,
+the stream with reason 3, malformed ([link.md](link.md#streams)), a
+message out of its place included ([D170](../decisions.md#d170-six-readings-from-the-node-round)). Objects it had already taken in,
 checked as any are, stay. Decoding that does not finish within the symbols
 a responder will take is not malformed: the responder asks for a list.
 
 ## Fetching objects
 
 What a side lacks and is not pushed, it requests with `want`, at most 256
-ids at a time, as soon as it knows of them. The holder replies with `objects`, omitting
+ids at a time, as soon as it knows of them; a `want` naming more is
+malformed. Each `want` goes on a stream of its own, which the holder ends
+once it has replied, and so does each notice ([D168](../decisions.md#d168-twelve-wire-readings)). The holder replies with `objects`, omitting
 any it no longer holds, or, as a [light holder](state.md#light-holders),
 holds only by id. Field 2 of `objects` is a list of byte strings, each one object's
 encoding as it came ([encoding.md](encoding.md#unknown-fields)). A message
 holds at most 64 KiB of them, and a larger object goes alone. The receiver checks every object against its id,
 and against the rules of the layer that owns the set, before storing it.
+For an identity log those rules refuse only the two kinds of entry that
+can never count ([identity.md](identity.md#refused-on-arrival)); any other
+invalid entry is stored, since later entries build on it.
 
 **Wants are spread.** A device reconciling one set with several peers asks
 each for part of what it lacks, not one peer for all of it. That spreads
@@ -338,7 +346,8 @@ That is how an owner puts objects into storage
 Chunks are fetched by id, not reconciled, because the fetcher knows from its
 own state which chunks it needs.
 
-On the `blob` service: request `{0: 1, 1: ids}`, at most 64 ids. Reply
+On the `blob` service: request `{0: 1, 1: ids}`, at most 64 ids; a
+request naming more is malformed. Reply
 `{0: 2, 1: list}`, where each item is `{1: id, 2: ciphertext}` or
 `{1: id, 3: 1}` meaning not held. The fetcher checks
 `BLAKE3(ciphertext) == id`.
@@ -347,9 +356,10 @@ On the `blob` service: request `{0: 1, 1: ids}`, at most 64 ids. Reply
 the key in a reference, so knowing an id is treated as the right to fetch
 it, within limits:
 
-- a device serves chunks to any peer it has a session with: its own devices,
-  contacts, and co-members of a shared space. A reference handed to a
-  contact outside any shared space ("send this file to Ben") therefore works;
+- a device serves chunks to any peer it has a session with
+  ([link.md](link.md#keys)): its own devices and trusted contacts. A
+  reference handed to a trusted contact outside any shared space ("send
+  this file to Ben") therefore works;
 - a host serves chunks to owner devices only.
 
 A device MAY refuse requests that exceed its own rate limits, by
@@ -401,8 +411,7 @@ hosts do not pass news on: they hold what owners give them.
 - **To whom.** Peers it has sessions with that are entitled to the set, not
   including one that told it all of the news the notice covers. A device
   with few such peers SHOULD tell them all. One with more SHOULD tell a
-  random selection, of at least three, and about eight is a good default.
-  The choice is local.
+  random selection of at least three. How many more is its own choice.
 - **How soon.** At once for an identity log, so revocations travel first.
   For anything else a device MAY wait a moment, so that one notice covers a
   burst. A `heads` message covers everything before the objects it names,
@@ -414,7 +423,7 @@ hosts do not pass news on: they hold what owners give them.
 
 A device does not need a session with every holder of a set. It SHOULD keep
 live sessions with its own devices and with its **neighbours**: in each
-**group** it is in, a space with three or more members, about six devices of
+**group** it is in, a space with three or more members, a few devices of
 trusted contacts who are members
 ([contact.md](contact.md#who-a-person-knows)), or all of them where there
 are fewer, chosen at random and replaced from time to time. Every group has
@@ -435,15 +444,10 @@ live session; its two people reach each other by the known paths below, and
 a write opens a session at once.
 
 How many follows what a device can afford
-([hosts.md](hosts.md#devices-that-help)). The defaults:
-
-| | A device that helps others | Any other |
-|---|---|---|
-| Neighbours in each group | 6 | 3 |
-| Lifelines, at least | 8 | 3 |
-| Neighbours in all, at most | 32 | 8 |
-
-More capable devices MAY keep more. A neighbour not reached within a
+([hosts.md](hosts.md#devices-that-help)): one that helps others keeps more
+neighbours in each group, more lifelines, and more neighbours in all, than
+one that does not. The numbers are each implementation's own
+([implementing.md](../implementing.md#numbers-the-specification-leaves-open)). A neighbour not reached within a
 minute or so of being dialled is replaced by another and rests: it is not
 chosen again for ten minutes, twice as long each time it is not reached
 again, up to four hours, even when no other is left. A session with it ends
@@ -468,12 +472,12 @@ reachable; an anchor is plugged in on a network that costs nothing, so
 reliability is its part. Only when none of the devices it keeps sessions
 with is an anchor, as when nobody in its circle has one, does a device that
 does not help ping its neighbours, and then about every two minutes, not
-every 25 seconds. It knows an anchor by what the anchor does: it pings
+as often as an anchor does. It knows an anchor by what the anchor does: it pings
 this device every half minute or so.
 
 Who trusts whom is not random, and a space whose members form circles with
 nobody trusted in two of them can split. A host joins them
-([D50](../decisions.md)), and a device SHOULD keep a session with a host of
+([D50](../decisions.md#d50-connections-follow-trust)), and a device SHOULD keep a session with a host of
 such a space. Software SHOULD show a person when part of a space can be reached
 only through a host.
 
@@ -493,7 +497,7 @@ When its person turns to a contact, by opening their conversation, writing
 to them or calling, or it has news for them that it cannot leave in their
 mailbox, a device looks for them at once and keeps looking
 ([hosts.md](hosts.md#looking-for-someone)) while that lasts and for a while
-after, ten minutes being a good default. That is how hard it tries while a
+after. That is how hard it tries while a
 person is talking; the known paths are what it keeps the rest of the time.
 Someone with a thousand contacts is found through their hosts and anchors
 when wanted, as they find others.

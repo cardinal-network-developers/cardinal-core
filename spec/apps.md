@@ -7,7 +7,7 @@ it runs.
 An application should be able to do something with your friends without
 learning anything else about you: not your other spaces, not your other
 applications, not who your guardians are, not your devices or addresses.
-Scopes tried to express that inside the protocol ([D12](../decisions.md)).
+Scopes tried to express that inside the protocol ([D12](../decisions.md#d12-no-scopes)).
 It belongs instead at the boundary between the person's device and the
 application, where the person can see it, and the protocol stays simple:
 it only ever sees "this identity wrote to this space."
@@ -43,11 +43,20 @@ any implementation of the service; it is not part of the base.
 
 ### The person grants spaces
 
-An application asks the service for a space. The **service**, not the
-application, draws the picker: "Board game wants to play with: Ana, Ben."
+An application asks the service for a space. The person's own software,
+not the application, draws the picker: the service lists the choices and
+the person's window draws them ([D180](../decisions.md#d180-nine-calls-and-interface-readings)), "Board game wants to play with: Ana, Ben."
 The person's choice in that picker is the grant. This is the **powerbox**
 pattern from capability systems: there is no permission to request and no
-dialog to click through, because choosing is granting.
+dialog to click through, because choosing is granting. No application ever
+reads the person's list of people, as a contacts permission would let it:
+the picker searches it for the person, contacts and, where the person
+asks, anyone they have seen, and the application learns only whom they
+chose. Someone only seen is shown so that the person can tell who is who,
+marked as not a contact, and cannot be chosen: a space is offered through
+a relationship, which they do not have. What the person does about them
+is theirs, such as asking someone they share a group with for an
+introduction ([D148](../decisions.md#d148-your-windows-list-everyone-you-know-applications-only-whom-you-pick)).
 
 From the person's choice the service either grants an existing space or
 creates a new one, with the application's profile (the name of its
@@ -71,15 +80,16 @@ For each granted space, the service gives the application:
   application, with the person's petname for each where the person has one.
   An application cannot correlate a handle with anything outside the space,
   or across applications;
-- ephemeral messages and real-time channels for that space, labeled by the
-  space, as for [calls](calls.md). The service carries
-  them over its own sessions; the application sees no addresses.
+- later, ephemeral messages and real-time channels for that space, labeled
+  by the space, as for [calls](calls.md). The service carries
+  them over its own sessions; the application sees no addresses. They are
+  not yet built ([The application interface](#the-application-interface)).
 
 ### What the application writes
 
 The application asks the service to append ops to a granted space. The
 service checks them against the profile and the grant, and signs the entry
-with the device's key, **as the person**. Friends' devices see "Ana
+with the device's [space key](identity.md#space-keys), **as the person**. Friends' devices see "Ana
 moved", verified by their own services, not by their copy of the
 application. A buggy or hostile copy of an application elsewhere cannot
 forge a move: it never holds a key.
@@ -146,7 +156,9 @@ so:
 
 **Offers are the person's.** An offer of a space of an application arrives
 in the person's window, and accepting it is the person's act there; no
-program accepts anything. Once accepted, a space is a program's to see only
+program accepts anything. Where the person has a host to name, the window
+asks there, as for a group, whether to let the space, and whoever joins it
+later, reach them through it ([hosts.md](hosts.md#telling-others-where-to-reach-you)). Once accepted, a space is a program's to see only
 once the person approves it for that program, as any space; the window
 may offer to do so as it accepts, and `watch` tells the program.
 

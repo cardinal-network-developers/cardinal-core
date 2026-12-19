@@ -30,14 +30,21 @@ with a small stream layer on top and ML-KEM added to the key schedule.
 
 Each device has a **link key** (a hybrid public key: X25519 and ML-KEM-768),
 published in its identity log ([identity.md](identity.md#keys-and-powers)).
-A device accepts sessions only from:
+A device opens and accepts sessions only with:
 
 - devices of its own identity;
-- devices of identities it has a relationship with;
-- devices of identities it shares a space with, once both have accepted
-  it, for that space only ([spaces.md](spaces.md#holding-a-space));
+- devices of its person's trusted contacts
+  ([contact.md](contact.md#who-a-person-knows)). Each side applies this
+  rule, so a session needs each person to trust the other;
 - its hosts;
-- initiators holding an invitation it issued ([contact.md](contact.md)).
+- initiators holding an invitation it issued, for that invitation's
+  exchange ([contact.md](contact.md#accepting)).
+
+A contact who is not trusted, or a member of a space it holds, gets no
+session: they reach each other through hosts, or through a member
+connected to both ([spaces.md](spaces.md#holding-a-space),
+[D50](../decisions.md#d50-connections-follow-trust)). A device answers any
+other initiation as it answers a stranger's, with silence.
 
 A host additionally accepts initiators holding a delivery token it serves,
 and the narrow restore case in [hosts.md](hosts.md#restore).
@@ -45,8 +52,10 @@ and the narrow restore case in [hosts.md](hosts.md#restore).
 ## Packets
 
 Every datagram is at most **1232 bytes**, which fits every IPv6 path, so
-there is no fragmentation and no path MTU discovery is required. Packets are
-sized so that a relayed packet, with its 8-byte relay header, also fits.
+there is no fragmentation and no path MTU discovery is required. Every packet
+other than a relayed one is at most **1224 bytes**, so that it also fits when
+relayed, with its 8-byte relay header
+([D135](../decisions.md#d135-every-packet-fits-a-relay-and-no-smaller-limit)).
 Integers are little-endian.
 
 | Type | Packet | Size |
@@ -54,7 +63,7 @@ Integers are little-endian.
 | 1 | initiation | 1216 |
 | 2 | response | 1180 |
 | 3 | retired ([D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)) | |
-| 4 | data | 32–1200 |
+| 4 | data | 32–1224 |
 | 5 | relayed | 8 + an inner packet ([hosts.md](hosts.md#relay)) |
 | 6 | probe | 28 ([hosts.md](hosts.md#probe)) |
 | 7 | probe answer | 12 ([hosts.md](hosts.md#probe)) |
@@ -105,7 +114,7 @@ written out in full here so that it can be implemented without the Noise
 framework.
 
 Notation: `H(x) = BLAKE3(x)`. `MixHash(x)`: `h = H(h || x)`.
-`MixKey(x)`: let `o` be 64 bytes of `BLAKE3.derive_key("cardinal 1
+`MixKey(x)`: let `o` be 64 bytes of `BLAKE3.derive_key("cardinal 2
 handshake", ck || x)` output; `ck = o[0..32]`, `k = o[32..64]`.
 `Encrypt(p)`: `c = ChaCha20-Poly1305(k, nonce 0, aad = h, p)`, then
 `MixHash(c)`. Each `k` encrypts at most once.
@@ -114,7 +123,7 @@ Let `R` be the responder's link key and `I` the initiator's.
 
 **Initiator**
 
-1. `ck = h = H("cardinal 1 handshake")`; `MixHash(R.x25519)`;
+1. `ck = h = H("cardinal 2 handshake")`; `MixHash(R.x25519)`;
    `MixHash(counter)`.
 2. Generate ephemeral `(e, E)`. `MixHash(E)`.
 3. If the responder's ML-KEM key is known: `(ct, ss) = Encaps(R.kem)`,
@@ -162,7 +171,7 @@ reply and changes nothing. Initiators use `max(last counter + 1,
 milliseconds since 1970)` and SHOULD persist it.
 
 **Transport keys.** Both sides take 64 bytes of
-`BLAKE3.derive_key("cardinal 1 handshake", ck || "split")`. The first 32
+`BLAKE3.derive_key("cardinal 2 handshake", ck || "split")`. The first 32
 bytes key initiator-to-responder traffic and the last 32 bytes key the
 reverse.
 
@@ -171,18 +180,24 @@ reverse.
 The handshake's ML-KEM steps protect against a future quantum computer
 unless a device's link private key is later stolen. To close that gap, the
 initiator MUST send a `rekey` frame carrying a fresh ephemeral ML-KEM public
-key immediately after its `device proof`, and the responder answers with
+key immediately after its `device claim`, and the responder answers with
 `rekey reply`. Both then derive new transport keys from
-`BLAKE3.derive_key("cardinal 1 rekey", ck || ss)` (64 bytes, split as above),
+`BLAKE3.derive_key("cardinal 2 rekey", ck || ss)` (64 bytes, split as above),
 switch the key phase bit, and set `ck` to the first 32 bytes of
-`BLAKE3.derive_key("cardinal 1 rekey", ck || ss || "ck")`.
+`BLAKE3.derive_key("cardinal 2 rekey", ck || ss || "ck")`.
 
 The session's initiator starts the same exchange every two minutes of
-activity, or every 2^40 packets, whichever comes first. Only the initiator
+activity, meaning two minutes since the last rekey with at least one
+packet sent or received since, or every 2^40 packets, whichever comes
+first. Only the initiator
 sends `rekey`, so the two sides never start one at once. Packet counters
 continue across key phases; they never
-reset within a session. Receivers accept the previous key phase for five
-seconds after a switch.
+reset within a session. The responder sends `rekey reply` in the old
+phase, then takes the new receive key, and switches its sending key on the
+first packet that authenticates under it; the initiator switches both
+directions when it processes the reply, and acknowledges at once, so that
+packet follows. A repeated `rekey` gets the same reply. Each side accepts
+the previous key phase for five seconds after its own switch ([D168](../decisions.md#d168-twelve-wire-readings)).
 
 Receivers MUST reject replayed data packets, with a sliding window of at
 least 2048 counters, as in WireGuard. The window is updated only after a
@@ -191,7 +206,9 @@ packet authenticates.
 ### Silence
 
 `mac1` is `first16(BLAKE3.keyed_hash(m1, packet bytes before mac1))`, with
-`m1 = H("cardinal 1 mac1" || R.x25519)`. Only a party that knows the
+`m1 = H("cardinal 2 mac1" || R.x25519)`, where `R` is the packet's
+receiver, the responder for an initiation and the initiator for a
+response, as in WireGuard. Only a party that knows the
 responder's static key can compute it. **A device
 MUST NOT send anything in response to a packet with an invalid mac1, or to a
 handshake from an unknown static key with no matching invitation,** nor to a
@@ -210,23 +227,62 @@ of them is attributable and ends with [refuse](contact.md#who-a-person-knows).
 ### Identity binding
 
 A static key could appear in more than one identity log. Sessions are
-therefore bound to a device's signing key, which carries a proof of
-possession in its log ([identity.md](identity.md#operations)).
+therefore bound to a device's key, which its log ties to its link
+key ([identity.md](identity.md#operations)). The handshake has already
+shown that each side holds the private halves of its whole link key: the
+X25519 half by the static-static step, and the ML-KEM half because the
+transport keys mix a secret encapsulated to it. So the binding needs no
+signature, only a claim the log can confirm ([D191](../decisions.md#d191-a-session-carries-a-device-claim-not-a-signed-proof)).
 
-Before anything else, each side sends a `device proof` frame:
-`{1: identity id, 2: device signing key, 3: Ed25519 signature over
-"cardinal device proof" || h}`, where `h` is the handshake hash after the
-response. The receiver MUST check the signature, that the key is effective in
-that identity's log, and that the log lists this session's static key as its
-link key. Until both proofs are verified, only `device proof`, `rekey`,
-`rekey reply`, `ack`, and `padding` frames may be sent. Proofs are omitted only in invitation sessions
-whose invitee has no identity yet, and in the restore case.
+Before anything else, each side sends a `device claim` frame:
+`{1: identity id, 2: the device key's fingerprint}`, 73 bytes encoded
+(computed), the fingerprint 32 bytes
+([identity.md](identity.md#keys-named-by-fingerprint)). The receiver MUST
+check that the
+key is effective in that identity's log, and that the log lists, as that
+key's link key, the whole hybrid key this session used: the X25519 half as
+the session's static key, and the ML-KEM half as the key this handshake
+encapsulated to: for the side that opened the session, the peer's key it
+was given and dialed; for the side that answered, the opener's link key
+as the opener's log lists it
+([D205](../decisions.md#d205-three-readings-from-the-identity-suite-round)). Checking the X25519 half alone would let anyone list
+someone else's X25519 half beside their own ML-KEM half, and claim that
+device once X25519 falls. Where the handshake encapsulated to no ML-KEM key
+of the side that claims, as in an invitation or the restore case, the
+claim rests on X25519 alone, as the handshake does. Until both claims are
+checked, only `device claim`, `rekey`, `rekey reply`, `ack`, and `padding`
+frames may be sent. A side that makes no claim sends an empty
+`device claim`, `{0: 14}`, in its place, so that a claim left out is never
+taken for one still on its way ([D170](../decisions.md#d170-six-readings-from-the-node-round)). Claims are omitted only in invitation sessions
+whose invitee has no identity yet, in the restore case, and by the
+initiator of a session opened with a [delivery token](hosts.md#delivery-tokens),
+which MAY leave its own out so that the host does not learn who deposits
+([D156](../decisions.md#d156-a-token-holder-need-not-say-who-it-is)). The
+host still sends its claim. An initiator that leaves it out sends the
+empty `device claim`; from then on the session has no claim from it, and a
+`device claim` it sends later is a protocol error, which closes the
+session.
 
 Both sides re-check the peer's log whenever it changes, and close the
 session if the peer's key is no longer effective. A device that removes the
 key of a device it has a session with sends it the removal first, since
-nobody answers that device afterwards. A device that learns it was removed
-stops writing, and tells its person.
+nobody answers that device afterwards. And a device whose session claim
+names a key removed from the claimed identity's log, as the log it holds
+shows, sends the claimant the log entry that removed it before it closes
+the session, whoever it is to that identity: one of its own devices or a
+contact's. The entry is signed, and no secret, so a removed device that
+was off when it was removed learns it the next time it reaches anyone
+who knows ([D287](../decisions.md#d287-a-removed-device-is-answered-with-its-removal)). It sends it as any delivery of that log, with
+only the entries it rests on (its causal past, and for a recovery the
+guardians' acts it depends on), since one entry alone may not be judged;
+nothing written after it, and nothing else, is served in that session. To
+be answered, such a device is let finish the handshake: its static key is
+taken as known where it is the link key of a removed key of a log held
+([D296](../decisions.md#d296-readings-from-node-round-1217e)). Its claim then counts as checked for that delivery
+alone: no other stream it opens is served, and the session closes once it
+is sent. A device that learns it was removed
+stops writing, and tells its person, who may
+[pair it again](contact.md#pairing).
 
 Two devices keep one session between them. When a session is established
 while another with the same peer is open, both ends close the same one of
@@ -259,7 +315,7 @@ frame whose key 0 is its type:
 | 2 | ping | (none) |
 | 3 | ack | 1: largest counter; 2: delay in µs; 3: list of (gap, length) ranges |
 | 4 | stream | 1: stream id; 2: offset; 3: data; 4: fin; 5: service (offset 0 only); 6: priority (offset 0 only) |
-| 5 | reset | 1: stream id; 2: reason; 3: final size |
+| 5 | reset | 1: stream id; 2: reason (uint); 3: final size |
 | 6 | window | 1: stream id, or 0 for the session; 2: maximum offset |
 | 7 | datagram | 1: channel (bytes 16); 2: data |
 | 8 | path challenge | 1: bytes 8 |
@@ -268,12 +324,17 @@ frame whose key 0 is its type:
 | 11 | rekey | 1: ML-KEM public key |
 | 12 | rekey reply | 1: ML-KEM ciphertext |
 | 13 | close | 1: reason (text) |
-| 14 | device proof | see [Identity binding](#identity-binding) |
+| 14 | device claim | see [Identity binding](#identity-binding) |
 
-Ack ranges are records `{1: gap, 2: length}`, counting down from the
-largest counter, as in QUIC.
+Ack ranges are records `{1: gap, 2: length}`, listed from the largest
+counter down, written as in QUIC: `length` is one less than the number of
+counters the range acknowledges, and `gap` one less than the number of
+counters not acknowledged between it and the range before. The first
+range starts at the largest counter (field 1) and carries gap 0; an ack
+whose first gap is anything else is malformed ([D168](../decisions.md#d168-twelve-wire-readings)).
 
-Frames other than ack, padding, and close are acknowledged. Lost frames are
+Frames other than ack, padding, and close are acknowledged. A frame of a
+type a device does not know is acknowledged and ignored. Lost frames are
 resent in new packets; packets are never retransmitted as-is.
 
 ### Streams
@@ -311,6 +372,19 @@ session's window, and drops whatever of it arrives later, so no credit is
 lost to data still on its way, as with QUIC's RESET_STREAM. A side that
 receives a `reset` while it is still sending on the stream answers with a
 `reset` of its own, carrying its own final size.
+
+Its field 2, the **reason**, is one of:
+
+| Reason | Meaning |
+|---|---|
+| 0 | no reason given: refused, or ended by its sender |
+| 1 | service not known: the stream named a service the device does not know |
+| 2 | message not known: an op or kind the device does not know, on a service whose messages have no error reply of their own |
+| 3 | malformed |
+
+A reason a device does not know is read as 0. On hearing 1 or 2, a device
+tells its person what it knows ([evolution.md](evolution.md#changing-the-wire),
+([D158](../decisions.md#d158-a-reset-says-why-and-sync-ignores-what-it-does-not-know))).
 
 ### Datagrams
 
@@ -358,8 +432,8 @@ It is the only function of a STUN server, and every peer performs it.
 
 A session is closed after three minutes without traffic, except sessions a
 device keeps open for reachability ([hosts.md](hosts.md#staying-reachable)),
-which send a ping often enough to hold the NAT mapping open: every 25 seconds
-by default, longer once a longer timeout has been observed. An
+which send a ping often enough to hold the NAT mapping open, and less often
+once a longer timeout has been observed. An
 [anchor](hosts.md#devices-that-help) sends these pings for the contacts'
 devices that reached it, whose acknowledgements hold their own NATs open, so
 a device asleep behind one need send nothing of its own.

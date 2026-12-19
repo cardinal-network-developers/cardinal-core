@@ -22,6 +22,11 @@ shown above them all until answered.
 
 ## The same words everywhere
 
+The words below are one way to say each thing, in English. They are an
+option, not the standard: a window in any language says the same things in
+its own words, as plainly ([D277](decisions.md#d277-the-words-given-are-one-way-to-say-it)). What is fixed is what is said, and
+that it is said the same way everywhere in one window.
+
 | Where | Words |
 |---|---|
 | a trusted contact | Trusted |
@@ -32,7 +37,12 @@ shown above them all until answered.
 | a call's sound | Mute, Unmute; on a phone, Speaker, Speaker off |
 | sound that cannot be used | Cardinal cannot use this computer's microphone, so they cannot hear you. Cardinal cannot use this computer's speakers, so you cannot hear them. No sound is coming from your microphone. Check that it is on and not muted. |
 | no way to call | You reach *name* through always-on devices only, so calls are off. You can change that in About *name*. |
-| what someone is called | What you call them, Rename |
+| what someone is called: your own name for them, the [petname](spec/identity.md#display-names) | Your name for them; Saved as *name*; Rename |
+| the name you give them to others, the [public name](spec/profiles.md#account) | Introduce as |
+| the name they give themselves | Calls themselves, Calls herself, Calls himself, as the person chooses; shown in quotation marks: “Bob” |
+| a name someone else gives them | *name* calls them…: Carol calls him Robert from accounting, Garden club calls him Robert H.; shown in italics |
+| a name they gave themselves before | Called themselves “Bobby” until 20 Nov |
+| two people with names that match | Same name as *name* |
 | a message's actions | Reply, Copy, Edit, Delete for both of you, and the reactions 👍 ❤️ 😂 😮 😢 🙏 |
 | a reply | Replying to *name*: the start of what it answers; Replying to a message that was deleted |
 | a changed message | Edited, between the time and how far it got |
@@ -50,12 +60,19 @@ shown above them all until answered.
 | an invitation as a QR code | Show QR code, Hide QR code; on a phone, Scan a QR code and Point the camera at the QR code they are showing you |
 | a group | New group, Name, Who is in it, Make group; *n* people; Members, Add people, Remove from group, Leave group |
 | a group offered | *name* added you to *group*. Join, No thanks |
-| a group offered with people in it the person has not connected with, when they have an always-on device | You have not connected with *names*. If you share your always-on device with this group, they and anyone added later can see its address, *address*. Join and share it, Join without sharing it, No thanks |
-| a group anyone can read | Anyone can read what is written in *group*, not only the people in it. |
+| a group offered, when they have an always-on device | Where it has people the person has not connected with: You have not connected with *names*. Then: Sharing your always-on device helps the people in *group* reach you when your other devices are off. They, and anyone added later, can see its address, *address*. Join and share it, Join without sharing it, No thanks |
+| rejoining a group shared with before | Your always-on device is still shared with *group*. Change |
+| a recovery of you under way | A recovery of you is under way. If this isn't you, object. Object |
+| a change of your guardians made on another of your devices | Your phone asked to change your guardians. If this isn't you, object. Object |
+| an alert on a device that may not object | Only your admin devices can object. Object from one of them. |
+| handing a group on | Hand the group on…; *name* hasn't taken it on yet. Withdraw; to the member: *owner* wants to hand *group* to you. You would look after it. Take it on? Take it on, No thanks |
+| a fresh start | Start fresh…; Messages and files that were deleted are left behind, and can't be brought back there. To the members: *name* started *group* fresh. Messages and files that were deleted were left behind, and can't be brought back here. |
+| added as a group moved on | You added *names* to *group* just as it moved on, so they aren't in it now. Add *name* again, OK |
+| what a removed device wrote that a group carried | What *device* wrote in *group* before the group moved on stays there: *n* messages. Delete its messages |
 | someone added to a group who can see the address, and whom the person has not been told of | *name* was added to *group*, and you are not connected with them. They can see your always-on device's address. Keep sharing it, Stop sharing it |
 | the same choice later, in About the group | Share my always-on device with this group; shown only where there is one to share |
 | a yes that waits for the always-on device | Your always-on device cannot be reached right now. It will be shared with *group* when it can. |
-| a new always-on device, when the person is in groups | Share *device* with your groups? *groups, each to tick*. People in a group can see its address. Share, Not now |
+| a new always-on device, when the person is in groups | Share *device* with your groups? It helps the people in them reach you when your other devices are off. *groups, each to tick*. People in a group can see its address. Share, Not now |
 | refusing someone who is in a group that can see the address | *name* is in *groups* and can still see your always-on device's address there. Stop sharing it there, Keep sharing it |
 | someone who left a group | not among Members; beneath them, Left the group: *names* |
 | Cardinal's data from an earlier version | Cardinal's data on this device was written by an earlier version, and this version cannot read it. Nothing was changed. Keep using the earlier version, or copy out the files you want with it and then start again here. Where the window starts the service itself: Start again on this device |
@@ -65,6 +82,10 @@ shown above them all until answered.
 | Cardinal already running on the same data | Cardinal is already running. |
 | taken out of a group | *name* removed you from *group*. You keep what was shared with you until now. |
 | a group handed on | *name* handed *group* to *name*. Stay in it, No thanks |
+| someone in a group who can no longer be trusted | *name* can no longer be trusted, beside their name; to the owner, Take them out; where they own it, Nobody can take them out. Any of you can start again in a new group; beneath, They added *names* |
+| people the person refused in a group | *n* people you refused are in *group* |
+| a group moved by an owner who can no longer be trusted, offered or joined | *name* moved *group* here, and can no longer be trusted |
+| what a group held before the person came, that their devices could not check | Put here by *name*; your devices could not check it |
 | an introduction | *name* would like you to meet *name*. Meet, No thanks; *name* introduced you to *name*, who said yes. Connect, No thanks; Introduce to…; Ask to meet |
 | how two people met | You used their invitation, They used your invitation, *name* introduced you, *name* introduced you in *group* |
 | a group call | Call everyone; *n* on the call; Leave call |
@@ -74,8 +95,33 @@ shown above them all until answered.
 | a ring that joins a group | Answering adds you to *group*. Where the always-on device must be asked about, the words of a group offered, and: Answer and share it, Answer without sharing it, Decline |
 | a group declined on another device while its call rings, or a caller who gives up | the ringing stops, and nothing more is said; only the caller giving up is a missed call |
 | who looks after a group | Owner, Admin, beside a member's name; Make admin |
+| each step of a recovery | Step *n* of 7, and the step's title |
+| step 4's proof | Word number *n*, two of them; wrong: Those are not words *n* and *m*. Look again at what you wrote down. |
+| a contact to reach again | Recorded by your *device*; Invite…, Ask someone…, Refuse; after asking: Asked *name* to put you back in touch with *name*. |
+| steps 5 to 7 | *n* left, Done, Set aside; Set this aside; Go to your conversations |
+| a removed device | This device was removed. Pair it again, Not now |
+| a suite | Suite *n*, and what it holds against; Move to a stronger suite…, asked first: Move *name* to suite *n*? |
+| where a moved conversation's parts meet | Moved from suite *a* to suite *b*. Anything that reached the conversation above after *when* is not shown. |
+| the journal | Your journal: what your devices note for you alone; Start afresh |
+| starting before sign-in | Starts before anyone signs in, and the service's words for the secrets beneath |
+| this device left out of a space | You can't read what is new in *space* since *when*: when someone last changed who can read it, you were left out. The others in it are told, and any of them can let you in again. / If you write there, you can let everyone in again from here on, yourself too. What you could not read stays so. |
+| the answer (`refresh`) | Let everyone in again; then: Everyone in *space* can read it again[, but *names*]. |
+| a member who cannot read a space | *name* can't read what is new in *space*[, since *when*]. / *name* last changed who can read it[, *when*]. / It has been changed again since. / *name* can no longer be trusted, so letting everyone in again would leave them out as well. / *name* is contested: two people hold their recovery words. Letting everyone in again would leave them out as well. |
+| `succeed_without` | *names* can no longer be trusted, in *space*, which you own. Take them out: until then, whoever holds their devices can still write there. |
+| the list, contested / frozen | Contested / Can no longer be trusted |
+| a group's `carried_by` | What *group* held before you came was put here by *name*; your devices could not check it. |
+| one refused | 1 person you refused is in *group*. |
+| `secrets` | This device's secrets are kept safe by *key_in*. / Cardinal keeps this device's secrets in files only your account can read: *why_words* (or ", as you chose" / ", since it starts before anyone signs in"). / The disk they are on is encrypted. / …is not encrypted: encrypting it protects them. / Whether the disk they are on is encrypted is not known: encrypting it protects them. |
+| event 4 | Saved as *name*. |
+| event 6 | One of *name*'s devices listed something this app refused, so what that device writes in some of your conversations is not accepted here. |
+| event 7 | You and *name* both moved your conversation at once, in ways that don't fit together. Nothing changed: either of you may move it again. |
+| a card told until seen; refused seen | OK |
 
-These are held to the list of words a person never sees.
+These say plainly what can be said plainly
+([experience.md](experience.md#words-a-person-need-not-know)). Where the
+service gives a sentence (`writes_wait`, `untrusted`, `handed_on`,
+`why_not`, event 5's `text`), the window shows it as it is, with a capital
+and a full stop.
 
 Files are the [one folder](spec/profiles.md#one-folder-for-everything-guidance):
 the person's own files, and People with a folder for each person, shared with
@@ -104,9 +150,10 @@ themselves, and the Linux window asks the `cardinal` command. A window that
 starts the service offers to start again, and only over data from an
 earlier version, since data from a later one is what an update would read.
 
-A person's always-on device is shown to a group only on their say, wherever
-someone in the group is not a person they have connected with
-([hosts.md](spec/hosts.md#telling-others-where-to-reach-you)). The service
+A person's always-on device is shown to a group only on their say, in every
+group: no answer is a no, and a device is named unasked only in a
+relationship ([hosts.md](spec/hosts.md#telling-others-where-to-reach-you),
+[D166](decisions.md#d166-hosts-are-named-unasked-only-in-a-relationship)). The service
 says when to ask and who would see what; the window asks in the words above
 and sends the answer. It never decides this itself. A yes is to the group,
 whoever is added to it later: when the service says someone new can see the
@@ -115,8 +162,30 @@ always-on device may be one the person said no to, and nothing records
 which: so a device set up later is shared with no group until the person
 picks, and the window asks once, when it is set up.
 
-A message in a group says who wrote it, by what the person calls them if they
-know them, and by the name the group gives them if not. In a group call the
+**Names.** Every name shown says whose it is, by its words and its
+typography, never by colour alone
+([D141](decisions.md#d141-three-sources-of-a-name-and-what-the-same-name-warning-compares)).
+A name the person gave is plain; a name someone gives themselves is in
+quotation marks; a name someone else gives is in italics, with who gave it.
+The person's own contacts carry a check mark wherever people are listed.
+
+- **The list of people** leads with the person's own name for each, and
+  with the name they give themselves, in quotation marks, where the person
+  has given none. Beneath it, the name they give themselves.
+- **In a group**, a contact leads with the name the person introduces them
+  as, where there is one, since that is the name the person stands behind
+  there, and otherwise with their own name for them; anyone else leads with
+  the name they give themselves, in quotation marks. Beneath, the name the
+  group gives them, with whose it is.
+- **A message** says who wrote it by that same leading name. The first
+  message of a run has the name they give themselves beneath it. Where a
+  same-name warning stands, it is beside the leading name, in brackets, on
+  every message.
+- **Tapping someone's picture**, anywhere, opens their names: Saved as,
+  Introduce as, Calls themselves, each name others give with who and when,
+  the names they gave themselves before, and the groups they have been seen
+  in. Hover may show the same, but only ever what tapping shows: a phone has
+  no hover, and neither has a keyboard. In a group call the
 window decodes each voice apart and mixes them, and sends nothing while its
 person is silent, so that a large group stays light. Calling a group with a
 call going on joins that call.
@@ -133,6 +202,74 @@ the theme, with a light border four squares wide, and only when asked for: an
 invitation is a house key, and a screen can be seen from across a room. A phone
 connects as soon as it reads one, since scanning is the asking. A `cardinal:`
 link opened from elsewhere only fills in the field.
+
+**This device.** Where the service has it (`starts-at-boot`), the window
+lets the person say that the device starts before anyone signs in, and
+then says how its secrets are kept. The Storage page, where the window
+shows what each space takes (`space-usage`), names the person's journal as
+such ([D289](decisions.md#d289-readings-from-the-gtk-suites-and-device-pieces)).
+
+## Recovery, step by step
+
+Getting back after a loss is one guided sequence, the same on every
+platform, so that a person who lost everything is never left to find the
+next thing themselves. Each step is one screen. The service holds where
+the recovery has got to (the reference service's `recover`), and the
+window draws that, so the person can close it, come back, or carry on from
+another device, and land on the same step. What the person sets aside of
+steps 5 to 7, and the devices they say they no longer have, or still have
+after the sheet, are held in the person's
+[journal](spec/profiles.md#journal-settings), as the setting `recovery steps`, where each of their
+devices reads them; a new recovery replaces them ([D296](decisions.md#d296-readings-from-node-round-1217e), [D301](decisions.md#d301-three-settings-move-to-the-journal)).
+
+First setup offers it beside "This is my first device" and "I already use
+Cardinal on another device": **I lost my devices**, then *my guardians can
+help* or *I have my recovery sheet*.
+
+1. **Ask your guardians.** The person asks a guardian for a recovery
+   invitation, which the guardian makes under the people they guard, and
+   pastes it or scans it ([identity.md](spec/identity.md#how-guardians-act)).
+2. **Read the words to each guardian.** The window shows the words the
+   guardians check, to be read aloud in person or by voice, never sent as
+   text. It says how many guardians have confirmed and how many are needed,
+   and adds another guardian the same way. It asks nothing about when the
+   devices were lost ([D212](decisions.md#d212-after-a-loss-the-person-reviews-each-space)).
+3. **Wait.** Once enough have confirmed, the guardians' delay runs. The
+   window says about how long is left, as each guardian's wait runs from
+   when they saw enough endorse, and that nothing needs doing; the person
+   may close it.
+4. **Write down your new words.** A recovery keeps no old key, so the old
+   words no longer work. The new 24 words are shown, proved as at first
+   setup, and nothing goes on until they are.
+5. **Pair your devices again.** The devices and hosts the account
+   remembers are listed, and each comes back by pairing, as a new device
+   does ([hosts.md](spec/hosts.md#restore)). One the person no longer has
+   is left off; one lost to a thief is already removed. On a device whose
+   key was removed, the window offers to pair again where the service says
+   so, and on the person's word where it has not heard: a removed device
+   may be told by nobody ([D285](decisions.md#d285-readings-from-the-gtk-recovery-steps)).
+6. **Reach your people.** Every contact is listed with the device that
+   recorded them, until reached, with an invitation and a refusal beside
+   each ([D242](decisions.md#d242-after-a-recovery-software-lists-every-contact-to-reach-again)).
+   The person sends each invitation themselves, by whatever way they share,
+   or asks a contact already reached to introduce them again
+   ([D244](decisions.md#d244-a-person-may-ask-a-contact-to-reintroduce-them)).
+7. **Review your spaces.** Each conversation and group the lost devices
+   wrote in, with **Keep all** and **Not me from here**
+   ([spaces.md](spec/spaces.md#after-a-loss-the-person-reviews-each-space)).
+   The count of those waiting stays on show until none are left
+   ([D243](decisions.md#d243-a-window-shows-how-many-reviews-wait)).
+
+Steps 5 to 7 can be done in any order, and left and come back to; the
+window says what is left of each, and the sequence ends when all three are
+done or set aside by the person. The sheet's way skips 1 to 4: the person
+types the words and the host printed on the sheet, and carries on at 5,
+where the person's other devices are still theirs: each lost one is
+removed, as lost, and its work reviewed at 7 ([D285](decisions.md#d285-readings-from-the-gtk-recovery-steps)).
+After a lost device's removal, while the person still has other devices,
+only step 7 applies, reached from the count. After either, a person who
+guards others is told whom, on the device that recovered or removed, so they can tell each to renew them as a
+guardian ([D247](decisions.md#d247-after-a-loss-software-tells-the-person-whom-they-guard)).
 
 ## Scenarios
 
@@ -202,6 +339,15 @@ by what the service holds rather than by what the window shows.
 | Someone who left a group call joins it again | service | | |
 | A link is made again when a device's network comes back | service | | |
 | The window says whether the device is plugged in and metered | | window | logic |
+| A guardian recovery runs from first setup through steps 1 to 7, and lands on the same step after the window is closed | | | |
+| Reach your people lists every contact with the device that recorded them; an invitation reaches one again and takes them off the list; a refusal does too | | | |
+| The count of reviews waiting shows on a device that survived a removal, and Keep all and Not me from here bring it to none | | | |
+| Back with the recovery sheet, the person carries on at step 5, and each lost device is removed as lost | | | |
+| Details says a conversation's suite and offers a move only where one is possible; nothing is sent before the person's word | | | |
+| A moved conversation shows where its parts meet, with the suite and the cut | | | |
+| Someone refused who is added to a group is told of, naming nobody, until the person has seen it | | | |
+| A contact met through a device since removed is said to be, in the conversation | | | |
+| What a window MUST tell of contested and frozen people and of spaces it cannot read is shown, and answered only on the person's word | | | |
 
 *window* means driven through the real window, *logic* through everything but the
 window, *service* against the service directly. Windows has only *logic* because

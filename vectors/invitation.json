@@ -1,0 +1,41 @@
+{
+  "description": "Two invitations ([contact.md](../spec/contact.md#invitations)), each as its record and as its text form. An invitation is used once (D125): field 6 is retired and never written.",
+  "sections": [
+    {
+      "heading": "Ana's invitation",
+      "text": "Naming her admin device's X25519 key and UDP endpoint 192.0.2.7 port 7171, with the secret `fixed(\"invitation secret\")`, 16 bytes, and the name she suggests, `Ana`.",
+      "values": [
+        {
+          "hex": "35003001820281443de9848e7b923e6c200f79ee270c0680ee991044e56fe83a4e77e39f6a40028202437e1c4a1ee11895da32ca15608d26833124245720e65fee2e26c0840a19d67b031d01080222c00002070398c003048201ac92394b4ce84c741a7d8f2c178de40e071b416e61",
+          "name": "record",
+          "text": "{0: 6, 1: h'81443de9848e7b923e6c200f79ee270c0680ee991044e56fe83a4e77e39f6a40', 2: h'437e1c4a1ee11895da32ca15608d26833124245720e65fee2e26c0840a19d67b', 3: {1: 1, 2: h'c0000207', 3: 7171}, 4: h'ac92394b4ce84c741a7d8f2c178de40e', 7: \"Ana\"}",
+          "what": "the invitation"
+        },
+        {
+          "name": "text form",
+          "string": "cardinal:guadaamcakauippjqshhxer6nqqa66poe4ganahoteiejzlp5a5e457dt5veaaucajbx4hckd3qrrfo2glfbkyene2btcjbek4qomx7ofytmbbakdhlhway5aeeaeiwaaabaoa4yyabqjaqbvsjdss2m5bghigt5r4wbpdpebydrwqlome",
+          "what": "`cardinal:` and the unpadded lower-case base32 of the record"
+        }
+      ]
+    },
+    {
+      "heading": "A recovery helper's invitation",
+      "text": "A new device that does not yet know whom it recovers puts 32 zero bytes in field 9, `recovery of`. Its inviter is the helper's identity, `fixed(\"invitation recovery helper\")`, and its secret `fixed(\"invitation helper secret\")`, 16 bytes.",
+      "values": [
+        {
+          "hex": "350030018202f9d21a01d04406fdf0b53afb53ec5d81bcbb77b66dc807af7809518a5d7844c50282022c6ef9428f00b76261ec9ce5c531170884e15e6c1248c3a857a5c6d5f8d2cc6a031d01080222c00002070398c003048201cb290cf788a88a828af39258575ca3b20982020000000000000000000000000000000000000000000000000000000000000000",
+          "name": "record",
+          "text": "{0: 6, 1: h'f9d21a01d04406fdf0b53afb53ec5d81bcbb77b66dc807af7809518a5d7844c5', 2: h'2c6ef9428f00b76261ec9ce5c531170884e15e6c1248c3a857a5c6d5f8d2cc6a', 3: {1: 1, 2: h'c0000207', 3: 7171}, 4: h'cb290cf788a88a828af39258575ca3b2', 9: h'0000000000000000000000000000000000000000000000000000000000000000'}",
+          "what": "the invitation"
+        },
+        {
+          "name": "text form",
+          "string": "cardinal:guadaamcal45egqb2bcan7pqwu5pwu7mlwa3zo3xwzw4qb5ppaevdcs5pbcmkaucaiwg56kcr4aloytb5soolrjrc4eijyk6nqjerq5ik6s4nvpy2lgguay5aeeaeiwaaabaoa4yyabqjaqbzmuqz54ivcfifcxtsjmfoxfdwieyeaqaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "what": "as above"
+        }
+      ]
+    }
+  ],
+  "status": "Draft. Computed by the reference service, node branch `fresh-start`, and checked there by its own readers (`crates/cardinald/tests/base_vectors.rs`); not yet checked by a second implementation. See README.md for how the inputs are made.",
+  "title": "invitations"
+}

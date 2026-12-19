@@ -7,7 +7,7 @@ test pictures only; [viewports](#viewports), [groups](#groups) and
 `video vp8 1` ([calls.md](../spec/calls.md#formats)).
 
 What a frame on a call's video channel holds. Agreed 2026-11-20
-([D73](../decisions.md)): VP8 for now, the existing priority classes with
+([D73](../decisions.md#d73-a-ring-names-its-formats-video-is-vp8-in-rtp-sound-first)): VP8 for now, the existing priority classes with
 sound first, two people first and large groups later, draft names with a
 guard.
 
@@ -272,6 +272,23 @@ seen as it checks a frame, against the devices of the group's members,
 remembers which of the last 512 numbers of each sender's size it has seen,
 and passes on only pictures that hold. It takes at most 1000 pictures a
 second from one link, apart from its frames, and drops the rest unread.
+
+**In a space whose suite signs frames with call keys**, as space suite 2
+does, pictures, viewports and camera words are signed as that space's
+frames are ([calls.md](../spec/calls.md#call-keys)), with the same call
+keys and windows: after the number comes the key byte, the call key's
+sequence modulo 256, and the signature is the call key's. A picture is
+
+```
+voice (8) || number (4, big-endian) || key (1) || signature (64) || 2 || size (1) || RTP packet
+```
+
+signed over `"cardinal space 2 call picture" || call id || voice || number
+|| key || 2 || size || RTP packet` in space suite 2. A viewport and a
+camera word likewise carry the key byte, and are signed under `"cardinal
+space 2 call viewport"` and `"cardinal space 2 call camera"`, with the key
+after the number. One under a key not held is dropped, as a frame is, and
+one whose signature fails lets its link go.
 
 Levels and key pictures are words between neighbours, as `prune` and
 `graft` are, never passed on as they came: datagrams in the real-time class

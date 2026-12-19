@@ -48,11 +48,27 @@ signed, durable, mutually held records.
 
 Wrapping each epoch key once per member costs about 1.2 KB per member per
 rotation, and an entry holds at most 256 KiB, so the current design stops at
-about 200 members ([spaces.md](spec/spaces.md#distribution)). Beyond that, a
-tree of keys in the style of MLS (RFC 9420) reduces rotation to logarithmic
-cost and fits in an entry.
-It would change how epoch keys are distributed inside a space, and nothing
-else.
+about 200 members ([spaces.md](spec/spaces.md#distribution)).
+[R24](requirements.md#what-cardinal-must-do) asks for a person's own space
+with one writer and up to about 10,000 readers, the friends who follow what
+they post.
+
+Spreading a rotation over several entries would pass the cap but not the
+cost: every member syncs every entry, so each reader would download every
+wrap to use one, about 12 MB a rotation at 10,000, and a feed rotates
+whenever someone leaves. Two designs keep a reader's cost small:
+
+- **Each reader fetches only their own wrap**, delivered through the
+  relationship the writer already has with them, or by an id, with the
+  rotating entry carrying only a commitment to the list. The writer sends
+  O(N); each reader receives one wrap.
+- **A tree of keys** in the style of MLS (RFC 9420): rotation costs about
+  log2(N) wraps for everyone. Stronger, and a larger design.
+
+Either changes how epoch keys are distributed inside a space, and nothing
+else. It comes as a new base or space suite, settled with a cryptographer's
+review, and spaces reach it by succession
+([D177](decisions.md#d177-large-friend-spaces-come-by-succession-not-a-break)).
 
 ## Live streams
 
@@ -101,8 +117,8 @@ the first device; barring it waits for the same account.
 
 ## Help beyond your own devices
 
-A person's own devices help each other ([D49](decisions.md)), and trusted
-contacts can ([D50](decisions.md)). One more thing could make hosts matter less
+A person's own devices help each other ([D49](decisions.md#d49-a-persons-devices-help-each-other)), and trusted
+contacts can ([D50](decisions.md#d50-connections-follow-trust)). One more thing could make hosts matter less
 still.
 
 A device can open its own port with UPnP, NAT-PMP or PCP, which makes an
@@ -127,7 +143,7 @@ mapping led to the host. So the reference service is to:
 
 A device outside the home network has since reached one behind a PCP
 router this way in the lab, with no relay. Since 2026-11-20
-([D76](decisions.md)) a device asks a router only on a network its person
+([D76](decisions.md#d76-a-device-asks-a-router-and-names-itself-only-on-its-persons-networks)) a device asks a router only on a network its person
 has said is theirs, which is their consent both to the port and to naming
 it: a guest does not open ports on someone else's router. Each device has
 its own setting for this in network settings, and one switch turns off
@@ -147,6 +163,27 @@ listening because it answers no stranger: rejecting one costs a single keyed has
 ([link.md](spec/link.md#silence)), which hardware could do on the
 port.
 
+## Envelopes passed on by people you know
+
+Limited contact beyond contacts, with no strangers on the wire: an
+envelope sealed to the recipient, passed on by named contacts, each of
+whom decides whether to carry it, or by the members of a group both share;
+the recipient judges the route; a pull permission lets them fetch what it
+names, such as mail's body: pull-only mail. Sketched 2026-12-09 in
+[proposals/passed-envelopes.md](proposals/passed-envelopes.md); not
+designed.
+
+## An application's space tied to a group
+
+Nothing ties an application's space to a group today: anyone may share one
+with whomever they pick. If something ever does, a space tied to a group
+follows the group's answer about naming hosts, asked once for the group,
+and needs no reach node of its own, since everyone there already has the
+group's. The author, 2026-12-12: "if we ever have a way to tie an app space
+to an existing group, the decision should just follow the group decision
+… adding an extra reach node to an app space in a group is completely
+superfluous. Everyone there already has it through the group."
+
 ## A mesh of phones
 
 Bluetooth reaches only as far as the next device ([carriers/ble.md](carriers/ble.md)).
@@ -161,7 +198,7 @@ is for. Both ends hold the space's key already, so a field of the reach
 node need say only
 whether this person accepts envelopes carried by others, and how large:
 their consent for strangers' phones to carry their mail. Sketched
-2026-11-20 ([D74](decisions.md)); not designed.
+2026-11-20 ([D74](decisions.md#d74-trusted-contacts-find-each-other-nearby-by-a-secret-in-the-reach-node)); not designed.
 
 ## Post-quantum signatures
 
@@ -178,19 +215,43 @@ Those may then carry heads messages instead of entries.
 Overtaken (the author, 2026-12-05,
 [D117](decisions.md#d117-identities-are-post-quantum-from-birth-and-each-space-names-its-suite)):
 a replaced root stays in the log, so an identity cannot be moved to a new
-suite safely. Identities are to be post-quantum from their birth, and each
-space is to name its suite, as
-[proposals/pq-signatures.md](proposals/pq-signatures.md) has it, under
-outside review. This item stays until that text is in the specification.
+suite safely. Identities are post-quantum from their birth, and each space
+names its suite: the identity suite is now in
+[crypto.md](spec/crypto.md#the-identity-suite)
+([D183](decisions.md#d183-roots-are-fixed-device-keys-are-swappable) to
+[D195](decisions.md#d195-the-identity-suites-safeguards)). What stays for
+later is a post-quantum space suite, drafted as
+[space suite 2](suites/space-2.md), and a smaller signature, such as
+FN-DSA once final, as a later space suite.
 
 ## Software distribution
 
-Applications and updates are published in public spaces by their authors.
-Devices follow the publishers they trust. An update is a new file in that
-space, and installing it is a local decision. No store and no special
-update channel are involved. A device may prefer copies already held by its
-contacts' hosts. It needs [public spaces](#public-spaces), and what
-remains to specify is the layout of a publisher's space. Protocol
+Applications and updates are published by their authors in a space of
+their own, which devices join to follow the publishers they trust. An
+update is a new file in that space, and installing it is a local decision.
+No store and no special update channel are involved. A device may prefer
+copies already held by its contacts' hosts.
+
+It needs no [public space](#public-spaces), only a **permissive** one:
+the publisher's software adds, on request, whoever is within some number
+of introductions of the people already in it, friends of friends to a
+depth the publisher chooses. That is the publisher's software's policy,
+run on its own admin device; the base sees only ordinary additions. It is
+never wholly open: whoever joins is in someone's social graph, reached
+through a member who asked for them (The author, 2026-12-17). The base
+already allows it: an admin adds their own contacts, whom the owner need
+not know, and every addition is signed by whoever made it. So the
+publisher's software makes admins of those fewer than N introductions
+from the publisher, reading who brought in whom from the space, and the
+rest are readers; one who goes past that, since an admin may also make
+admins, it takes out by succession. A member cannot pass off a release,
+which the publisher's identity signs. What remains to specify is the
+layout of a publisher's space, and how large such a space may grow ([D177](decisions.md#d177-large-friend-spaces-come-by-succession-not-a-break)). A link to an
+application, as [ways.md](basics/ways.md#getting-the-application) and
+[links.md](basics/links.md) carry one, then names the publisher's identity
+and a signed reference to the release in that space: the reader's device
+fetches the identity log, checks the signature, and may take the binary
+from a friend who joined the space to follow the publisher's updates. Protocol
 publishers, who endorsed extensions for the devices following them, went
 with the extensions themselves ([D104](decisions.md#d104-no-protocol-extensions)):
 applications arrive, and are trusted, by means outside Cardinal.
@@ -231,7 +292,7 @@ agree on the schedule. See [decisions.md](decisions.md) D4.
 
 A call with several people is a
 [group made for the call](spec/profiles.md#a-group-made-for-a-call)
-([D92](decisions.md)). What that leaves for later:
+([D92](decisions.md#d92-a-call-with-several-people-is-a-group-made-for-the-call)). What that leaves for later:
 
 - **A move nobody hears.** A call that moves to a new group is, for now,
   one call ending and another ringing. A device whose person accepted the

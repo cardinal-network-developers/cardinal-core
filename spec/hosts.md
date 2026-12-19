@@ -49,9 +49,19 @@ for UDP, 2 for TCP, or the 8-byte name of a carrier defined elsewhere
 carrier's document says what the other fields hold. For UDP and TCP the
 address is bytes, or a host name as text: 4 bytes are an IPv4 address, 16 an
 IPv6 address, and any other length is an address of a network this
-specification does not know. Host names are a convenience for hosts on
-changing addresses; a host name that stops resolving costs reachability,
-never identity.
+specification does not know.
+
+**Addresses first; a host name is a convenience.** Nothing in Cardinal
+needs DNS. A device MAY look host names up, and one that never does loses
+nothing this specification promises. So a list of endpoints never names a
+host by a host name alone: wherever a device names a host, its own or one
+it lists for others, each host name comes with the addresses it stands for,
+in the same list, and a host on changing addresses writes its new ones as
+they change. A device dials the addresses first and looks up a name, if it
+looks names up at all, only after none of them answered: across the whole
+list it is trying, every host's addresses before any host's name ([D163](../decisions.md#d163-six-host-and-contact-readings)). A host name that
+stops resolving costs reachability, never identity
+([D142](../decisions.md#d142-addresses-first-dns-is-a-convenience)).
 
 A device skips an endpoint it cannot use, whether for its carrier or for its
 address, and uses the others beside it. It MUST NOT take a record for
@@ -60,7 +70,11 @@ stores the record or passes it on. That holds for whatever is a record
 where an endpoint belongs: a carrier that is neither 1, 2 nor 8 bytes, or
 a port out of range, is an endpoint it cannot use.
 
-The grant is signed by a device key of the host identity. A grant is
+The grant is signed by a device key of the host identity, which its
+signature record names by fingerprint, so a grant is checked against the
+host's identity log: a device that does not hold that log yet holds the
+grant unchecked, and uses it only once the log arrives and the key is in
+effect there ([D205](../decisions.md#d205-three-readings-from-the-identity-suite-round)). A grant is
 between two identities: its host identity and its served identity are never
 the same. The served identity records it in its account space
 ([profiles.md](profiles.md#account)), except a grant to a contact, which
@@ -78,10 +92,24 @@ person; field 5, that it keeps a mailbox for them; field 6, the endpoints
 where it can be reached. That one record is all there is, signed in the
 account like any entry of the person's devices, so nothing has to agree with
 anything else. Such a host serves its own person's devices with every
-service, keeps what it holds with no limit, sets for itself the quota it
+service, keeps what it holds for the person's spaces with no limit, keeps
+its mailbox as a [contact's host](#hosting-a-contact) does, for the owner
+devices that have fetched within the last 30 days
+([D165](../decisions.md#d165-an-own-hosts-mailbox-waits-30-days)), sets for itself the quota it
 gives each token, and is named in reach nodes as any host is, with its
 static key from its link key in the person's identity log
 ([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)).
+
+**A restore point** is a host of the person's own that they made one by
+their own act, such as a home server. The account says which, by a
+[setting](profiles.md#account) for each: its name is `restore point `
+followed by the [fingerprint](identity.md#keys-named-by-fingerprint) of
+the device's key in lower-case hex, and its value is
+true. Software writes it when the person makes a device their host, and
+deletes it when that device stops being one. A device that only
+[named itself](#a-device-that-can-be-reached-names-itself) never has one.
+The recovery sheet prints a restore point
+([Restore](#restore), ([D161](../decisions.md#d161-a-restore-point-is-an-account-setting-and-restore-goes-on-as-a-device))).
 
 ## Telling others where to reach you
 
@@ -104,12 +132,25 @@ other.
 **Every member of the space reads it.** A reach node tells each of them
 where its member's hosts are, and for a host at home that is a home address:
 what [contact.md](contact.md#who-a-person-knows) keeps from people a person
-has only been told about. A person's contacts have a host of theirs already,
-from the relationship they share. So software sets a reach node unasked only
-in a space whose other members are all its person's contacts. In any other
-it MUST ask first, and say who will learn what, now and as the space
-grows. A contact here is anyone the person has connected with and has
-not [refused](contact.md#who-a-person-knows), trusted or not. Setting an
+has only been told about. And it is told for good: history is shared
+within a space, so whoever joins later reads every reach node ever set
+there, and taking a host out when they join unshows nothing. Only a
+relationship cannot grow. So software sets a reach node unasked only in a
+relationship, which is how a person's contacts have a host of theirs. In
+any other space the answer is the person's, for that space: software asks
+when they make, join or accept it, if they have a host to name, and says who
+will learn the address, now and whoever joins later, and what sharing is
+for: it is how the people in the space reach the person when the person's
+other devices are off ("Let Garden club reach you through your home
+server, even when your phone is off? Everyone in it, and anyone who joins
+later, can see its address"). It never presents a no as the safer choice,
+nor claims what a no will cost, which depends on who else is in the space:
+hosts are how people reach each other, and if everyone held theirs back,
+nobody could be reached ([D280](../decisions.md#d280-a-yes-to-sharing-stands-after-a-rejoin-and-the-question-says-what-sharing-is-for)). No answer is a no, and the person may change it in that space's
+settings at any time. A person who leaves a space and comes back keeps the
+answer they gave: a yes stands, and software names the host again on
+rejoining and says so ([D280](../decisions.md#d280-a-yes-to-sharing-stands-after-a-rejoin-and-the-question-says-what-sharing-is-for)). An application's space is asked in the window that accepts it
+([apps.md](apps.md#approvals), [D166](../decisions.md#d166-hosts-are-named-unasked-only-in-a-relationship)). Setting an
 empty list tells nobody anything, and needs no asking. Neither does keeping
 current what the person has agreed to share: when a host's endpoints change,
 software sets them wherever that host is already named.
@@ -121,7 +162,7 @@ tell from it whether the person has none or would not say. Their own
 devices can, because the no is also recorded in the person's account, on
 the [space node](profiles.md#account) for this space: "no hosts here", or
 "not this host here" for one host taken out by hand
-([D75](../decisions.md)). So that no device fills in what the person
+([D75](../decisions.md#d75-a-persons-own-devices-read-their-no-from-the-account)). So that no device fills in what the person
 refused:
 
 - **A host names itself wherever its person has not said no**: in a space
@@ -153,7 +194,8 @@ refused:
 - **A device writes the list when it has something to say.** Joining a
   space with no host to name leaves the list unset, in a relationship or a
   group alike: an empty list written then would look like a no, and say
-  nothing.
+  nothing. The join is then an entry with no ops
+  ([spaces.md](spaces.md#holding-a-space)).
 - **An act that cannot be finished is finished later, by the same
   device.** Naming a host takes a token registered with it. Where the host
   cannot be reached when the person joins or says yes, the device keeps
@@ -230,7 +272,7 @@ A device that can receive connections from outside its own network, through
 a port its router gave it, a forwarded port or a public address, says in its
 device node that it is its person's host, with a mailbox where it has room,
 at those addresses ([above](#a-persons-own-host)), and names itself in its
-person's reach nodes as a host ([D72](../decisions.md)). It is named as any
+person's reach nodes as a host ([D72](../decisions.md#d72-a-device-that-can-be-reached-names-itself-as-a-host)). It is named as any
 host is, with endpoints, its static key and a token, and like any entry it
 promises nothing: others try it, use it when it answers and nothing serves
 them better, and otherwise use another host or none. At times it is the best
@@ -249,7 +291,7 @@ there is.
   Nothing is written only to reorder them.
 - **Only on its person's own networks.** It names an outside address only
   while it is on a network its person has said is theirs
-  ([D76](../decisions.md)). Software asks quietly, in a notice and in its
+  ([D76](../decisions.md#d76-a-device-asks-a-router-and-names-itself-only-on-its-persons-networks)). Software asks quietly, in a notice and in its
   network settings, "Is this your network?"; no is the default, and a
   question not answered is a no. So is a yes written at the same moment as
   a no, until the person says yes again. The answer is kept in the person's
@@ -288,18 +330,22 @@ there is.
   concluded while the device is on another network.
 - **Its device node says it.** The device node is the one record that
   this device is its person's host with a mailbox: software counts it as
-  the person's always-on device (not a restore point, and not on the
-  recovery sheet) and offers it, with mail, to those the person hosts, for
+  the person's always-on device, meaning one reached from outside that
+  keeps their mail, whether or not it helps others now (not a restore
+  point, and not on the recovery sheet) and offers it, with mail, to those the person hosts, for
   as long as the node says so. Taking itself out clears fields 4 to 6
   there, and it drops back to a device reached only through its own
   sessions.
-- **Where.** Unasked, it SHOULD name itself only in spaces where every
-  other member is a trusted contact: the address is a home address, and
-  only a trusted contact gets a session with it. Anywhere else it is the
+- **Where.** Unasked, it SHOULD name itself only in a relationship with a
+  trusted contact: the address is a home address, and only a trusted
+  contact gets a session with it. Anywhere else it is the
   person's choice, as for any host, and software says who will learn the
   address. A person may offer a rough service that way, at their own risk,
   for the good of friends and family. As for any host, a device never
-  names itself where its person said no.
+  names itself where its person said no. Where it named itself unasked,
+  and that contact stops being trusted, it takes itself out of that
+  space's list at once, and gives no new address
+  or token there ([D163](../decisions.md#d163-six-host-and-contact-readings)).
 - **When it writes a new address** it also deposits the reach node in its
   contacts' mailboxes, as for a change of hosts (above).
 
@@ -323,8 +369,10 @@ token it gave out when:
 - its person leaves the space: every token it gave out there
   ([spaces.md](spaces.md#members-and-roles));
 - its person [refuses](contact.md#who-a-person-knows) someone who holds
-  it: it registers a fresh token, sets it in its reach node there, and
-  revokes the old one at once. The other members learn the new one as
+  it: in every space the refused person shares with others, it registers a
+  fresh token, sets it in its reach node there, and revokes the old one at
+  once; in the relationship with them, it only revokes, since a fresh token
+  there would go straight back to them ([D163](../decisions.md#d163-six-host-and-contact-readings)). The other members learn the new one as
   they learn any write ([notices](sync.md#notices));
 - it is being abused: at once, in the same way.
 
@@ -337,11 +385,18 @@ and the members who follow first reach those who have not yet with them.
 Every service message is a record whose key 0 is its **op** within that
 service. Each request is answered on the same stream by exactly one reply,
 in order. An error reply is `{0: 0, 1: code}`, with codes 1 not permitted,
-2 full, 3 unknown, and 4 malformed.
+2 full, 3 unknown, and 4 malformed ([D163](../decisions.md#d163-six-host-and-contact-readings)):
+
+| Code | Given for |
+|---|---|
+| 1 not permitted | no usable token, or a requester the op is not for |
+| 2 full | busy, a quota or the day's relay bytes used up, or asked again too soon |
+| 3 unknown | an op not known, or a device, label or object that is not there |
+| 4 malformed | a field missing, or of the wrong type |
 
 ## Mailbox
 
-A mailbox holds **envelopes**: sealed messages of at most 1024 bytes, waiting
+A mailbox holds **envelopes**: sealed messages of one of two sizes, waiting
 for the owner to collect them. Envelopes carry notice of change: a small
 space entry, a heads message, or an updated reach node. Bulk data never
 enters a mailbox.
@@ -349,7 +404,9 @@ enters a mailbox.
 ### Envelopes
 
 An envelope is `{0: 11, 1: epoch id (16), 2: nonce (24), 3: ciphertext}`,
-at most 1024 bytes encoded. The ciphertext is XChaCha20-Poly1305 under
+3,141 or 4,165 bytes encoded, since its plaintext is padded (below); a host
+refuses a deposit of any other size with error 4. The ciphertext is
+XChaCha20-Poly1305 under
 `derive("mailbox", epoch key)`, where the epoch is the one named in field 1,
 of the space the token belongs to. The owner knows the space from the token,
 and the epoch from field 1.
@@ -360,6 +417,25 @@ The plaintext is an **envelope payload**:
 |---|---|
 | 0 | kind = 7 |
 | 1 | a sealed entry, or a heads message ([sync.md](sync.md#notices)) |
+
+**Padding.** The plaintext is the payload's encoding followed by zero
+bytes, to exactly 3,072 or 4,096 bytes, so that an envelope's size does not
+tell a mailbox host the space's suite ([D189](../decisions.md#d189-envelopes-are-padded-stored-entries-are-not)). The size is the smaller of the
+two that is at least both:
+
+- the payload's length, and
+- for a sealed entry, the payload's length less the length of the
+  encoded signature records of the entry it seals, plus 2,560 bytes: a
+  reserve that every signature record of this base's suites fits.
+
+An entry for which neither size serves goes as a heads message instead; a
+heads message longer than 4,096 bytes is not sent by mailbox. An owner
+device that opens an envelope whose plaintext is not exactly that size,
+the smaller of the two whenever the smaller serves, or whose padding holds
+a byte other than zero, finds it malformed and drops it. The length of the
+signature records is the sum of each record's encoding
+([D203](../decisions.md#d203-five-readings-from-the-third-node-round)). Stored entries are not padded: a storage host can tell suites apart by
+entry size, and is most often the person's own device.
 
 ### Operations
 
@@ -380,18 +456,24 @@ later.
 
 Sequences are per served identity and increase by one per envelope. The host
 deletes an envelope once every owner device that has fetched within the
-retention period has acknowledged it, or when the retention period ends.
+retention period has acknowledged it, or when the retention period ends:
+the grant's field 6, and for a host of the person's own, 30 days
+([above](#a-persons-own-host)).
 
 ### What a mailbox learns
 
 How many envelopes arrive under each token, their sizes, when, and when the
 epoch changes. Not who sent them, which space they concern, or what they
-contain.
+contain. A token holder that deposits, asks `connect` with its token, or
+relays needs no name for it, and its session MAY carry no device claim
+([link.md](link.md#identity-binding)); only fetching the token's space
+needs one ([Storage](#storage)). An owner device still tells a trusted
+contact's device in `incoming` by its static key.
 
 ### The worst case
 
 A person's worst-case unsolicited inbound traffic is: tokens issued × quota
-× 1 KiB. It is bounded, attributable to a specific token, and revocable
+× 4.1 KB, the larger envelope. It is bounded, attributable to a specific token, and revocable
 token by token. There is no stranger in that formula.
 
 ## Rendezvous
@@ -402,24 +484,29 @@ other's address at the same moment. A host does that.
 | Op | Request | Reply | Who |
 |---|---|---|---|
 | 1 | present: `{0: 1, 1: local addresses}` | `{0: 1}` | owner device, while awake |
-| 2 | connect: `{0: 2, 1: token}`, `{0: 2, 2: device signing key}`, or `{0: 2, 2: device signing key, 3: identity id}` | `{0: 2, 1: list of {1: static X25519 key, 2: observed address, 4: local addresses}}` | token holder, or owner device |
+| 2 | connect: `{0: 2, 1: token}`, `{0: 2, 2: fingerprint of the key of the device to reach}`, or `{0: 2, 2: fingerprint of the key of the device to reach, 3: identity id}` | `{0: 2, 1: list of {1: static X25519 key, 2: observed address, 4: local addresses}}` | token holder, or owner device |
 | 3 | incoming: `{0: 3, 1: static X25519 key, 2: observed address, 3: token or absent, 4: local addresses}` | (none) | sent by the host to owner devices, or by a contact's device that helps |
-| 4 | addresses: `{0: 4, 1: list of {1: device signing key, 2: list of endpoints}}` | (none) | between a person's own devices |
+| 4 | addresses: `{0: 4, 1: list of {1: fingerprint of the device's key, 2: list of endpoints}}` | (none) | between a person's own devices |
 | 5 | answer: `{0: 5, 1: static X25519 key, 2: agrees (bool)}` | (none) | owner device, to `incoming` |
 
-- On `connect`, the host sends `incoming` to each present owner device, with
-  the requester's static key, and the address **the host observed** only if
+- Field 2 names the one device the requester wants, as in `relay`: the
+  session's device claim already says who asks. A request with field 2 is
+  about that device alone. The host tells no other device of it, and
+  replies with that device or with nothing; to look for several, a device
+  asks once for each ([D151](../decisions.md#d151-connect-names-the-device-to-reach)).
+- On `connect`, the host sends `incoming` to each present owner device the
+  request is about (with a token, all of them), with the requester's static key, and the address **the host observed** only if
   the requester is the owner's own device. An owner device agrees in `answer`
   if the token is active and the requester is a device of a trusted contact who
   [may reach it directly](contact.md#who-a-person-knows). It may also apply its
   own rate limits. Anything but a yes within a second is a no.
 - The host replies with the static key and observed address of each owner
-  device that agreed, or that is present if the requester is one of them, and
-  then sends the requester's address to those it named, in a second `incoming`
+  device that agreed, or, to an owner device, of the one it named if that is
+  present, and then sends the requester's address to those it named, in a second `incoming`
   that now has field 2. A device says nothing
   of whether another is online until that device has agreed. Local addresses
   reported in `present` are passed between devices of the same identity, and to
-  a requester whose observed address equals that owner device's, since they are
+  a requester whose observed IP address, the port aside, equals that owner device's, since they are
   then behind the same router and already share a network.
 - Both sides then send initiations to the addresses they were given. The
   first session to complete wins. If none completes within three seconds,
@@ -437,7 +524,7 @@ an owner's device at a third party.
 
 | Op | Request | Reply | Who |
 |---|---|---|---|
-| 1 | relay: `{0: 1, 1: token, 2: signing key of the device to reach}` or `{0: 1, 2: signing key of the device to reach}` | `{0: 1, 1: channel (u32)}` | token holder, or owner device |
+| 1 | relay: `{0: 1, 1: token, 2: fingerprint of the key of the device to reach}` or `{0: 1, 2: fingerprint of the key of the device to reach}` | `{0: 1, 1: channel (u32)}` | token holder, or owner device |
 | 2 | relayed: `{0: 2, 1: channel, 2: static X25519 key of the peer}` | (none) | sent by the host to the owner device |
 
 A token holder may name only a device that agreed to it in `answer` within the
@@ -478,9 +565,10 @@ without one.
   found out for itself comes first.
 - A device also helps its own devices reach the trusted contacts' devices it
   has a direct session with. Asked `connect` with field 3, a contact's
-  identity id, it replies with those of the contact's devices, and tells each
-  of them, in `incoming` with the asker's static key and the address it
-  observed, that a device of the same person is looking for it. `relay` may
+  identity id, it replies with the device field 2 names, if that is one of
+  the contact's devices it has a direct session with, and tells it, in
+  `incoming` with the asker's static key and the address it observed, that
+  a device of the same person is looking for it. `relay` may
   name one of them too. A device takes such an `incoming` only from a trusted
   contact's device, and only for another device of that same person, so a
   helper can aim nobody at a third party, and learns nothing it would not see
@@ -511,9 +599,12 @@ A device **helps others** while it is plugged in and its network is not
 metered. Nothing else about a device decides it: not what kind of device it
 is, nor whether it is a host. A host's part is to be reachable, through a
 forwarded port or a public address, and that is all it has that other devices
-lack. A device says in its own device node whether it is **always on**, which
-is whether it helps others now, so that its person's other devices can tell
-([Hosting a contact](#hosting-a-contact)).
+lack. A device says in its own device node, field 3, whether it helps others
+now, so that its person's other devices can tell
+([Hosting a contact](#hosting-a-contact)). That is all field 3 says: not
+that the device can be reached from outside, which is a host's, nor that it
+starts before anyone signs in, which is the device's own setting
+([crypto.md](crypto.md#secrets-at-rest), [D147](../decisions.md#d147-secrets-are-kept-under-a-key-the-platform-protects)).
 
 A device that helps others relays for its person's devices
 ([above](#help-from-a-persons-own-devices)) and carries its groups' calls
@@ -544,7 +635,7 @@ hold nothing open between them that neither uses.
 ## Hosting a contact
 
 Any trusted contact can be hosted by another, on the devices of the host's
-person that help others, each giving what it can ([D87](../decisions.md)).
+person that help others, each giving what it can ([D87](../decisions.md#d87-a-trusted-contact-can-be-hosted-for-reach)).
 The host's person offers in the relationship the two share; the other says
 yes there; either ends it there, at any time. A device that can be reached
 from outside its network gives the person hosted what a host of their own
@@ -557,9 +648,9 @@ holds none of their data.
 - **The offer** is a host offer node in the relationship
   ([profiles.md](profiles.md#relationship)), with a host serving node under
   it for each device that serves. Any of the person's devices may make it.
-  A device can serve while it is always on or a host of the person's. It is
-  **always on** while it [helps others](#devices-that-help), and says so
-  itself, in field 3 of its own device node
+  A device can serve while it [helps others](#devices-that-help) or is a
+  host of the person's. Whether it helps others now it says itself, in
+  field 3 of its own device node
   ([profiles.md](profiles.md#account)), written when that changes, so that
   its person's other devices can tell; a host is one that
   [names itself](#a-device-that-can-be-reached-names-itself), or a host by
@@ -620,7 +711,7 @@ holds none of their data.
   token it registered there, wherever the list does not name it yet: only
   where every other member is a trusted contact, since it is someone else's
   home address, and never where the person said "no hosts here", or "not
-  this host here" for it ([D75](../decisions.md)). Two devices naming it at
+  this host here" for it ([D75](../decisions.md#d75-a-persons-own-devices-read-their-no-from-the-account)). Two devices naming it at
   the same moment leave a list that holds both, as for any host. When the
   hosting ends, a serving device is dropped, or it keeps no mailbox for
   them any longer, the person's devices take it out of every list that
@@ -636,8 +727,8 @@ holds none of their data.
   day. Every serving device also helps the person's devices to each other
   as their own devices do ([above](#help-from-a-persons-own-devices)): a
   device of theirs present there may ask `connect` with no token and no
-  field 3, and is told of their other devices present there, and they of
-  it, in `incoming`; and `relay` with no token, naming one of them, within
+  field 3, naming another of theirs, and is told of it if it is present
+  there, and it of the asker, in `incoming`; and `relay` with no token, naming one of them, within
   the same relay bytes. A device takes such an `incoming` from a trusted
   contact's device that hosts its person, only for a device of its own
   person's, and asks its hosts so as it asks its own devices. Its own
@@ -653,7 +744,7 @@ holds none of their data.
   session where it keeps one: a serving device cannot open an envelope, as
   their own host can. They dial one reachable from outside at its
   endpoints; one with no endpoints is their anchor and keeps the session
-  they or it opened ([D86](../decisions.md)), and they dial it only as they
+  they or it opened ([D86](../decisions.md#d86-every-device-keeps-a-known-way-to-its-trusted-contacts)), and they dial it only as they
   dial any trusted contact's device.
   A phone on battery spends no radio wakeups on this. The serving device is
   its [anchor](#devices-that-help) and keeps the session alive, and when an
@@ -679,8 +770,24 @@ Sets are reconciled, fetched, and filled with the ordinary
 [sync service](sync.md): owner devices for any label, and token holders for the
 owner's identity log. Without that log, a holder could not judge what the
 owner's devices write, and two people with only tokens between them have no
-other way to get it. Only owner devices may send `objects`. The storage
-service manages the sets:
+other way to get it. Only owner devices may send `objects`.
+
+**A token is a ticket, not a membership.** It lets a space's members be
+heard at the owner's host, and nothing in it says who holds it: every
+member is given the same one, and it outlasts a removal by succession. So
+a host that is a device of the owner's own, and holds the space a token was
+given in, MAY also serve a token holder that space and whatever succeeds
+it, but only to a device whose [device claim](link.md#identity-binding)
+names a member the host holds as current there: not removed, not left, not
+[ambiguous](spaces.md#authors) from its cut, and not someone a frozen
+member added whom the host would wrap for no one
+([spaces.md](spaces.md#a-member-who-can-no-longer-be-trusted)). It judges
+that on each request, against the space as it holds it then. Any other
+token holder, one whose session carries no device claim included, gets
+the owner's identity log alone
+([D150](../decisions.md#d150-a-token-is-heard-membership-is-served)).
+
+The storage service manages the sets:
 
 | Op | Request | Reply | Who |
 |---|---|---|---|
@@ -688,10 +795,11 @@ service manages the sets:
 | 2 | list: `{0: 2}` | `{0: 2, 1: list of {1: label, 2: count, 3: bytes}}` | owner device |
 | 3 | retired ([D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)) | | |
 | 4 | retired | | |
-| 5 | prove: `{0: 5, 1: root signing key, 2: signature}` | `{0: 5, 1: identity id}` | restore (below) |
+| 5 | prove: `{0: 5, 1: root key, the whole 64 bytes, 2: root signature (7920)}` | `{0: 5, 1: identity id}` | restore (below) |
 
 A friend fetches a photo shared with them from a device of the sharer's,
-such as their always-on one, not from a host the sharer chose: a host serves
+such as one that is theirs and reached from outside, not from a host the
+sharer chose: a host serves
 chunks only to its owner's devices ([sync.md](sync.md#blob-transfer)).
 
 ### Restore
@@ -710,35 +818,72 @@ it ignores case and separators, and takes `o` as 0, and `i` and `l` as 1.
    ciphertext, since it does not yet know the host's ML-KEM key. The host
    accepts this handshake only for the post-quantum rekey and `prove`, and
    closes the session if the first request is anything else.
-3. `prove` carries the root signing key and its signature over
-   `"cardinal restore" || h`, where `h` is the session's handshake hash. The
+3. `prove` carries the whole root key and a root signature under the
+   context `cardinal 2 restore` over `h`, the session's handshake hash
+   ([crypto.md](crypto.md#context-strings)), 7,994 bytes encoded
+   (computed). The
    host finds a served identity in whose log that root key is effective, and
    replies with its id. From then on the session is an owner session. A
    `prove` that fails is answered with error 1; the host may let the device
    try again for a short while, and then closes the session.
 4. The device fetches the identity log by its label, appends an entry signed
    by the root that adds itself as an admin, with its proof of possession,
-   and sends it with `objects`.
-5. It opens the latest recovery wrap with the recovery private key
-   ([identity.md](identity.md#data-recovery)), lists the labels, and opens
-   each set until it finds the account space. The account space records
-   everything else: other hosts, labels, spaces, and contacts.
+   and sends it with `objects`; then, as any device added, it lists its
+   [space keys](identity.md#space-keys), each in an entry of its own.
+5. From then on it is one of the person's devices, and the host, a
+   [restore point](#a-persons-own-host) and so one of them too, syncs with
+   it as with any. It opens the latest recovery wrap with the recovery
+   private key ([identity.md](identity.md#data-recovery)), and with it the
+   account space, which the host holds as any of the person's devices
+   does. The account space records everything else: other hosts, spaces,
+   and contacts.
 
 A device restored through guardians needs no sheet and no host
-([D80](../decisions.md)). It holds the new root key named in the
+([D80](../decisions.md#d80-guardians-give-back-the-account-and-a-recovery-keeps-no-old-key)). It holds the new root key named in the
 `recover` entry, and gets everything through its helper's relationships
 with the guardians' personas ([identity.md](identity.md#how-guardians-act)):
 the person's log with the `recover` and the guardians' confirmations, the
 shares, the sealed account and the relationship spaces the guardians share
 with the person. It rebuilds the guardian key from the shares, opens the
 newest recovery wrap made to it, adds itself as an admin, and opens the
-account; then, as in step 5, the account records everything else. A
+account; then, as in step 5, the account records everything else. It asks
+each contact the account lists for every space the account lists that it
+does not hold, other than its [journal](profiles.md#journal), which
+no contact holds, and its relationships with other contacts, of which
+that contact is no member and whose ids it is not told
+([D232](../decisions.md#d232-a-recovered-device-does-not-ask-a-contact-for-another-contacts-relationship)),
+since its hosts serve it nothing yet and the offers that
+would point to those spaces wait for the person's
+[review](spaces.md#after-a-loss-the-person-reviews-each-space); a contact
+gives what it holds as a member
+([D228](../decisions.md#d228-a-recovered-device-asks-its-contacts-for-its-spaces)). A
 recovery keeps no old key, so the person's hosts are removed with the rest:
 software ends with "Pair your other devices again", listing the devices
 and hosts the account remembers, and each comes back by
-[pairing](contact.md#pairing), as a new device does. Until a host is
+[pairing](contact.md#pairing), as a new device does, keeping what it
+holds ([D268](../decisions.md#d268-a-removed-device-pairs-again-and-keeps-its-spaces)). Until a host is
 paired again, it serves nobody for the person, and what was left in its
 mailbox waits for it.
+
+A contact's devices answer only keys they know
+([link.md](link.md#handshake)), and learn the new device's only from the
+person's log, which the guardians give to nobody but the person's devices.
+So a contact who shares no group with someone already back in touch may
+never hear from the new device. Software lists every contact of the
+returned account, each with the name of the person's device that recorded
+them, and offers beside each an invitation, sent by any means, which
+[reaches them again](contact.md#accepting), a request to a contact already
+reached to [introduce](contact.md#introductions) them
+([D244](../decisions.md#d244-a-person-may-ask-a-contact-to-reintroduce-them)),
+and a refusal. A contact
+leaves the list once a session with one of their devices opens here, or
+once refused. Every contact is listed, since nothing tells apart one a
+thief recorded during the guardians' delay: the person sends each
+invitation themselves, to someone they know
+([D242](../decisions.md#d242-after-a-recovery-software-lists-every-contact-to-reach-again)).
+A guardian is listed too: the new device meets only their persona, and
+neither side knows where the other's devices are until an invitation, a
+shared group or the local network tells them ([D296](../decisions.md#d296-readings-from-node-round-1217e)).
 
 ## Staying reachable
 
@@ -877,7 +1022,7 @@ order, stopping when it has one with each:
 ## Local discovery
 
 On a local network, a person's devices find each other without any host,
-and so do trusted contacts ([D74](../decisions.md)).
+and so do trusted contacts ([D74](../decisions.md#d74-trusted-contacts-find-each-other-nearby-by-a-secret-in-the-reach-node)).
 
 A person may turn local discovery off on a device. It then neither
 advertises nor looks on any network, for a

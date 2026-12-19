@@ -2,6 +2,7 @@
 whatever happens.
 
     python3 model/fuzz.py [identity-cases] [space-cases] [seed] [web-cases] [honest-cases]
+                          [suite-cases]
     python3 model/fuzz.py --digest [cases] [seed]
 
 Identity histories mix honest work with a thief who steals the phrase or a
@@ -24,7 +25,8 @@ the owner, or one of the two members of a space with no owner. Others add,
 leave, name successors and write genesis ops in any order with any parents;
 thieves hold other members' keys and write as them with old parents and old
 heads; a stranger who was never a member does the same; devices are removed
-in identity logs; keep ops; and a member who becomes frozen.
+in identity logs; keep ops; a member who becomes frozen; and a guarded
+member whose phrase a thief holds, contested, and perhaps recovered.
 
 Properties checked:
 
@@ -60,7 +62,30 @@ Properties checked:
      an entry of the same author under another key, whose signature counts;
      and a succeed among them was kept;
   S  at most one successor stands, the smallest id the owner named in a
-     valid entry; a space with no owner never ends.
+     valid entry; a space with no owner never ends;
+  C  the cut (D146): an identity has a cut if and only if it is contested
+     or frozen; for a causally closed subset S1 of S with the same applied
+     recoveries, a head past the cut in S1 is past it in S; and no space
+     entry whose signature counts cites a head past its author's cut.
+
+Suite histories (suite_history) have an owner, Ana, who succeeds her space
+ordinarily or by suite moves, and a forger who breaks suite 1 at a random
+step (see suite_history). Devices hold the whole world or random parts of
+it, have the suites 1, 2, 3 or only 1 and 2, and walk from the earliest
+space as world.walk does. The honest entries alone say where a walk should
+end. Checked under M1-M4 with condition 2 read as "some valid succeed"
+(failures count), and, for comparison only, under the spec's "each" and
+under the rules before M1-M4:
+
+  F  the forger changes nothing: when the honest walk passes a suite move
+     the device can check, the walk with everything the forger wrote is
+     the same walk;
+  G  after a move, a walk follows no space the forger made;
+  V  two devices that hold every honest entry and different parts of what
+     the forger wrote end in the same space, when a move is passed;
+  U  with the same identity logs, more honest space entries never take
+     away a move the walk passed;
+  D  a walk is the same however the entries are ordered.
 
 For guardian webs, D also covers the order in which identities are
 evaluated, and every evaluation must terminate without the same evaluation
@@ -73,8 +98,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datalog import check  # noqa: E402
+import world as W  # noqa: E402
 from world import (Builder, Entry, World, PROGRAMS, ancestry, evaluate_identity,  # noqa: E402
-                   evaluate_space, may_confirm)
+                   evaluate_space, genesis_shape, genesis_suite, is_move, may_confirm, view,
+                   walk)
 
 
 class Failure(Exception):
@@ -123,6 +150,11 @@ def identity_history(rng):
     thief = set()
     thief_entries = set()
     n = [0]
+    algs_on = rng.random() < 0.5                       # keys of other algorithms
+    algof = {}                                         # key -> algorithm, if not A1
+
+    def addop(k, p):
+        return ("add", k, p) + ((algof[k],) if k in algof else ())
 
     def nid(p):
         n[0] += 1
@@ -152,23 +184,27 @@ def identity_history(rng):
         thief.add("R0")
         rec = b.write("I", nid("r"), "N0", [("recover", "N0", ("A0",), "I")], ["I"])
         for g in gs[:2]:
-            b.write(g, nid("c"), "a" + g, [("confirm", rec)])
+            b.write(g, nid("c"), "r" + g, [("confirm", rec)])
         owner["root"] = "N0"
         op = ("policy", "I", (), 0) + (("N0",) if rng.random() < 0.7 else ())
         drop = b.write("I", nid("s"), "N0", [op])
         for g in gs[:2]:
-            b.write(g, nid("c"), "a" + g, [("confirm", drop)])
+            b.write(g, nid("c"), "r" + g, [("confirm", drop)])
         x = b.write("I", nid("t"), "R0", [("policy", drop, gs, 2)],
                     rng.choice([[drop], b.heads("I")]))
         thief_entries.add(x)
 
     for _ in range(rng.randint(6, 20)):
+        if algs_on and rng.random() < 0.15:
+            alg_action(b, rng, "I", nid, owner, thief, thief_entries, algof, honest_parents,
+                       old_parents, gs)
+            continue
         a = rng.random()
         if a < 0.08:                                   # owner adds a device
             if rng.random() < 0.15:                    # or names a key a second time
                 k = rng.choice(owner["devices"] + [owner["admin"]])
                 b.write("I", nid("e"), owner["root"] if rng.random() < 0.5 else owner["admin"],
-                        [("add", k, rng.choice([1, 2]))],
+                        [addop(k, rng.choice([1, 2]))],
                         honest_parents() if rng.random() < 0.6 else old_parents())
                 continue
             d = nid("D")
@@ -225,18 +261,24 @@ def identity_history(rng):
                 pol = rng.choice(policies())
                 ops = [("policy", pol, (), 0, k)]
             elif kind < 0.92:                          # name a key again, at another power
-                ops = [("add", rng.choice([owner["admin"]] + owner["devices"] + sorted(thief)),
-                        rng.choice([1, 2]))]
+                ops = [addop(rng.choice([owner["admin"]] + owner["devices"] + sorted(thief)),
+                             rng.choice([1, 2]))]
             else:
                 ops = [("sek",)]
+            if rng.random() < 0.1:                     # not written as its table says
+                ops[0] = ("misshapen", ops[0])
             b.write("I", x, k, ops, old_parents() if rng.random() < 0.7 else b.heads("I"))
             thief_entries.add(x)
         elif a < 0.64:                                 # someone starts a recovery
             nroot = nid("N")
             keep = tuple(k for k in [owner["admin"]] + owner["devices"] if rng.random() < 0.5)
+            if algs_on and thief and rng.random() < 0.2:   # keeps a key it should not
+                keep += (rng.choice(sorted(thief)),)
             pol = rng.choice(policies())
             par = honest_parents() if rng.random() < 0.7 else old_parents()
             ops = [("recover", nroot, keep, pol)]
+            if rng.random() < 0.05:                    # without its link or recovery key
+                ops = [("misshapen", ops[0])]
             if rng.random() < 0.1:                     # a decision with company
                 ops.append(rng.choice([("add", nid("K"), 1), ("recover", nid("N"), (), pol)]))
             b.write("I", nid("r"), nroot, ops, par)
@@ -246,7 +288,8 @@ def identity_history(rng):
             g = rng.choice(gs)
             ds = decisions()
             d = rng.choice(ds[-3:] if rng.random() < 0.7 else ds)
-            signer = rng.choice(["a" + g, "d" + g])
+            # mostly the guardian's root; a device or admin key's counts for nothing
+            signer = "r" + g if rng.random() < 0.8 else rng.choice(["a" + g, "d" + g])
             glog = [x for x, e in b.w.entries.items() if e.log == g]
             par = b.heads(g) if rng.random() < 0.7 else [rng.choice(glog)]
             b.write(g, nid("c"), signer, [("confirm", d)], par)
@@ -255,12 +298,350 @@ def identity_history(rng):
             b.write(g, nid("g"), "a" + g, [("rem", "d" + g)])
         else:
             b.write("I", nid("k"), owner["admin"], [("sek",)], honest_parents())
+    b.thief = thief
     return b
 
 
+def alg_action(b, rng, log, nid, owner, thief, bad, algof, honest_parents, old_parents, gs):
+    """Keys of other algorithms (D183): the owner adds keys of a newer one,
+    A2, and writes with them; a thief names keys of A9, an algorithm it made
+    up, or of A2, from any key it holds, with any parents, and then writes
+    with them as with any key it holds; a guardian adds a key of A2 to its own log, so
+    that what it confirms later comes from a log a device may hold."""
+    c = rng.random()
+    if c < 0.35:                                       # the owner adds a newer key
+        u = nid("U")
+        algof[u] = "A2"
+        signer = owner.get("admin") or owner["devices"][0]
+        b.write(log, nid("e"), signer, [("add", u, rng.choice([1, 2]), "A2")],
+                honest_parents())
+        owner["devices"].append(u)
+    elif c < 0.5:                                      # and writes with it
+        mine = [k for k in owner["devices"] if algof.get(k) == "A2"]
+        if not mine:
+            return
+        u = rng.choice(mine)
+        ops = rng.choice([[("add", nid("D"), 1)], [("rem", rng.choice(owner["devices"]))],
+                          [("sek",)], [("spacekey", u, "S2")]])
+        b.write(log, nid("e"), u, ops, honest_parents())
+    elif c < 0.85 and thief:                           # a thief names a made-up algorithm
+        k = rng.choice(sorted(thief))                  # or a real newer one
+        u = nid("X")
+        algof[u] = "A9" if rng.random() < 0.6 else "A2"
+        x = b.write(log, nid("t"), k, [("add", u, rng.choice([1, 2]), algof[u])],
+                    old_parents() if rng.random() < 0.6 else b.heads(log))
+        thief.add(u)
+        bad.add(x)
+    elif gs:                                           # a guardian adds a newer key
+        g = rng.choice(gs)
+        u = nid("u" + g)
+        b.write(g, nid("g"), "a" + g, [("add", u, 1, "A2")])
+
+
+LACKS = frozenset({"A1"})                              # a device with only the base's
+HAS2 = frozenset({"A1", "A2"})                         # one that also has A2
+ALG_KEYS = ("valid", "in_effect", "effective", "effective_at", "root_eff", "current_key",
+            "frozen", "contested", "cut", "past_cut", "removed_at", "kpow", "applied")
+
+
+def algs_of(w, ident):
+    """Each key's algorithm, from the add_keys of its log."""
+    out = {}
+    for e in w.entries.values():
+        if e.log == ident:
+            for op in e.ops:
+                if op[0] == "add" and op[2] < 3:
+                    out[op[1]] = W.key_alg(op)
+    return out
+
+
+def hold_reason(w, ident, ids, algs, depth=0):
+    """T: why a device lacking `algs` may hold the log, as a device that has
+    every algorithm sees it, or None."""
+    ids = frozenset(ids)
+    full = evaluate_identity(w, ident, ids)
+    lack = {k for k, a in algs_of(w, ident).items() if a not in algs}
+    valid = {x for (x,) in full["valid"]}
+    for x in valid:
+        if any(op[0] == "add" and op[1] in lack for op in w.entries[x].ops):
+            return f"valid {x} adds a key of an algorithm it lacks"
+    for (d,) in full["applied"]:
+        if any(op[0] == "recover" and set(op[2]) & lack for op in w.entries[d].ops):
+            return f"recovery {d} keeps a key of an algorithm it lacks"
+    for (d,) in full["in_effect"]:
+        if w.entries[d].signer in lack:
+            return f"decision {d} in effect is signed by a key it cannot check"
+    kpow = dict(full["kpow"])
+    for x in ids:
+        e = w.entries[x]
+        if (e.log == ident and kpow.get(e.signer) == 2
+                and (e.signer, x) in full["effective_at"]
+                and any(op[0] == "rem" and op[1] in lack for op in e.ops)):
+            return f"{x} by an admin in effect removes a key of an algorithm it lacks"
+    for c in ids:
+        e = w.entries[c]
+        if e.log != ident and any(op[0] == "confirm" and op[1] in ids
+                                  and w.entries[op[1]].log == ident for op in e.ops):
+            past = w.closure([c])
+            if evaluate_identity(w, e.log, past, algs)["unjudged"]:
+                why = hold_reason(w, e.log, past, algs, depth + 1)
+                if why:
+                    return f"guardian {e.log}: {why}"
+    return None
+
+
+def check_algs(w, ident, rng, stats, subsets=2):
+    """L and T for devices lacking A2 or A9, in the whole and in closed
+    subsets, and D for them."""
+    full_ids = frozenset(w.entries)
+    for algs in (LACKS, HAS2):
+        name = "lacks A2" if algs == LACKS else "has A2"
+        sets = [full_ids] + [closed_subset(w, rng, [ident]) for _ in range(subsets)]
+        for n, ids in enumerate(sets):
+            r = evaluate_identity(w, ident, ids, algs)
+            full = evaluate_identity(w, ident, ids)
+            where = "whole" if n == 0 else "subset"
+            if r["unjudged"]:
+                why = hold_reason(w, ident, ids, algs)
+                need(why is not None, "T", f"{name}, {where}: held with no reason a device "
+                     "with the algorithm sees")
+                stats["alg_held"] += 1
+            else:
+                for k in ALG_KEYS:
+                    need(r[k] == full[k], "L", f"{name}, {where}: {k} differs: "
+                         f"{sorted(r[k] ^ full[k]) if isinstance(r[k], set) else r[k]}")
+                stats["alg_judged"] += 1
+                if any(a not in algs for a in algs_of(w, ident).values()):
+                    stats["alg_judged_unknown"] += 1
+        w2 = reorder(w, rng)
+        r2 = evaluate_identity(w2, ident, frozenset(w2.entries), algs)
+        r = evaluate_identity(w, ident, full_ids, algs)
+        need(r["unjudged"] == r2["unjudged"], "D", f"{name}: unjudged differs with entry order")
+        for k in ALG_KEYS:
+            need(r[k] == r2[k], "D", f"{name}: {k} differs with entry order")
+
+
+def check_forged(b, rng, stats):
+    """Signatures a device cannot check. A forger who does not hold U, a key
+    of A2 named in the log, writes entries whose signature records name U.
+    A device with A2 rejects them; one without keeps them as signing
+    nothing, and never builds on them. With `stolen` the forger also holds
+    the private keys the thief stole, so its add_keys of them carry good
+    proofs; otherwise it adds only keys of A2, whose proofs that device
+    cannot check either. L: the device without A2 holds the log or judges
+    every entry both devices hold as the device with A2 does."""
+    w = b.w
+    algof = algs_of(w, "I")
+    us = sorted(k for k, a in algof.items() if a == "A2")
+    if not us:
+        return
+    honest = frozenset(w.entries)
+    anc = anc_of(w, "I")
+    thief = sorted(getattr(b, "thief", ()))
+    stolen = bool(thief) and rng.random() < 0.5
+    forged = []
+    for _ in range(rng.randint(1, 3)):
+        u = rng.choice(us)
+        named = [x for x, e in w.entries.items() if e.log == "I" and any(
+            op[0] == "add" and op[1] == u for op in e.ops)]
+        after = [x for x, e in w.entries.items() if e.log == "I"
+                 and any(n == x or n in anc.get(x, ()) for n in named)]
+        par = [rng.choice(after)]
+        c = rng.random()
+        if c < 0.3:
+            ops = [("add", rng.choice(us), rng.choice([1, 2]), "A2")]
+        elif c < 0.45:
+            ops = [("add", f"F{len(forged)}{rng.randint(0, 999)}", rng.choice([1, 2]), "A2")]
+        elif c < 0.7 and stolen:
+            k = rng.choice(thief)
+            ops = [("add", k, rng.choice([1, 2])) + ((algof[k],) if k in algof else ())]
+        elif c < 0.8:
+            ops = [("rem", rng.choice(sorted(algof)))]
+        elif c < 0.9:
+            ops = [("policy", "I", ("G1", "G2"), 2)]
+        else:
+            ops = [("sek",)]
+        x = f"forged{len(forged)}"
+        b.w.put(Entry(x, "I", tuple(par), u, tuple(ops)), "identity")
+        forged.append(x)
+        anc = anc_of(w, "I")
+    lacking = evaluate_identity(w, "I", frozenset(w.entries), LACKS)
+    has = evaluate_identity(w, "I", honest, HAS2)
+    stats["forged"] += len(forged)
+    if lacking["unjudged"] or has["unjudged"]:
+        stats["forged_held"] += 1
+        return
+    # entries both hold, and keys the honest entries name
+    common = honest | {op[1] for x in honest for op in w.entries[x].ops
+                       if w.entries[x].log == "I" and op[0] in ("add", "recover")}
+    diff = []
+    # a key of A2 may have another power to each: that concerns only that
+    # key, which is in effect on neither, or the device without A2 holds
+    common -= {k for k, a in algof.items() if a not in LACKS}
+    for k in ("valid", "in_effect", "effective", "root_eff", "kpow", "removed_at"):
+        def mine(r):
+            return {t for t in r[k] if all(not isinstance(v, str) or v in common for v in t)}
+        if mine(lacking) != mine(has):
+            diff.append(k)
+    for k in ("frozen", "contested"):
+        if lacking[k] != has[k]:
+            diff.append(k)
+    if not diff:
+        stats["forged_same"] += 1
+    elif stolen:
+        stats["forged_diverged_stolen"] += 1
+    else:
+        need(False, "L", f"forged entries {forged} change {diff} for a device lacking A2")
+
+
+def alg_history(rng):
+    """Keys of algorithms a device may lack, where they matter most: an
+    owner who adds keys of A2 and writes with them, thieves who name keys of
+    A2 or of A9, made up, from stolen keys before and after their removal,
+    and write with them, proposing changes of guardians among the rest;
+    removals that keep or leave out what the thief wrote; recoveries that
+    keep keys of either; guardians who confirm whatever is proposed, some
+    of whom add keys of A2 to their own logs."""
+    b = Builder()
+    gs = ("G1", "G2", "G3")
+    for g in gs:
+        b.identity(g, "r" + g, admin="a" + g, devices=("d" + g,))
+    guarded = rng.random() < 0.8
+    b.identity("I", "R0", admin="A0", devices=("D0",),
+               guardians=gs if guarded else (), threshold=2 if guarded else 0)
+    b.write("I", "a1", "R0", [("add", "A1", 2)])
+    algof, thief, bad = {}, set(), set()
+    owner = ["A0", "A1", "D0"]
+    n = [0]
+
+    def nid(p):
+        n[0] += 1
+        return f"{p}{n[0]:03d}"
+
+    def ilog():
+        return [x for x, e in b.w.entries.items() if e.log == "I"]
+
+    def honest():
+        return b.heads("I", within=b.w.closure([x for x in ilog() if x not in bad]))
+
+    def anyp():
+        return [rng.choice(ilog())] if rng.random() < 0.5 else list(b.heads("I"))
+
+    def decisions():
+        return [x for x in ilog() if b.w.entries[x].parents and any(
+            op[0] in ("recover", "policy") for op in b.w.entries[x].ops)]
+
+    root = "R0"
+    # so that one reason to hold does not hide the others: only some
+    # histories have an owner, or guardians, with keys of A2
+    owner_a2, guardian_a2 = rng.random() < 0.5, rng.random() < 0.3
+    for _ in range(rng.randint(8, 20)):
+        c = rng.random()
+        if c < 0.12 and not owner_a2:
+            c = 0.21 + rng.random() * 0.71
+        if c >= 0.92 and not guardian_a2:
+            c = rng.random() * 0.92
+        if c < 0.12:                                   # the owner adds a key of A2
+            u = nid("U")
+            algof[u] = "A2"
+            b.write("I", nid("e"), rng.choice(["A0", root]),
+                    [("add", u, rng.choice([1, 2]), "A2")], honest())
+            owner.append(u)
+        elif c < 0.2:                                  # and writes with it
+            us = [k for k in owner if k in algof]
+            if us:
+                u = rng.choice(us)
+                ops = rng.choice([[("add", nid("D"), 1)], [("rem", rng.choice(owner))],
+                                  [("sek",)], [("spacekey", u, "S2")],
+                                  [("policy", "I", gs[:2], 2)]])
+                x = b.write("I", nid("e"), u, ops, honest())
+        elif c < 0.28:                                 # something is stolen
+            thief.add(rng.choice(owner + [root]))
+        elif c < 0.45 and thief:                       # a thief names a key of A9 or A2
+            k = rng.choice(sorted(thief))
+            u = nid("X")
+            algof[u] = rng.choice(["A9", "A9", "A2"])
+            x = b.write("I", nid("t"), k, [("add", u, rng.choice([1, 2]), algof[u])], anyp())
+            bad.add(x)
+            thief.add(u)
+        elif c < 0.58 and thief:                       # and writes with any key it holds
+            k = rng.choice(sorted(thief))
+            ops = rng.choice([[("add", nid("K"), rng.choice([1, 2]))],
+                              [("rem", rng.choice(owner))], [("sek",)],
+                              [("policy", rng.choice(["I", "I"] + decisions()),
+                                rng.choice([gs, gs, gs[:1], ()]), 1 if rng.random() < 0.2 else 2)],
+                              [("spacekey", k, "S2")]])
+            if ops[0][0] == "policy" and not ops[0][2]:
+                ops = [("policy", ops[0][1], (), 0, k)]
+            x = b.write("I", nid("t"), k, ops, anyp() if rng.random() < 0.6 else b.heads("I"))
+            bad.add(x)
+        elif c < 0.68 and thief:                       # the owner removes a stolen key
+            k = rng.choice(sorted(thief))
+            if k == root:
+                continue
+            signer = root if k in ("A0", "A1") or rng.random() < 0.5 else "A0"
+            # leave out what the thief wrote, or keep it all
+            x = b.write("I", nid("e"), signer, [("rem", k)],
+                        honest() if rng.random() < 0.7 else b.heads("I"))
+            if k in owner:
+                owner.remove(k)
+        elif c < 0.76:                                 # a recovery, keeping what it likes
+            nroot = nid("N")
+            keep = tuple(k for k in owner + sorted(algof) if rng.random() < 0.3)
+            b.write("I", nid("r"), nroot, [("recover", nroot, keep, "I")],
+                    honest() if rng.random() < 0.6 else anyp())
+            if rng.random() < 0.6:
+                root = nroot
+        elif c < 0.92 and decisions():                 # guardians confirm, mostly
+            ds = decisions()                           # what was proposed last
+            d = rng.choice(ds[-2:] if rng.random() < 0.7 else ds)
+            for g in rng.sample(gs, rng.choice([1, 2, 2])):
+                b.write(g, nid("c"), "r" + g, [("confirm", d)])
+        else:                                          # a guardian adds a key of A2
+            g = rng.choice(gs)
+            b.write(g, nid("g"), "a" + g, [("add", nid("u" + g), 1, "A2")])
+    # at the end, keys of other algorithms write on what they see: if one
+    # came into effect, by its add_key or by a recovery's keep, this counts
+    for u in sorted(algof):
+        if rng.random() < 0.6:
+            ops = rng.choice([[("add", nid("D"), 1)], [("rem", rng.choice(owner))],
+                              [("spacekey", u, "S2")], [("sek",)]])
+            x = b.write("I", nid("t" if u in thief else "e"), u, ops, b.heads("I"))
+            if u in thief:
+                bad.add(x)
+    b.thief = thief
+    return b
+
+
+def check_alg_history(b, rng, stats):
+    w = b.w
+    r = evaluate_identity(w, "I", frozenset(w.entries))
+    identity_props(w, "I", r, stats)
+    check_algs(w, "I", rng, stats, subsets=3)
+    check_forged(b, rng, stats)
+    stats["entries"] += len(w.entries)
+
+
+def cut_props(r, where):
+    """C: a cut exactly when ambiguous."""
+    need(r["ambiguous"] == (r["contested"] or r["frozen"]), "C",
+         f"{where}: ambiguous is not contested or frozen")
+    need(r["ambiguous"] == bool(r["cut"]), "C",
+         f"{where}: ambiguous {r['ambiguous']}, cut {sorted(r['cut'])}")
+    need(r["past_cut"] >= {(c,) for (c,) in r["cut"]}, "C", f"{where}: a cut entry is before it")
+
+
+def cut_monotone(r1, r, where):
+    """C: with the same recoveries applied, the cut only grows."""
+    if r1["applied"] == r["applied"]:
+        need(r1["past_cut"] <= r["past_cut"], "C",
+             f"{where}: past the cut in a subset only: {sorted(r1['past_cut'] - r['past_cut'])}")
+
+
 def identity_props(w, ident, r, stats):
-    """R and B for one identity, given its result r over the whole world."""
+    """R, B and C for one identity, given its result r over the whole world."""
     anc = anc_of(w, ident)
+    cut_props(r, ident)
 
     def ae(x, y):
         return x == y or x in anc[y]
@@ -338,7 +719,8 @@ def check_identity(b, rng, stats):
     # D
     w2 = reorder(w, rng)
     r2 = evaluate_identity(w2, "I", frozenset(w2.entries))
-    for k in ("valid", "in_effect", "effective", "root_eff", "current_key", "frozen", "contested"):
+    for k in ("valid", "in_effect", "effective", "root_eff", "current_key", "frozen", "contested",
+              "cut", "past_cut"):
         need(r[k] == r2[k], "D", f"{k} differs with entry order")
 
     # M
@@ -348,9 +730,12 @@ def check_identity(b, rng, stats):
         need(not r1["frozen"] or r["frozen"], "M", "frozen in a subset but not in the whole")
         for (d,) in r1["in_effect"]:
             need((d,) in r["in_effect"] or r["frozen"], "M", f"{d} in effect in a subset only")
+        cut_props(r1, "subset")
+        cut_monotone(r1, r, "I")
         stats["subsets"] += 1
 
     identity_props(w, "I", r, stats)
+    check_algs(w, "I", rng, stats)
 
     stats["frozen"] += r["frozen"]
     stats["contested"] += r["contested"]
@@ -373,6 +758,8 @@ def honest_identity_history(rng):
     owner = {"roots": ["R0"], "admin": "A0", "devices": ["D0"]}
     thief, bad, mine = set(), set(), []
     k = [0]
+    algs_on = rng.random() < 0.5
+    algof = {}
 
     def nid(p):
         k[0] += 1
@@ -402,6 +789,10 @@ def honest_identity_history(rng):
         return rng.choice(ps) if ps else "I"
 
     for _ in range(rng.randint(8, 24)):
+        if algs_on and rng.random() < 0.12:
+            alg_action(b, rng, "I", nid, owner, thief, bad, algof,
+                       lambda: parents(honest()), lambda: [rng.choice(ilog())], ())
+            continue
         a = rng.random()
         if a < 0.08:                                   # owner adds a device
             d = nid("D")
@@ -480,8 +871,7 @@ def honest_identity_history(rng):
             view = b.w.closure([x for x in b.w.entries if rng.random() < 0.6]
                                + [x for x, e in b.w.entries.items() if e.log == g])
             if may_confirm(b.w, view, g, d):
-                b.write(g, nid("c"), rng.choice(["a" + g, "d" + g]), [("confirm", d)],
-                        b.heads(g))
+                b.write(g, nid("c"), "r" + g, [("confirm", d)], b.heads(g))
     return b
 
 
@@ -491,14 +881,17 @@ def check_honest(b, rng, stats):
     need(not r["frozen"], "H", "guardians following the chain rule froze the identity")
     w2 = reorder(w, rng)
     r2 = evaluate_identity(w2, "I", frozenset(w2.entries))
-    for k in ("valid", "in_effect", "effective", "root_eff", "current_key", "frozen", "contested"):
+    for k in ("valid", "in_effect", "effective", "root_eff", "current_key", "frozen", "contested",
+              "cut", "past_cut"):
         need(r[k] == r2[k], "D", f"{k} differs with entry order")
     s1 = closed_subset(w, rng, ["I"])
     r1 = evaluate_identity(w, "I", s1)
     need(not r1["frozen"], "H", "frozen in a subset")
     for (d,) in r1["in_effect"]:
         need((d,) in r["in_effect"], "M", f"{d} in effect in a subset only")
+    cut_monotone(r1, r, "I")
     identity_props(w, "I", r, stats)
+    check_algs(w, "I", rng, stats, subsets=1)
     stats["entries"] += len(w.entries)
     stats["decided"] += len(r["in_effect"])
     stats["contested"] += r["contested"]
@@ -557,7 +950,7 @@ def guardian_web(rng):
 
     def confirm_all(x, d):
         for g in topo[x]:
-            b.write(g, nid("c"), owner[g]["admin"], [("confirm", d)], b.heads(g))
+            b.write(g, nid("c"), owner[g]["root"], [("confirm", d)], b.heads(g))
 
     # Often, start with one identity already in trouble, so that it confirms
     # others' decisions while frozen, contested or recovered.
@@ -654,8 +1047,9 @@ def guardian_web(rng):
                 par = (honest(x) if p < 0.4 else          # owner's work, saw
                        b.heads(x) if p < 0.85 else        # everything, or lagged
                        old(x))
-                b.write(x, nid("c"), rng.choice([o["admin"]] + o["devices"]),
-                        [("confirm", d)], par)
+                k = (o["root"] if rng.random() < 0.8 else
+                     rng.choice([o["admin"]] + o["devices"]))
+                b.write(x, nid("c"), k, [("confirm", d)], par)
         elif a < 0.88 and thief[x]:                     # mint a key, then confirm with it
             k = rng.choice(sorted(thief[x]))
             t = nid("K")
@@ -675,7 +1069,7 @@ def guardian_web(rng):
 
 
 RESULT_KEYS = ("valid", "in_effect", "effective", "root_eff", "current_key", "frozen",
-               "contested")
+               "contested", "cut", "past_cut")
 
 
 def fresh(world, rng):
@@ -709,6 +1103,8 @@ def check_guardian_web(b, names, rng, stats):
             for (d,) in r1["in_effect"]:
                 need((d,) in res[x]["in_effect"] or res[x]["frozen"], "M",
                      f"{x}: {d} in effect in a subset only")
+            cut_props(r1, f"{x} subset")
+            cut_monotone(r1, res[x], x)
         stats["subsets"] += 1
 
     # how often guardians confirmed while in trouble themselves
@@ -740,8 +1136,11 @@ def space_history(rng):
     has no owner with Ben. Her software is honest: it adds, writes, and may
     name a successor, after which it writes nothing more in the space."""
     b = Builder()
+    contest = rng.random() < 0.3                    # Ben's phrase is stolen, later
     for p in PEOPLE:
-        b.identity(p, "r" + p, admin="a" + p, devices=("p" + p, "q" + p))
+        gs = ("Cy", "Dee", "Eve") if contest and p == "Ben" else ()
+        b.identity(p, "r" + p, admin="a" + p, devices=("p" + p, "q" + p),
+                   guardians=gs, threshold=2 if gs else 0)
     keys = {p: ["a" + p, "p" + p, "q" + p] for p in PEOPLE}
     ownerless = rng.random() < 0.3
     late_freeze = rng.random() < 0.35               # Dee becomes frozen, later
@@ -798,6 +1197,18 @@ def space_history(rng):
             b.write("Dee", "dee1", "rDee", [("add", "rDee1", 3), ("rem", "rDee")])
             b.write("Dee", "dee2", "rDee", [("add", "rDee2", 3), ("rem", "rDee")],
                     parents=["Dee"])
+        if contest and step == steps // 3:          # Ben and a thief race
+            b.write("Ben", "ben1", "rBen", [("add", "rBen1", 3), ("rem", "rBen")])
+            b.write("Ben", "ben2", "rBen", [("add", "rBen2", 3), ("rem", "rBen")],
+                    parents=[rng.choice([x for x in ilog("Ben") if x != "ben1"])])
+            b.write("Ben", "bent", "rBen2", [("add", "xBen", 1)], parents=["ben2"])
+            keys["Ben"].append("xBen")
+        if contest and step == 2 * steps // 3 and rng.random() < 0.6:
+            kept = tuple(k for k in keys["Ben"] if rng.random() < 0.5)
+            b.write("Ben", "benrec", "nBen", [("recover", "nBen", kept, "Ben")],
+                    parents=["ben1"])
+            for g in ("Cy", "Dee"):
+                b.write(g, nid("c"), "r" + g, [("confirm", "benrec")])
         a = rng.random()
         if a < 0.08:                                   # a device is removed
             p = rng.choice(PEOPLE[1:])
@@ -988,10 +1399,272 @@ def check_space(b, rng, stats):
                  f"without {m}'s entries {x} becomes valid, and {m} ended nothing before it")
         stats["counterfactuals"] += 1
 
+    # C: nothing counts that cites a head past its author's cut
+    for x in counts:
+        e = w.entries[x]
+        cut = evaluate_identity(w, e.author, frozenset(w.entries))["past_cut"]
+        need((e.head,) not in cut, "C", f"{x} counts, citing {e.head} past {e.author}'s cut")
+
     frozen = {a for a in authors if evaluate_identity(w, a, frozenset(w.entries))["frozen"]}
     stats["space_frozen"] += bool(frozen)
+    stats["space_contested"] += any(
+        evaluate_identity(w, a, frozenset(w.entries))["contested"] for a in authors)
+    stats["space_held"] += sum(
+        1 for x in ids if (w.entries[x].head,) in evaluate_identity(
+            w, w.entries[x].author, frozenset(w.entries))["past_cut"])
     stats["space_valid"] += len(valid)
     stats["space_entries"] += len(ids)
+
+
+# ------------------------------------------------------------ suite moves
+
+SUITE_PEOPLE = ("Ana", "Ben", "Cy", "Mal")        # Mal is the forger's own identity
+
+# the configurations the walks are checked under: M1-M4 with condition 2 read
+# as "some valid succeed" (the change these runs recommend), M1-M4 with the
+# spec's "each", and the rules before M1-M4
+CONFIGS = {"M1-M4": dict(moves=True, cond2="some"),
+           "M1-M4, each": dict(moves=True, cond2="each"),
+           "before M1-M4": dict(moves=False, cond2="each")}
+
+
+def suite_history(rng):
+    """Ana owns S0, in suite 1, and Ben and Cy are its members. Ana's
+    software is honest: it succeeds the space it stands in, ordinarily or by
+    a suite move (to suite 2 or 3), sometimes twice at once from two
+    devices, and retires devices, keeping what they did or not. At a random
+    step a forger breaks suite 1: from then on it writes, in any suite 1
+    space, as any key of that suite at any head, with any parents: rival
+    succeeds naming spaces it made with small ids, hand-ons to its own
+    identity Mal (who then moves them with his own suite 2 key), succeeds
+    with old parents naming the honest successor, moves into a suite of its
+    own (X), suite 1 geneses that claim to succeed a suite 2 space as Ana,
+    keeps, and anything else. Honest writers never build on what the forger
+    wrote (it reaches them late or never), so the honest entries alone are
+    causally closed, and say what should happen."""
+    b = Builder()
+    for p in SUITE_PEOPLE:
+        b.identity(p, "r" + p, admin="a" + p, devices=("p" + p, "q" + p))
+    members = [("Ana", 3), ("Ben", 1), ("Cy", 1)]
+    forger = set()
+    made_by_forger = set()
+    removed = set()
+    n = [0]
+
+    def nid(p):
+        n[0] += 1
+        return f"{p}{n[0]:03d}"
+
+    def honest_ids():
+        return [x for x in b.w.entries if x not in forger]
+
+    def hheads(space):
+        return b.heads(space, within=set(honest_ids()))
+
+    def spaces(pred=lambda g: True):
+        return sorted(x for x, e in b.w.entries.items() if e.log == x and pred(e))
+
+    def entries_of(space):
+        return sorted(x for x, e in b.w.entries.items() if e.log == space)
+
+    def ana_keys():
+        return [k for k in ("aAna", "pAna", "qAna") if k not in removed]
+
+    b.space("S0", "Ana", "aAna", members=members)
+    steps = rng.randint(8, 20)
+    broken_at = rng.randint(1, steps) if rng.random() < 0.85 else None
+    for step in range(steps):
+        broken = broken_at is not None and step >= broken_at
+        hv = view(b.w, honest_ids())
+        path, _ = walk(hv, "S0", "Ana")
+        cur = path[-1]
+        cur_suite = genesis_suite(b.w.entries[cur])
+        a = rng.random()
+        if broken and a < 0.45:
+            forge(b, rng, nid, forger, made_by_forger, spaces, entries_of, path)
+            continue
+        if a < 0.62:                                   # a member writes
+            who = rng.choice(["Ben", "Cy"])
+            sp = cur if rng.random() < 0.8 else rng.choice(path)
+            b.swrite(sp, nid("x"), who, rng.choice(["p" + who, "q" + who]), [("app",)],
+                     hheads(sp), head=b.heads(who)[-1])
+            continue
+        if a < 0.78:                                   # Ana succeeds the space she is in
+            heads = hheads(cur)
+            for k in range(2 if rng.random() < 0.2 else 1):
+                key = rng.choice(ana_keys())
+                if cur_suite == "1":
+                    q = rng.choice(["1", "2", "3", "2"])
+                elif cur_suite == "2":
+                    q = rng.choice(["2", "3"])
+                else:
+                    q = "3"
+                t = rng.choice("CDEGHJKLMNPRSTUVWY") + f"{n[0] + 1:03d}"
+                n[0] += 1
+                b.space(t, "Ana", key, members=members, succeeds=cur, cut=heads, suite=q,
+                        head=b.heads("Ana")[-1])
+                if q == cur_suite or rng.random() < 0.8:
+                    b.swrite(cur, nid("s"), "Ana", key, [("succeed", t)], heads,
+                             head=b.heads("Ana")[-1])
+            continue
+        if a < 0.86 and len(ana_keys()) > 1:           # Ana retires a device
+            k = rng.choice([x for x in ana_keys() if x != "aAna"])
+            if rng.random() < 0.7:                     # and keeps what it did
+                for x in honest_ids():
+                    e = b.w.entries[x]
+                    if e.author != "Ana" or e.signer != k:
+                        continue
+                    if e.log == x and len(e.ops[0]) > 1:
+                        b.swrite(x, nid("k"), "Ana", "aAna", [("keep", k, (x,))], hheads(x),
+                                 head=b.heads("Ana")[-1])
+                    elif any(op[0] == "succeed" for op in e.ops) and rng.random() < 0.5:
+                        b.swrite(e.log, nid("k"), "Ana", "aAna", [("keep", k, (x,))], [x],
+                                 head=b.heads("Ana")[-1])
+            b.write("Ana", nid("i"), "aAna", [("rem", k)])
+            removed.add(k)
+            continue
+        if not broken:
+            b.swrite(cur, nid("x"), "Ana", rng.choice(ana_keys()), [("reach",)], hheads(cur),
+                     head=b.heads("Ana")[-1])
+    b.info = {"forger": forger, "made_by_forger": made_by_forger, "broken_at": broken_at}
+    return b
+
+
+def forge(b, rng, nid, forger, made, spaces, entries_of, honest_path):
+    """One act of the forger, who has broken suite 1."""
+    def fid():
+        return (rng.choice("AAAB") if rng.random() < 0.8 else "Z") + nid("")[-3:]
+
+    def put_space(name, author, key, members, old, cut, suite):
+        b.space(name, author, key, members=members, succeeds=old, cut=cut, suite=suite,
+                head=rng.choice(ilog(author)))
+        forger.add(name)
+        made.add(name)
+
+    def ilog(p):
+        return [x for x, e in b.w.entries.items() if e.log == p]
+
+    def write(space, author, key, ops, parents):
+        x = nid("f")
+        b.swrite(space, x, author, key, ops, parents, head=rng.choice(ilog(author)))
+        forger.add(x)
+        return x
+
+    old_suite = spaces(lambda g: genesis_suite(g) == "1")
+    y = rng.choice(old_suite)
+    owner = genesis_shape(b.w.entries[y], b.w)[0] or b.w.entries[y].author
+    key = rng.choice(["a", "p", "q"]) + owner
+    ys = entries_of(y)
+    parents = [rng.choice(ys)] if rng.random() < 0.7 else list(b.heads(y))
+    cut = tuple(sorted(set(rng.sample(ys, min(len(ys), rng.randint(1, 2))))))
+    c = rng.random()
+    if c < 0.35:                                       # a rival of its own
+        f = fid()
+        put_space(f, owner, key, [(owner, 3), ("Ben", 1), ("Cy", 1)], y, cut, "1")
+        write(y, owner, key, [("succeed", f)], parents)
+    elif c < 0.45:                                     # handed on to Mal, who moves it
+        f = fid()
+        put_space(f, "Mal", "aMal", [("Mal", 3), ("Ben", 1), ("Cy", 1)], y, cut,
+                  rng.choice(["1", "2"]))
+        write(y, owner, key, [("succeed", f)], parents)
+        if rng.random() < 0.6 and genesis_suite(b.w.entries[f]) == "1":
+            put_space(fid(), "Mal", "aMal", [("Mal", 3), ("Ben", 1), ("Cy", 1)], f, (f,), "2")
+    elif c < 0.55:                                     # a succeed naming the honest successor
+        later = [t for t in spaces(lambda g: True)
+                 if b.w.entries[t].ops[0][1:2] == (y,) and t not in made]
+        if later:
+            write(y, owner, key, [("succeed", rng.choice(later))], [rng.choice(ys)])
+    elif c < 0.62:                                     # a "move" into its own suite X
+        f = fid()
+        put_space(f, owner, key, [(owner, 3), ("Ben", 1), ("Cy", 1)], y, cut, "X")
+        if rng.random() < 0.5:
+            write(y, owner, key, [("succeed", f)], parents)
+    elif c < 0.70:                                     # a downgrade
+        new = [t for t in spaces(lambda g: genesis_suite(g) in ("2", "3")) if t not in made]
+        if new:
+            z = rng.choice(new)
+            zo = genesis_shape(b.w.entries[z], b.w)[0] or "Ana"
+            put_space(fid(), zo, "a" + zo, [(zo, 3), ("Ben", 1), ("Cy", 1)], z,
+                      (rng.choice(entries_of(z)),), "1")
+    elif c < 0.80:                                     # keeps
+        write(y, owner, key, [("keep", rng.choice(["a", "p", "q"]) + owner,
+                               tuple(rng.sample(ys, min(2, len(ys)))))], parents)
+    else:                                              # anything, as anyone
+        who = rng.choice(["Ana", "Ben", "Cy"])
+        write(y, who, rng.choice(["a", "p", "q"]) + who,
+              [rng.choice([("app",), ("add_member", "Mal", 2), ("reach",)])], parents)
+
+
+def passes_move(w, path, known):
+    return any(is_move(w, a, b2, known) for a, b2 in zip(path, path[1:]))
+
+
+def check_suites(b, rng, stats):
+    W._space_cache.clear()
+    W._cache.clear()
+    w = b.w
+    forger = b.info["forger"]
+    made = b.info["made_by_forger"]
+    honest = [x for x in w.entries if x not in forger]
+    stats["suite_entries"] += len(w.entries)
+    stats["suite_forged"] += len(forger)
+    views = [(w, W.KNOWN)]
+    for _ in range(3):
+        hpart = honest if rng.random() < 0.5 else [x for x in honest if rng.random() < 0.6]
+        fpart = [x for x in sorted(forger) if rng.random() < 0.6]
+        known = W.KNOWN if rng.random() < 0.7 else frozenset({"1", "2"})
+        views.append((view(w, list(hpart) + fpart + ["S0"]), known))
+    for vw, known in views:
+        hv = view(vw, [x for x in vw.entries if x not in forger] + ["S0"])
+        for name, cfg in CONFIGS.items():
+            for member in ("Ben", "Cy"):
+                hw = walk(hv, "S0", member, known, **cfg)
+                fw = walk(vw, "S0", member, known, **cfg)
+                moved = passes_move(hv, hw[0], known)
+                ok = not moved or fw == hw
+                # F: with a move the device can check on the honest walk,
+                # nothing the forger wrote changes where it goes
+                if not ok:
+                    stats["F_fail", name] += 1
+                    if name == "M1-M4":
+                        raise Failure(f"F: honest walk {hw}, with the forger {fw}")
+                # G: after a move, nothing the forger made is followed
+                for i in range(1, len(fw[0])):
+                    if passes_move(vw, fw[0][:i + 1], known) and any(
+                            x in made for x in fw[0][i:]):
+                        stats["G_fail", name] += 1
+                        if name == "M1-M4":
+                            raise Failure(f"G: {fw} follows a forger's space after a move")
+                        break
+                stats["walks", name] += 1
+                stats["moved", name] += moved
+                stats["diverted", name] += fw != hw and not moved
+                stats["forger_end", name] += fw[0][-1] in made
+    # D: the same walk however the entries are ordered
+    w2 = reorder(w, rng)
+    for member in ("Ben", "Cy"):
+        need(walk(w2, "S0", member, **CONFIGS["M1-M4"]) == walk(w, "S0", member,
+                                                               **CONFIGS["M1-M4"]),
+             "D", "a walk differs with entry order")
+    # V: two devices that hold every honest entry and different parts of
+    # what the forger wrote end in the same space, when a move is passed
+    hall = view(w, honest + ["S0"])
+    hw = walk(hall, "S0", "Ben", **CONFIGS["M1-M4"])
+    if passes_move(hall, hw[0], W.KNOWN):
+        ends = set()
+        for _ in range(2):
+            v = view(w, honest + [x for x in sorted(forger) if rng.random() < 0.5] + ["S0"])
+            ends.add(walk(v, "S0", "Ben", **CONFIGS["M1-M4"]))
+        need(len(ends) == 1, "V", f"devices holding the same honest entries part: {ends}")
+    # U: with the same identity logs, adding honest space entries never
+    # takes away a move the walk passed
+    idents = [x for x, e in w.entries.items() if w._kind[e.log] == "identity"]
+    h1 = view(w, idents + [x for x in honest if rng.random() < 0.5] + ["S0"])
+    w1 = walk(h1, "S0", "Ben", **CONFIGS["M1-M4"])
+    if passes_move(h1, w1[0], W.KNOWN):
+        need(passes_move(hall, hw[0], W.KNOWN), "U",
+             f"a move passed in a subset {w1} is not passed in the whole {hw}")
+        stats["mono_checked"] += 1
 
 
 # ------------------------------------------------------------ digests
@@ -1011,6 +1684,11 @@ def digest(n, seed):
         rng = random.Random(seed * 1_000_003 + i)
         b = identity_history(rng)
         put(evaluate_identity(b.w, "I", frozenset(b.w.entries)))
+        put(evaluate_identity(b.w, "I", frozenset(b.w.entries), LACKS))
+        rng = random.Random(seed * 6_000_011 + i)
+        b = alg_history(rng)
+        for algs in (None, LACKS, HAS2):
+            put(evaluate_identity(b.w, "I", frozenset(b.w.entries), algs))
         rng = random.Random(seed * 2_000_003 + i)
         b = space_history(rng)
         put(evaluate_space(b.w, "S", space_ids(b.w)))
@@ -1018,6 +1696,10 @@ def digest(n, seed):
         b, names = guardian_web(rng)
         for x in names:
             put(evaluate_identity(b.w, x, frozenset(b.w.entries)))
+        rng = random.Random(seed * 5_000_011 + i)
+        b = suite_history(rng)
+        for cfg in CONFIGS.values():
+            h.update(repr(walk(b.w, "S0", "Ben", **cfg)).encode())
     return h.hexdigest()
 
 
@@ -1041,6 +1723,8 @@ def main():
     seed = int(sys.argv[3]) if len(sys.argv) > 3 else 1
     n_web = int(sys.argv[4]) if len(sys.argv) > 4 else 150
     n_hon = int(sys.argv[5]) if len(sys.argv) > 5 else 300
+    n_suite = int(sys.argv[6]) if len(sys.argv) > 6 else 300
+    n_alg = int(sys.argv[7]) if len(sys.argv) > 7 else 300
     for name in ("identity", "space"):
         errs = check(PROGRAMS[name])
         if errs:
@@ -1048,16 +1732,20 @@ def main():
             return 1
     stats = dict(entries=0, frozen=0, contested=0, recovered=0, subsets=0,
                  space_entries=0, space_valid=0, space_frozen=0, counterfactuals=0,
-                 succeeded=0)
+                 succeeded=0, space_contested=0, space_held=0, alg_held=0, alg_judged=0,
+                 alg_judged_unknown=0, forged=0, forged_held=0, forged_same=0,
+                 forged_diverged_stolen=0)
     web = dict(entries=0, frozen=0, contested=0, recovered=0, subsets=0, depth=0,
                conf=0, conf_frozen=0, conf_contested=0, conf_recovering=0)
-    hon = dict(entries=0, recovered=0, decided=0, contested=0)
+    hon = dict(entries=0, recovered=0, decided=0, contested=0, alg_held=0, alg_judged=0,
+               alg_judged_unknown=0)
     failures = 0
     for i in range(n_id):
         rng = random.Random(seed * 1_000_003 + i)
         b = identity_history(rng)
         try:
             check_identity(b, rng, stats)
+            check_forged(b, rng, stats)
         except Failure as f:
             failures += 1
             print(f"identity case {i}: {f}")
@@ -1085,6 +1773,26 @@ def main():
         except (Failure, AssertionError, RecursionError) as f:
             failures += 1
             print(f"guardian web case {i}: {type(f).__name__}: {f}")
+    algh = dict(entries=0, recovered=0, alg_held=0, alg_judged=0, alg_judged_unknown=0,
+                forged=0, forged_held=0, forged_same=0, forged_diverged_stolen=0)
+    for i in range(n_alg):
+        rng = random.Random(seed * 6_000_011 + i)
+        b = alg_history(rng)
+        try:
+            check_alg_history(b, rng, algh)
+        except Failure as f:
+            failures += 1
+            print(f"algorithm case {i}: {f}")
+    from collections import Counter
+    suites = Counter()
+    for i in range(n_suite):
+        rng = random.Random(seed * 5_000_011 + i)
+        b = suite_history(rng)
+        try:
+            check_suites(b, rng, suites)
+        except (Failure, AssertionError) as f:
+            failures += 1
+            print(f"suite case {i}: {type(f).__name__}: {f}")
     same = hash_seed_check(20, seed)
     if not same:
         failures += 1
@@ -1092,18 +1800,40 @@ def main():
     print(f"identity: {n_id} histories, {stats['entries']} entries, {stats['subsets']} subsets; "
           f"{stats['frozen']} frozen, {stats['contested']} contested, "
           f"{stats['recovered']} recovered")
+    print(f"algorithms: identity histories {stats['alg_held']} held, {stats['alg_judged']} "
+          f"judged ({stats['alg_judged_unknown']} naming an algorithm the device lacks); "
+          f"honest {hon['alg_held']} held, {hon['alg_judged']} judged "
+          f"({hon['alg_judged_unknown']} naming one)")
+    print(f"  forged signatures: {stats['forged']} entries; {stats['forged_held']} held, "
+          f"{stats['forged_same']} judged alike, {stats['forged_diverged_stolen']} judged "
+          f"differently by a forger holding a stolen key")
+    print(f"algorithm histories: {n_alg} histories, {algh['entries']} entries; "
+          f"{algh['alg_held']} held, {algh['alg_judged']} judged "
+          f"({algh['alg_judged_unknown']} naming an algorithm the device lacks)")
+    print(f"  forged signatures: {algh['forged']} entries; {algh['forged_held']} held, "
+          f"{algh['forged_same']} judged alike, {algh['forged_diverged_stolen']} judged "
+          f"differently by a forger holding a stolen key")
     print(f"honest guardians: {n_hon} histories, {hon['entries']} entries, "
           f"{hon['decided']} decisions in effect, {hon['recovered']} recovered, "
           f"{hon['contested']} contested, 0 frozen allowed")
     print(f"space: {n_sp} histories, {stats['space_entries']} entries, "
           f"{stats['space_valid']} valid, {stats['counterfactuals']} counterfactuals, "
-          f"{stats['space_frozen']} with a frozen member, {stats['succeeded']} succeeded")
+          f"{stats['space_frozen']} with a frozen member, "
+          f"{stats['space_contested']} with a contested one, "
+          f"{stats['space_held']} entries past a cut, {stats['succeeded']} succeeded")
     print(f"guardian webs: {n_web} worlds, {web['entries']} entries, {web['subsets']} subsets; "
           f"{web['frozen']} frozen, {web['contested']} contested, {web['recovered']} recovered "
           f"identities; deepest nesting {web['depth']}")
     print(f"  {web['conf']} confirmations, written while the guardian was frozen "
           f"{web['conf_frozen']}, contested {web['conf_contested']}, "
           f"recovered {web['conf_recovering']}")
+    print(f"suite moves: {n_suite} histories, {suites['suite_entries']} entries, "
+          f"{suites['suite_forged']} by the forger, {suites['mono_checked']} monotonicity checks")
+    for name in CONFIGS:
+        print(f"  {name}: {suites['walks', name]} walks, {suites['moved', name]} passing a move; "
+              f"F fails {suites['F_fail', name]}, G fails {suites['G_fail', name]}; "
+              f"without a move the forger diverted {suites['diverted', name]}, "
+              f"ended in a forger's space {suites['forger_end', name]}")
     print(f"hash seeds: {'same results' if same else 'DIFFERENT results'} under 3 seeds")
     print(f"{failures} failures")
     return 1 if failures else 0

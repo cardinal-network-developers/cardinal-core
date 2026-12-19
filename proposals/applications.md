@@ -33,7 +33,7 @@ proposal designs:
   person's own, a socket any of their programs can open, which sees
   everything.
 - **Programs that act on their own.** apps.md calls them agents;
-  [D78](../decisions.md) made personas the general tool for identities
+  [D78](../decisions.md#d78-a-person-may-hold-personas-identities-kept-in-their-account-for-one-purpose) made personas the general tool for identities
   held for one purpose. How a program gets one is unsaid.
 
 The test case throughout is Hearth, a household's kitchen wall. Today it
@@ -83,7 +83,7 @@ later document may add to one by naming it as its **parent**: it is a
   its hash, kind `n` of a child being `BLAKE3(child's name || varint(n))`,
   so they never meet another document's. It never adds a field to a node of
   its parent's kinds, and never gives an old kind or field a new meaning.
-  Unknown kinds are already kept intact ([D63](../decisions.md)), so a
+  Unknown kinds are already kept intact ([D63](../decisions.md#d63-a-node-of-an-unknown-kind-is-kept-and-not-shown)), so a
   calendar space can hold what a child writes and a program that knows only
   the parent shows the rest.
 - **A space names its root application**, the one at the top of the
@@ -373,7 +373,7 @@ deduplicated, only chunks are.
 
 A second endpoint beside the person's own, in the same encoding and with
 the same framing ([interface.md](../interface.md),
-[D82](../decisions.md)): one record of the base encoding per message, key
+[D82](../decisions.md#d82-no-json-in-the-specification-the-local-interface-is-the-base-encoding)): one record of the base encoding per message, key
 0 a request's number from its own table, `hello` with `api`, and `watch`
 for events that carry only a sequence number. It is read, when debugging,
 through the text rendering, as the person's interface is. On Linux it is
@@ -445,7 +445,7 @@ for most. It needs an identity of its own when:
   classroom, the kitchen wall;
 - it should be cut off without touching the person.
 
-Such an identity is a **persona** ([D78](../decisions.md)). The program
+Such an identity is a **persona** ([D78](../decisions.md#d78-a-person-may-hold-personas-identities-kept-in-their-account-for-one-purpose)). The program
 asks `persona` with a name and a sentence. The service draws: "Calendar
 would like to act on its own, as Meal bot: to add meals from your
 messages. It will be shown as your agent." A yes makes the persona,
@@ -753,7 +753,7 @@ Agreed with the author, 2026-11-21 and 22. Each was a question here before.
 14. **The application interface is a document of its own,** not in the
     base, add-only from `api` 1, and in the base encoding, as every
     document of the specification is, core or Basics
-    ([D82](../decisions.md)), read through the text rendering. `approve`, `open` and `preview` are added
+    ([D82](../decisions.md#d82-no-json-in-the-specification-the-local-interface-is-the-base-encoding)), read through the text rendering. `approve`, `open` and `preview` are added
     before `api` 1 ([section 4](#4-the-application-interface)).
 
 **Still open.** How applications and programs reach people. Storage

@@ -16,6 +16,31 @@ new space and invite the others. Padding: **P-envelope** (section 9),
 envelope then pay it": an envelope lives in a mailbox until it is fetched or
 its retention ends, and stored entries are not padded.
 
+**Decided by the author, 2026-12-12**
+([D183](../decisions.md#d183-roots-are-fixed-device-keys-are-swappable)): roots
+SLH-DSA-SHAKE-128s, fixed for an identity's life; device and admin keys
+ML-DSA-44 in base 1, each `add_key` naming its algorithm, so that a later
+base can add another and an identity moves key by key. The rest of this
+proposal is being ruled point by point, review or not, for one breaking
+release beside 0.1.19. Roots sign with both SLH-DSA and Ed25519, a plain AND
+([D184](../decisions.md#d184-a-root-signs-twice-slh-dsa-and-ed25519)). Keys are named by
+`BLAKE3(algorithm id || key)` ([D185](../decisions.md#d185-keys-are-named-by-fingerprint-algorithm-included)). Guardians sign
+`endorse` and `confirm` with their persona's root ([D186](../decisions.md#d186-guardians-sign-with-their-personas-root)). Space suite 1
+signs with a listed Ed25519 space key, and every device lists a space key
+for every suite its software implements ([D187](../decisions.md#d187-every-device-lists-a-space-key-for-every-suite-it-implements)). Suite moves
+M1–M4 (section 7), as the model refined them, are in the spec
+([D190](../decisions.md#d190-a-space-moves-to-a-stronger-suite-by-its-genesis)). A
+relationship moves to a stronger suite by a new genesis
+([D188](../decisions.md#d188-a-relationship-moves-to-a-stronger-suite-by-a-new-genesis)). Envelopes are padded to 3 or 4 KiB; stored entries
+are not ([D189](../decisions.md#d189-envelopes-are-padded-stored-entries-are-not)). A session carries a device claim, not a signed
+proof ([D191](../decisions.md#d191-a-session-carries-a-device-claim-not-a-signed-proof)). Post-quantum group calls sign with 20-second call
+keys ([D192](../decisions.md#d192-post-quantum-group-calls-sign-with-20-second-call-keys)). What stays classical, section 12, is accepted
+([D193](../decisions.md#d193-what-stays-classical)). The fresh start, section 13, with every base string
+`cardinal 2` ([D194](../decisions.md#d194-a-fresh-start-and-the-base-strings-say-cardinal-2)). Section 2's hedged signing, verifying before
+release, weak keys, the root from the phrase and the context strings
+([D195](../decisions.md#d195-the-identity-suites-safeguards)). The identity suite is ruled in full,
+and is now in the specification ([crypto.md](../spec/crypto.md#the-identity-suite)).
+
 ## What changed from the first version, and why
 
 The first version (2026-12-03, and its revision after

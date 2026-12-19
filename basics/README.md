@@ -44,6 +44,8 @@ The same as any application's.
 | [clipboard.md](clipboard.md) | copied on one of a person's devices, pasted on the others | draft; built in the reference service and its command line, by agreement and not yet by name |
 | [calendar.md](calendar.md) | events, one calendar to a space, in RFC 5545's values | draft; built in the reference service's command-line calendar |
 | [meals.md](meals.md) | what a household eats, day by day | draft; not built |
+| [ways.md](ways.md) | the other places a person can be reached, told to one contact at a time, opened in one tap | draft; not built |
+| [links.md](links.md) | a message that points into an application, shown as a card with Open | draft; not built |
 
 ## What is not here
 

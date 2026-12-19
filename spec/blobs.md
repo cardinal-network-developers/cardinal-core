@@ -25,7 +25,7 @@ Chunk boundaries depend on content, so an insertion moves only nearby
 boundaries.
 
 Gear table: for each byte value `i` from 0 to 255 inclusive, `gear[i]` is the first 8 bytes,
-little-endian, of `BLAKE3("cardinal 1 gear" || byte(i))`.
+little-endian, of `BLAKE3("cardinal 2 gear" || byte(i))`.
 
 Parameters: `min = 16 KiB`, `avg = 64 KiB`, `max = 256 KiB`.
 `mask_hard` has the top 18 bits of a 64-bit word set; `mask_easy` has the
@@ -100,7 +100,14 @@ chunks of an older one. An index holds 1 to 3,000 entries. A level with more
 than 3,000 is split into consecutive indexes of exactly 3,000 entries each,
 except the last, which holds the rest, and those are named by an index one
 level up, split the same way. So
-the same file always produces the same indexes and the same reference. At
+the same file always produces the same indexes and the same reference.
+
+The split is a writer's rule, not a reader's. A reader takes any tree
+within the bounds whose lengths add up and whose levels fall by one: an
+index of 1 to 3,000 entries, at most 8 levels, and nothing over the
+[size bound](#fetching). A tree another writer split otherwise reads the
+same file, and costs only deduplication
+([D160](../decisions.md#d160-a-blob-reader-takes-any-tree-that-adds-up)). At
 an average chunk of 64 KiB, one level covers about 190 MiB and two levels
 about 550 GiB.
 
@@ -115,7 +122,9 @@ A **blob reference** is the record:
 | 3 | size | uint: total plaintext length |
 | 4 | levels | uint: 0 for a single chunk; otherwise top index level + 1 |
 
-A reference with more than 8 levels is malformed.
+A reference with more than 8 levels is malformed. The top index's level
+is `levels - 1`, and a reference with `levels = 0` names one chunk of
+exactly `size` bytes; a reader refuses any other ([D176](../decisions.md#d176-eight-base-and-blob-details)).
 
 References live inside space entries, so they are encrypted with the space.
 A reference can also be handed to someone outside the space, which lets them
@@ -126,11 +135,16 @@ read that blob and nothing else. "Send this file to Ben" can be exactly that.
 Chunks and indexes are fetched by id from any holder, through the
 [link](link.md) `blob` service ([sync.md](sync.md#blob-transfer)). A fetcher
 MUST verify that `BLAKE3(ciphertext) == id` before using or storing a chunk.
-Verification needs no key, so a chunk may come from anywhere.
+Verification needs no key, so a chunk may come from anywhere. A chunk's or
+an index's ciphertext is at most 256 KiB + 16 bytes, which the largest
+chunk and the largest index of 3,000 entries both fit; a fetcher refuses a
+larger one, unread and unstored
+([D159](../decisions.md#d159-three-byte-level-rules)).
 
 Which device to ask, and in what order, is each fetcher's own choice. A
 device fetching in the background SHOULD order its requests differently
-from other devices, for example by a hash keyed with its own device key.
+from other devices, for example by a hash keyed with its own device key's
+fingerprint.
 Devices fetching the same content then get different parts first and can
 serve each other, so a device on a slow link sends each part about once
 rather than once per fetcher. Reads a person is waiting for go in order and
@@ -164,9 +178,7 @@ space in the account space ([profiles.md](profiles.md#account)):
 
 A device's person may also have it drop those chunks at once. Neither
 needs the check below: nothing current refers to them. What one member
-drops leaves every other member's copies as they were. Software might
-offer 30 days for files and all history for conversations; that is
-convention, not requirement.
+drops leaves every other member's copies as they were.
 
 **What history costs.** A device can sort every chunk it holds for a
 space into **live**, referenced by current state (a chunk a deleted file
@@ -225,8 +237,8 @@ warn when the answer is one, can:
    chunk it should keep, or producing a wrong one; it counts again once
    it passes. A chunk produced counts for its holder whatever its age; a
    chunk not held counts against it only once the checker has had it, or
-   the blob it belongs to, for a while, an hour being a good default,
-   since a holder still copying is not failing. A check whose only
+   the blob it belongs to, for a while, since a holder still copying is
+   not failing. A check whose only
    missing pieces are younger than that neither passes nor fails. And a holder that has never yet passed is still
    copying, which is worth saying apart from one that passed and now
    misses pieces. Silence or slowness is never a failure: a holder that
@@ -234,9 +246,8 @@ warn when the answer is one, can:
    [limits](sync.md#blob-transfer), or on a poor link. It has not
    confirmed the chunk, so no device drops a chunk on its word, but it has
    not lost the chunk either, and is asked again later. Only a reply that
-   says not held counts against it. A holder that passed a check lately,
-   within seven days being a good default, still counts in what the person
-   is shown when a later check goes unanswered, as it does while its device
+   says not held counts against it. A holder that passed a check lately
+   still counts in what the person is shown when a later check goes unanswered, as it does while its device
    is offline and nothing asks it. That count is for the person only:
    [dropping a chunk](#dropping-a-chunk) always needs a holder to produce
    it afresh, after the lock.
@@ -245,10 +256,10 @@ warn when the answer is one, can:
    fetches them from elsewhere to answer. This pays off only once holders
    cannot be trusted.
 
-Spot checks are the reasonable default. Requesting chunks is never a
-failure: every device fetches, a check looks like a fetch, and a holder
-rebuilding after a failed disk simply fails checks while chunks are
-missing and passes once it has them again. Nothing is declared.
+Requesting chunks is never a failure: every device fetches, a check looks
+like a fetch, and a holder rebuilding after a failed disk simply fails
+checks while chunks are missing and passes once it has them again.
+Nothing is declared.
 
 Spot checks catch the common failures: dead disks, silent corruption,
 lapsed grants, wrong settings. They trust whatever answer comes back, so a

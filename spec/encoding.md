@@ -123,21 +123,48 @@ Signature record:
 
 | Key | Field | Type |
 |---|---|---|
-| 1 | key | bytes(32): Ed25519 public key |
-| 2 | signature | bytes(64) |
+| 1 | key | bytes: names the signing key, as the suite says |
+| 2 | signature | bytes |
 
-These lengths are suite 1's. A device reads the body of a genesis, and its
-protocol record, before it checks the signature records against them. A
-genesis that names a base the device does not know is held unjudged,
-whatever its signature records hold, and is not malformed for their lengths
+Their lengths, and what they mean, are the suite's: the
+[identity suite](crypto.md#the-identity-suite)'s for an identity entry, a
+grant, and every other signed object of an identity; for a space entry,
+the space suite its space's genesis names. A decoder reads both as bytes
+of any length, and checks them only once it knows the suite; a record of
+another length than its suite gives makes the signed object malformed.
+
+| Suite | Field 1 | Field 2 | Record, encoded |
+|---|---|---|---|
+| identity suite, a device or admin key | bytes(32): the key's [fingerprint](crypto.md#fingerprints) | bytes(2420): ML-DSA-44 | 2,460 (computed) |
+| identity suite, a root | bytes(32): the root's fingerprint | bytes(7920): SLH-DSA-SHAKE-128s and Ed25519 | 7,960 (computed) |
+| [space suite 1](../suites/space-1.md) | bytes(32): the Ed25519 space key itself | bytes(64): Ed25519 | 103 (computed) |
+
+The whole key of a fingerprint is in the identity log
+([identity.md](identity.md#keys-named-by-fingerprint)).
+
+A device reads the body of a genesis, and its protocol record, before it
+checks the signature records against them. A genesis that names a base, or
+a space suite, the device does not know is held unjudged, whatever its
+signature records hold, and is not malformed for their lengths
 ([evolution.md](evolution.md#a-base-a-device-does-not-know)).
 
 - The object **id** is `BLAKE3` of the encoding of the record
   `{1: body, 2: keys}`, where `keys` is the list of the signatures' keys,
-  each a bytes(32), in order.
-- Each signature is Ed25519 over the 46-byte message
-  `"cardinal sig 1" || id`.
-- Signatures MUST be sorted by key and keys MUST be unique.
+  each as the bytes its signature record holds, in order. This rule holds
+  over keys of any length, for any suite, and every base keeps it
+  ([evolution.md](evolution.md#what-every-base-keeps)).
+- A signed object of an identity is signed by the identity suite, under
+  the context `cardinal 2 object`, over the id
+  ([crypto.md](crypto.md#context-strings)). A space entry is signed as its
+  space suite's document says: in [space suite 1](../suites/space-1.md),
+  Ed25519 over the 46-byte message `"cardinal sig 1" || id`
+  ([evolution.md](evolution.md#declaring-what-you-speak)).
+- A signed object has at least one signature; one with none is malformed
+  ([D176](../decisions.md#d176-eight-base-and-blob-details)).
+- Signatures MUST be sorted by key and keys MUST be unique. Keys are
+  compared by their bytes, as unsigned values from the first, and a key
+  that is a prefix of another comes first. The order is part of the id
+  rule, so every base keeps it ([D159](../decisions.md#d159-three-byte-level-rules)).
 - Every signature is over the one id, and the id covers every key. So who
   signs is settled before anyone does, and a signature added afterwards
   makes another object.

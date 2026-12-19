@@ -83,7 +83,7 @@ hold small envelopes for them, introduce them to peers for direct
 connections, and relay when direct connection fails.
 
 **Consent.** A device opens sessions only with its own identity's devices,
-with identities it has a relationship with, and with hosts it uses. Hosts
+with trusted contacts who trust it back, and with hosts it uses. Hosts
 accept envelopes only with tokens the owner issued. No other path exists for
 traffic to reach a person.
 

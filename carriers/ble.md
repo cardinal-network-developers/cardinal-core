@@ -2,8 +2,8 @@
 
 Status: draft. **Not normative.** A carrier endorsed by the authors
 ([evolution.md](../spec/evolution.md#carriers-are-named-by-hash)), agreed
-2026-11-20 ([D74](../decisions.md)). Nothing built yet; Android and Linux
-first. Until published, its name is the first 8 bytes of
+2026-11-20 ([D74](../decisions.md#d74-trusted-contacts-find-each-other-nearby-by-a-secret-in-the-reach-node)). Built in the reference service, on
+Linux (BlueZ) and on Android. Until published, its name is the first 8 bytes of
 `BLAKE3("cardinal draft carrier: ble 1")`, under the same guard as draft
 formats ([calls.md](../spec/calls.md#formats)).
 
@@ -91,7 +91,7 @@ Nothing at a distance can dial it, so it is never named in a reach node.
 
 Bluetooth is optional, and the person's: two switches, three states.
 
-- **Off**, the default.
+- **Off**.
 - **On while Cardinal is open**: it advertises and scans while a window is.
 - **On while it is closed too**: it keeps advertising and scanning in the
   background, where the system lets it.

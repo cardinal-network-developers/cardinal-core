@@ -21,6 +21,7 @@ authors endorse and build first, such as mail, are in
 | relationship | 3 | exactly two identities, both writers; no owner |
 | group | 4 | one owner, and any number of members |
 | | 5 | retired ([D102](../decisions.md#d102-no-public-spaces)) |
+| journal | 6 | one identity, its owner: yourself ([D235](../decisions.md#d235-what-the-devices-notice-moves-to-a-journal)) |
 
 The members column is what software makes. The rules of a space do not hold
 it to its profile: a group whose genesis names no owner is a valid space
@@ -55,7 +56,7 @@ with anyone else.
 
 **Which space it is.** A device's account space is the one it made when its
 person was set up, or was given by one of the person's own devices when it
-was paired, or found under the person's own labels when it was restored
+was paired, or got from a restore point when it was restored
 ([hosts.md](hosts.md#restore)). Its genesis has the account profile, was
 written by the identity itself, and names that identity as owner and nobody
 else; a device checks all three. No space that reaches a device any other
@@ -66,24 +67,27 @@ settings from one.
 
 | Kind | Name | Fields |
 |---|---|---|
-| 1 | contact | 1: identity id; 2: petname (empty: none; written empty, not left out, since software before this drops a contact without one); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction; 4 is retired), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard; 13: recovery of: the identity id in field 9 of the invitation it was recorded from ([below](#guardians-and-recovery-normative)) |
-| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any; 5: no hosts here (bool): this person said no to naming their hosts in it ([hosts.md](hosts.md#telling-others-where-to-reach-you)); 6: read up to (node id): the last message this person read there, kept here while read markers are off ([relationship](#relationship)) |
+| 1 | contact | 1: identity id; 2: petname (empty: none; written empty, not left out, since software before this drops a contact without one); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction; 4 is retired), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard; 13: recovery of: the identity being recovered, on both sides alike: field 9 of the invitation it was recorded from, or, where that is 32 zero bytes, the identity the guardian named for it, which the persona's side records from the start and the helper's side once the persona's proposal names it ([below](#guardians-and-recovery-normative), [D263](../decisions.md#d263-both-sides-record-the-identity-being-recovered)); 14: public name: what this person calls them to others, saved by the person, the name their introductions give ([contact.md](contact.md#introductions)) |
+| 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any; 5: no hosts here (bool): this person said no to naming their hosts in it ([hosts.md](hosts.md#telling-others-where-to-reach-you)); 6: no longer used: the person's read position is in the [journal](#read-positions) ([D237](../decisions.md#d237-the-journal-is-the-persons-read-position-a-read-marker-is-a-courtesy)); 7: introduce unasked (bool, true if absent): whether this person's software, as an admin or owner of this group, makes the introductions members ask for there without asking them ([group](#group)); a leave deletes the node ([D75](../decisions.md#d75-a-persons-own-devices-read-their-no-from-the-account)), and a person who comes back keeps their answer: software writes a no again on rejoining, as it names a host again after a yes ([D280](../decisions.md#d280-a-yes-to-sharing-stands-after-a-rejoin-and-the-question-says-what-sharing-is-for), [D300](../decisions.md#d300-readings-from-node-round-1217g)) |
 | 3 | host | 1: grant (signed object bytes), from another identity ([hosts.md](hosts.md#grants)) |
-| 4 | device | 1: device key; 2: name; 3: is always on: it [helps others](hosts.md#devices-that-help) now, as the device itself says, written when that changes ([hosts.md](hosts.md#hosting-a-contact)); 4: is a host for this identity; 5: keeps a mailbox for it (bool); 6: endpoints: where it can be reached as a host ([hosts.md](hosts.md#a-persons-own-host)) |
+| 4 | device | 1: device key, by its [fingerprint](identity.md#keys-named-by-fingerprint); 2: name; 3: helps others: whether it [helps others](hosts.md#devices-that-help) now, as the device itself says, written when that changes ([hosts.md](hosts.md#hosting-a-contact)); it says nothing of whether the device can be reached from outside, or starts before anyone signs in; 4: is a host for this identity; 5: keeps a mailbox for it (bool); 6: endpoints: where it can be reached as a host ([hosts.md](hosts.md#a-persons-own-host)) |
 | 5 | secret | 1: purpose (text: `discovery`, `presence`, or another); 2: value (bytes). Holds the discovery secret, the presence secret ([hosts.md](hosts.md#local-discovery)) and similar. |
 | 6 | setting | 1: name (text); 2: value |
-| 7 | placement | under a space node: 1: device key; 2: retention policy; 3: where the device shows the space, such as a folder path; 4: light holder ([state.md](state.md#light-holders)); 5: under policy 3, the number of days history is kept |
+| 7 | placement | under a space node: 1: device key, by its fingerprint; 2: retention policy; 3: where the device shows the space, such as a folder path; 4: light holder ([state.md](state.md#light-holders)); 5: under policy 3, the number of days history is kept |
 | 8 | storage label | not in base 1 ([below](#not-in-base-1)). Under a host node, or the device node of a host of the person's own: 1: label; 2: space id; 3: 0 entries, 1 chunks |
 | 9 | token | not in base 1 ([below](#not-in-base-1)). Under a host node, or the device node of a host of the person's own: 1: token; 2: space id; 3: revoked (bool) |
-| 10 | invitation | 1: invitation record; 2: cancelled (bool); 3: meant for: the petname this person gave whoever they meant it for (text), never sent; 6: accept introductions from (bool, true if absent), as a contact's, for whoever uses it; 7: trusted (bool, false if absent), likewise; 10: met, as a contact's, for whoever uses it: one made for an introduction says so |
+| 10 | invitation | 1: invitation record; 2: cancelled (bool); 3: meant for: the petname this person gave whoever they meant it for (text), never sent; 6: accept introductions from (bool, true if absent), as a contact's, for whoever uses it; 7: trusted (bool, false if absent), likewise; 10: met, as a contact's, for whoever uses it: one made for an introduction says so; 11: moves: `{1: the contact's identity id, 2: the new relationship space's id}`, for an invitation that [moves a relationship](contact.md#moving-a-relationship) ([D208](../decisions.md#d208-a-move-invitation-says-it-is-a-move)); 12: suite (bytes(32)): the [space suite](evolution.md#declaring-what-you-speak), by the hash of its document as a genesis names it, of the relationship space a session that uses it makes; absent, the answering software chooses ([D217](../decisions.md#d217-an-invitation-says-its-suite)); one that is not 32 bytes, or names a suite this device's software does not make, makes an invitation this device does not answer ([D233](../decisions.md#d233-a-malformed-or-unknown-invitation-suite-is-not-answered)) |
 | 11 | invitation use | under an invitation node: 1: identity id that used it |
-| 12 | member seen | not in base 1 ([below](#not-in-base-1)). 1: identity id; 2: the name it gave itself; 3: the space it was seen in; 4: accept introductions from (bool, true if absent); 5: refused (bool) |
+| 12 | retired | people seen are in the [journal](#people-seen) ([D235](../decisions.md#d235-what-the-devices-notice-moves-to-a-journal)) |
 | 13 | self | 1: the name this person suggests for themselves |
 | 14 | not this host here | under a space node: 1: the host's static X25519 key, as its host entry names it. The person took this host out of the space's reach list by hand |
 | 15 | network | 1: the hardware (MAC) address of the network's gateway; 2: mine (bool): this person said it is their network ([hosts.md](hosts.md#a-device-that-can-be-reached-names-itself)); 3: what the device called it when asked, such as its Wi-Fi name |
 | 16 | persona | 1: purpose (text: `guardian`, `agent`, or another); 2: entropy (32 bytes) its root is made from, as a recovery phrase's ([identity.md](identity.md#personas)); 3: its identity id; 4: for: the identity it serves, where its purpose has one, such as the person it guards; 5: burned (bool) |
 | 17 | guardians | 1: id of a `set_recovery` entry of this identity; 2: list of `{1: the guardian's identity id, as their contact names it, 2: the identity id of the persona they guard this person through}`, one for each commitment of that policy, in its order ([identity.md](identity.md#hidden-guardians)) |
-| 18 | approval | 1: device key, of the device where it was made; 2: the program, as that device's platform names it (text); 3: the name the program gave itself; 4: what it covers: the id of one space ([apps.md](apps.md#approvals)); 5: may change (bool); 6: revoked (bool); 7: the formats this program is the default handler for on that device ([apps.md](apps.md#approvals)) |
+| 18 | approval | 1: device key, by its fingerprint, of the device where it was made; 2: the program, as that device's platform names it (text); 3: the name the program gave itself; 4: what it covers: the id of one space ([apps.md](apps.md#approvals)); 5: may change (bool); 6: revoked (bool); 7: [not in base 1](#not-in-base-1) |
+| 19 | retired | in the [journal](#people-seen) |
+| 20 | retired | in the [journal](#people-seen) |
+| 21 | journal | 1: space id of the person's [journal](#journal) |
 
 **Who the person says they are, and what they call others.** The self
 node holds the name the person suggests for themselves: invitations,
@@ -113,7 +117,10 @@ then say different things. Every one counts, and the cautious answer wins:
 the contact is trusted (field 7) only if every record says so, takes
 introductions (field 6) only if every one does, and is refused (field 8)
 if any one is. The next change the person makes to that contact merges
-the records, in one entry, into the one with the lowest node id: it sets
+the records, in one entry, into the one with the lowest node id, except
+records that name different relationship spaces (field 3), which are
+never merged, since that would drop a relationship
+([D163](../decisions.md#d163-six-host-and-contact-readings)): it sets
 there the cautious value of fields 6 to 8 and the petname written last,
 by the times its entries give, keeps that record's other fields, filling
 any it lacks from the others, and deletes the rest. Where a concurrent
@@ -136,9 +143,10 @@ in field 5 is malformed, and records no placement.
 [follows](spaces.md#following) a successor, it writes a space node for it,
 with field 4 naming the space it succeeded, and from then on everything
 recorded for the old space holds for the successor: its local name, its
-placements, and the applications granted it. The storage label for the old
-space's chunks serves the successor's, and the successor's entries get a
-label of their own. Tokens for the old space serve the successor
+placements, and the applications granted it; and the journal's
+[read position](#read-positions) for it is written for the successor, where
+the journal holds none for that
+([D251](../decisions.md#d251-a-successor-takes-the-read-position)). Tokens for the old space serve the successor
 ([hosts.md](hosts.md#delivery-tokens)). A person never
 sees any of this: the space they had is the space they have.
 
@@ -152,12 +160,175 @@ else.
 Kinds 8, `storage label`, and 9, `token`, are left out of base 1 until
 storage for others
 ([requirements.md](../requirements.md#what-cardinal-must-do), R15) is
-specified; kind 12, `member seen` (R13), until it is built
+specified
 ([D121](../decisions.md#d121-account-kinds-8-9-and-12-wait-outside-base-1)).
 If they are not in the base when it is frozen, their numbers are never
 used again, and whatever the account needs for these later comes as a node of a kind named by hash
 ([evolution.md](evolution.md#anything-new-is-named-by-hash)), as
 [mail's heading](../basics/mail.md) does in a conversation.
+
+Approval field 7, the formats a program is the default handler for on a
+device, is left out likewise until handlers are specified: no type was
+given it and nothing writes it ([D307](../decisions.md#d307-readings-from-vector-round-1217v)).
+
+## Journal
+
+The journal is where a person's own devices keep what they notice, as the
+account keeps what the person decides
+([D235](../decisions.md#d235-what-the-devices-notice-moves-to-a-journal)): who they have
+seen, how far the person has read, and the settings that only remember
+what the devices did or the person put aside ([D301](../decisions.md#d301-three-settings-move-to-the-journal)). It is the person's alone, and
+nobody else ever holds it.
+
+**Which space it is.** The device that creates the account creates the
+journal with it, and lists it in the account as any space it holds, with a
+space node, and as the journal, with a `journal` node (kind 21).
+Its genesis has the journal profile, was written by the identity itself,
+and names that identity as owner and nobody else; a device checks all
+three, and takes as the journal only a space a journal node names. Two
+named at once, before the devices synced, are both read; the next device
+to write one copies into the journal named by the node with the lowest id
+what it lacks from the other, deletes the other's journal node and space
+node in the account, and drops it; each device drops a journal whose space
+nodes are all deleted. A device holding an account that names no journal
+MAY make one, as the first device does ([D248](../decisions.md#d248-five-journal-readings)).
+
+**Who holds it.** The person's devices, and the person's hosts where a
+placement puts it, as for any space. Guardians never do: they hold only
+the [sealed account](#guardians-and-recovery-normative). After a
+lost-device removal it is [reviewed](spaces.md#after-a-loss-the-person-reviews-each-space)
+like any space. After a recovery by guardians the new device starts a new
+journal at once, as a new account's first device does, names it in the
+journal node in place of the old, and keeps the old one's space node; it
+waits for nothing. The old journal comes back from the person's hosts once
+they are paired again, and from nowhere else. Its entries are all the
+removed keys', so it is [reviewed](spaces.md#after-a-loss-the-person-reviews-each-space)
+as one line, but nobody can judge a list of people seen entry by entry:
+until then the device uses its people seen, seen as and seen in at once,
+and software shows each such record as noted by the person's old devices,
+never hidden, as it shows a message not yet confirmed; its read positions
+and settings count for nothing until kept ([D306](../decisions.md#d306-readings-from-node-round-1217h)). Once the person has reviewed it, the device
+that holds it copies into the new one what the new one lacks of what was
+kept, deletes the old one's space node, and drops it
+([D258](../decisions.md#d258-the-old-journals-people-seen-are-used-at-once-marked)).
+Without a host it never comes back: people
+are seen anew, and read positions start from the person's own markers
+([Read positions](#read-positions),
+[D246](../decisions.md#d246-after-a-recovery-a-new-journal-at-once-the-old-one-added-when-it-comes)).
+
+**Starting it again.** Any of the person's devices may replace the
+journal with a new one that holds only its current state: it lists the
+new one with a space node, names it in the journal node in place of the
+old, deletes the old one's space node, and drops it. Nobody
+else holds the old one, so this is no [succession](spaces.md#succession)
+and needs nobody's agreement. When is software's choice.
+
+| Kind | Name | Fields |
+|---|---|---|
+| 1 | person seen | 1: identity id; 2: first seen; 3: last seen (uints, milliseconds by the clock of the device that wrote them) ([People seen](#people-seen)) |
+| 2 | seen as | under a person seen node: 1: a name they gave themselves (text); 2: first seen; 3: how it came (1 the hello of a session, 2 an invitation) |
+| 3 | seen in | under a person seen node: 1: space id; 2: added by: the author of the earliest `add_member` in that space's log order that added them, where one did; 3: first seen |
+| 4 | read position | 1: space id; 2: id of the last message read there; absent: everything of that space shown is read, written only for a space a relationship [moved](contact.md#moving-a-relationship) from ([Read positions](#read-positions), [D248](../decisions.md#d248-five-journal-readings)) |
+| 5 | setting | 1: name (text); 2: value. The names this specification gives are below ([Journal settings](#journal-settings)); any other is a note of the writer's software, which other software leaves alone |
+
+### Journal settings
+
+A journal setting is read as the account's are: the latest write of a name
+counts. A copy into a journal (two made one, a journal started again, the
+old one taken in) carries each setting whose name it lacks, with the value
+read where it comes from; a name it holds keeps its value there, but for
+`recovery steps`, where the one begun latest is carried
+([D306](../decisions.md#d306-readings-from-node-round-1217h)). The names this specification gives
+([D301](../decisions.md#d301-three-settings-move-to-the-journal)):
+
+- `introductions: dismissed <id>` = true, `<id>` an *introduction
+  request*'s node in lower-case hex: the person said no thanks to a request
+  whose introduction the one it names refused
+  ([D286](../decisions.md#d286-an-introduction-the-other-refused-closes-the-request-untold)); none of their devices lists it again, and
+  nothing is written the asker sees.
+- `take on: declined <id>` = true, `<id>` in lower-case hex the entry that
+  set the ask to take a group on (field 4 of the person's
+  [member node](#group)): the person said no to taking the group on
+  ([spaces.md](spaces.md#following)); none of their devices asks again,
+  until the owner asks anew, and the owner is not told
+  ([D311](../decisions.md#d311-rulings-of-2026-12-18)).
+- `recovery steps` = `{1: begun, milliseconds by the writer's clock (uint);
+  2: by the sheet (bool); 3: the key of the device that came back (bytes);
+  4: the steps of 5 to 7 set aside [uint]; 5: the keys of devices no
+  longer had [bytes]; 6: the keys of devices still had [bytes]}`, where the
+  person's last recovery has got to
+  ([clients.md](../clients.md#recovery-step-by-step)). The device that
+  recovers writes it, by guardians in the new journal it starts at once,
+  by the sheet once the journal is here, deleting any before; where there
+  are more, the latest `begun` counts.
+
+A value not of its setting's shape, such as an `<id>` that is not the
+lower-case hex of what it names (32 digits for a node, 64 for an entry), a step outside 5 to 7, or `recovery steps` with no
+`begun`, is malformed, and the setting counts as not written
+([D311](../decisions.md#d311-rulings-of-2026-12-18)).
+
+### People seen
+
+Everyone a person has shared a space with is remembered across all their
+devices, contact or not, so that they can tell who is who: the same person
+as yesterday, a name that matches another's
+([contact.md](contact.md#who-a-person-knows),
+([D164](../decisions.md#d164-the-people-seen-are-the-persons-in-the-account))).
+A device keeps a `person seen` node for each identity it has seen, never
+the person's own: whoever gave themselves a name it saw, the members of
+the groups the person is in (not those only offered), and those the
+introductions it holds name. Under it,
+a `seen as` node for each name they gave themselves that it saw, and a
+`seen in` node for each group it saw them in. Times are the person's own
+devices' clocks, never a time an entry gives, so nobody can make
+themselves look long known.
+
+- **First seen** is written once, except where a copy into the journal
+  brings an earlier one from another journal of the person's ([D248](../decisions.md#d248-five-journal-readings)). **Last seen** is written when the device
+  sees them, which is when something they wrote or sent arrives: an entry
+  of theirs in a group the person is in, the hello of a session, or an
+  invitation; and then not again for that identity for 24 hours from the
+  latest it reads there. Two devices that write before they have synced
+  both stand.
+- **Two nodes for one identity**, made at once by two devices, both count:
+  the earliest first seen, the latest last seen, and the nodes under both.
+  Where one value of a field was set concurrently with another, the
+  earliest first seen and the latest last seen are read.
+- **Never sent.** It is the person's alone. Software does not tell one
+  member where it has seen another, offers no name seen elsewhere as a
+  name in another space, and warns in no way others see.
+- **Kept until the person forgets.** Deleting a node forgets that person,
+  and what was under it; nothing else removes one. Someone forgotten who is
+  still in a group the person is in is seen there again, and remembered
+  anew from then. Becoming a contact does
+  not: the contact record is kept as well.
+
+### Read positions
+
+The person's own position in each space they read is a `read position`
+node in the journal, whether read markers are on or off
+([D237](../decisions.md#d237-the-journal-is-the-persons-read-position-a-read-marker-is-a-courtesy)). From it the person's
+devices count what is new, and withdraw a notice read on another of
+them. A [read marker](#relationship) is a courtesy to the other members,
+written from this position while markers are on, and never read back as
+it. Two nodes for one space, made at once by two devices, both count: a
+message is read if either comes after it. In a relationship that
+[moved](contact.md#moving-a-relationship) there is a position for each of
+its spaces; for an old one, field 2 is left out once everything shown of
+it is read.
+
+A device whose journal holds no position for a space MAY count from the
+person's own latest read marker there, or, in a relationship that
+[moved](contact.md#moving-a-relationship), in a later space of it, which
+covers the earlier ([D224](../decisions.md#d224-a-read-marker-in-the-new-space-covers-the-old),
+[D250](../decisions.md#d250-a-marker-in-a-later-part-counts-for-the-earlier)),
+until it writes a position for it, writing nothing to do so, as after a recovery that found no journal
+([D238](../decisions.md#d238-a-journal-with-no-position-may-start-from-the-persons-own-marker),
+[D248](../decisions.md#d248-five-journal-readings)). A marker of the person's set aside after a loss
+counts for nothing until the person keeps it in the
+[review](spaces.md#after-a-loss-the-person-reviews-each-space); until then
+everything there counts as unread
+([D245](../decisions.md#d245-a-set-aside-marker-starts-no-position-until-kept)).
 
 ## Files
 
@@ -317,11 +488,11 @@ nobody can end it. A relationship is never [succeeded](spaces.md#succession)
 | Kind | Name | Fields |
 |---|---|---|
 | 1 | conversation | 1: title |
-| 2 | message | 1: text; 2: attachments: list of `{1: name, 2: blob reference, 3: media type}`; 3: in reply to (node id); 15: author-owned = 1 |
+| 2 | message | 1: text; 2: attachments: list of `{1: name, 2: blob reference, 3: media type}`; 3: in reply to (node id); 4: invitation: an [invitation](contact.md#invitations) record, as a move sends it ([contact.md](contact.md#moving-a-relationship)); software uses one on its own only where its inviter is the message's author and it is made for this person alone ([D218](../decisions.md#d218-a-move-invitation-travels-in-a-typed-field)); 15: author-owned = 1 |
 | 3 | reaction | 1: text, such as an emoji; 15: author-owned = 1. Created under a message. |
-| 4 | read marker | 1: id of the last message read; 15: author-owned = 1. One per member. |
+| 4 | read marker | 1: id of the last message read; 15: author-owned = 1. One per member: a courtesy copy of the author's [read position](#read-positions). In a relationship that [moved](contact.md#moving-a-relationship), it also covers every message of the old space shown, and field 1 may be left out, meaning all of the old space shown is read ([D224](../decisions.md#d224-a-read-marker-in-the-new-space-covers-the-old)) |
 | 5 | folder, 6 file, 7 link | as in the files profile, for the [shared folder](#shared-folder) |
-| 8 | introduction | 1: introducer identity; 2: introduced identity; 3: suggested name; 4: note; 5: invitation ([contact.md](contact.md#introductions)); 6: the group it comes through; 7: declined (bool). Made by someone other than the introducer, it asks the introducer to make it |
+| 8 | introduction | 1: introducer identity; 2: introduced identity; 3: the name the introducer gives them, the introducer's own claim (left out: none); 4: note; 5: invitation ([contact.md](contact.md#introductions)); 6: the group it comes through; 7: declined (bool); 8: the name the introduced person gives themselves, as the introducer last heard it (left out: none heard). Made by someone other than the introducer, it asks the introducer to make it, and field 3 is then the asker's own name for whom they mean; such a request without field 6 names a contact of the asker's ([contact.md](contact.md#introductions), [D244](../decisions.md#d244-a-person-may-ask-a-contact-to-reintroduce-them)) |
 | 9 | | not used |
 | 10 | offer | 1: id of a space the author added the other member to; 2: its name, as the author gives it; 3: its profile |
 | 12 | guardian persona | 1: identity id of the persona the author guards the other member through ([identity.md](identity.md#hidden-guardians)); 2: that persona's log, from genesis, as of writing; 15: author-owned = 1. Written by a guardian on accepting the role |
@@ -329,7 +500,7 @@ nobody can end it. A relationship is never [succeeded](spaces.md#succession)
 | 14 | held copy | 1: id of a space the author gives the other member to hold, sealed; 2: it is the account of the person recovered (bool), in a recovery's relationship; 15: author-owned = 1 |
 | 15 | held copy full | 1: id of a space the author holds for the other member, whose copy reached what the author's devices will hold; 15: author-owned = 1 |
 | 16 | recovery proposal | 1: identity id being recovered; 2: parents for its `recover`: list of entry ids of its log; 3: id of the policy the `recover` acts under; 15: author-owned = 1 |
-| 17 | carried entry | 1: identity id being recovered, under whose label the entry is held; 2: one identity entry, as its signed object's encoding; 15: author-owned = 1 |
+| 17 | carried entry | 1: identity id whose log the entry is of, under whose label it is held (in a recovery's relationship, the one being recovered; in an alert, the person's own); 2: one identity entry, as its signed object's encoding; 15: author-owned = 1. In a relationship, the person's devices take every such node of their own identity, from whichever contact carried it ([D300](../decisions.md#d300-readings-from-node-round-1217g)) |
 | 18 | host offer | 15: author-owned = 1. The author offers to host the other member, on the devices the host serving nodes under it name ([hosts.md](hosts.md#hosting-a-contact)) |
 | 19 | host accepted | 15: author-owned = 1. Under an offer: the other member says yes |
 | 20 | host ended | 15: author-owned = 1. Under an offer: either member ends it, or says no to it. Nothing undoes it |
@@ -374,12 +545,11 @@ is a setting in the account, `read markers` = false, so it holds on every
 device. Software sends read markers unless the person turns them off, and
 says, where it is turned off, that others will not see what they have read.
 It still shows others' markers where they give them. A marker already
-written stays as it is in the history. With markers off, the person's own
-devices still agree on what has been read, so that each counts what is new
-and withdraws a notice read elsewhere: they keep the position on the
-space's node in the account (field 6, the id of the last message read),
-which nobody else sees. Where two devices set it at once, a message is
-read if either position comes after it.
+written stays as it is in the history. On or off, the person's own devices
+agree on what has been read from the position in the person's
+[journal](#read-positions), which nobody else sees; a marker is a courtesy
+copy of it, never read back as the person's position
+([D237](../decisions.md#d237-the-journal-is-the-persons-read-position-a-read-marker-is-a-courtesy)).
 
 ### Shared folder
 
@@ -410,8 +580,8 @@ read as its author created it.
 | 12 guardian persona | a person and their guardian | the guardian, on accepting |
 | 14 held copy | a person and their guardian | the person, naming their account, while the policy in effect names that guardian. Deleting it takes the copy back |
 | 15 held copy full | a person and their guardian | the guardian, once, when the copy reaches what their devices will hold; it is no longer kept current |
-| 16 recovery proposal | a recovery helper and a guardian's persona | the persona, once, on meeting the helper |
-| 17 carried entry | a recovery helper and a guardian's persona | either, one node for each identity entry it gives the other |
+| 16 recovery proposal | a recovery helper and a guardian's persona | the device of the persona's that met the helper, once, and, if it goes off first, when it is back ([D278](../decisions.md#d278-readings-from-node-round-1217a)) |
+| 17 carried entry | a recovery helper and a guardian's persona; and a person and their guardian, for an alert ([D298](../decisions.md#d298-readings-from-node-round-1217f)) | either, one node for each identity entry it gives the other |
 | 14 held copy | a recovery helper and a guardian's persona | the persona, naming each space it holds for the person: the account, with field 2, and the relationship the guardian shares with the person |
 
 **The sealed account.** A guardian's devices hold the space a held copy
@@ -440,8 +610,9 @@ carried there ([identity.md](identity.md#how-guardians-act)).
   it does its own acts ([identity.md](identity.md#distribution)).
 - The new device signs on a proposal that acts under the current policy of
   the log carried with it, and whose parents that log holds; it passes over
-  any other. It fetches the spaces the persona's held copy nodes name, and
-  no others.
+  any other. Through the personas it fetches the spaces their held copy
+  nodes name, and no others; what it asks its contacts for afterwards is
+  in [hosts.md](hosts.md#restore).
 
 **Recovery contacts.** A contact recorded from an invitation with field 9
 ([contact.md](contact.md#invitations)) is a helper or a persona, never a
@@ -474,7 +645,7 @@ It has the relationship kinds, and these:
 
 | Kind | Name | Fields |
 |---|---|---|
-| 11 | member | 1: identity id; 2: the name members see for them; 3: introduce (bool, true if absent) |
+| 11 | member | 1: identity id; 2: the name members see for them; 3: introduce (bool, true if absent); 4: asked to take on (bool): the owner asks them to take the group on ([spaces.md](spaces.md#following)); it counts only as the owner set it, and the owner clears it to withdraw the ask ([D298](../decisions.md#d298-readings-from-node-round-1217f)) |
 
 The conversation node's field 1 is the group's name, and its field 2 says
 whether members are introduced through the group (bool, true if absent).
@@ -525,17 +696,20 @@ restore it.
   wrapped for them ([spaces.md](spaces.md#distribution)), and a member node
   with the name the adder chose for them. That name is the adder's to choose:
   what the person calls themselves, what the adder calls them, or an alias
-  that keeps someone's other dealings apart. Software offers the name they
-  suggest for themselves, never the adder's petname unasked, since a
-  petname is the adder's own. Software shows it, and shows a
+  that keeps someone's other dealings apart. Software offers the adder's
+  public name for them where one is saved (a contact's field 14), and
+  otherwise the name they suggest for themselves; never the adder's petname
+  unasked, since a petname is the adder's own. Software shows it, and shows a
   member's own petname for anyone who is their contact as well.
 - **The offer** goes in the relationship space the adder shares with them, as
   an offer node ([spaces.md](spaces.md#holding-a-space)). Their software shows
-  "Ana added you to Garden club". Joining is the first entry of theirs.
-  It sets their reach node only where they have a host to name; with none it
-  leaves the node unset, and where they do not want every member to have
-  their hosts, it writes their no
-  ([hosts.md](hosts.md#telling-others-where-to-reach-you), [D75](../decisions.md)). Declining
+  "Ana added you to Garden club". Joining is the first entry of theirs
+  ([spaces.md](spaces.md#holding-a-space)).
+  It sets their reach node only where they have a host to name and say yes
+  to naming it there, asked as they join, for the group and whoever joins it
+  later; with none it leaves the node unset and writes an entry with no
+  ops, and where they say no, or do not answer, it writes their no
+  ([hosts.md](hosts.md#telling-others-where-to-reach-you), [D75](../decisions.md#d75-a-persons-own-devices-read-their-no-from-the-account)). Declining
   writes nothing there. Their devices fetch the group from the adder's, and
   with it the identity logs of everyone its entries name, which the
   adder's devices give them for this: its owner may be nobody they know,
@@ -559,7 +733,7 @@ restore it.
   again is done the same way.
 - **Leaving** is `leave` ([spaces.md](spaces.md#members-and-roles)). The
   others see that the member left, and stop sending to them. Before it is
-  written, software asks two things ([D89](../decisions.md)):
+  written, software asks two things ([D89](../decisions.md#d89-someone-looks-after-a-group-its-owner-leaves)):
   - *Who looks after it.* An owner's software MUST NOT write their `leave`
     in a group where others remain unless at least one of those others is
     an admin. It asks "Who looks after Garden club?", and makes the members
@@ -603,7 +777,23 @@ restore it.
   the group or either member's node says not to introduce. Either may then ask
   to connect: an admin or the owner introduces them as in
   [contact.md](contact.md#introductions), and their software does so unasked
-  unless it has been told otherwise, so a group lets people meet.
+  unless they have said otherwise for that group, by field 7 of its space
+  node in their account, so a group lets people meet
+  ([D167](../decisions.md#d167-introducing-unasked-is-set-per-group)). It does
+  so only for a request that names a member of that group who may be
+  introduced, and gives only its own claim about each, never the asker's
+  name for whom they meant. Software told otherwise shows its person the
+  request, with the asker's name beside their own, and they decide. A
+  request naming someone the person has no relationship with cannot be
+  said yes to: an introduction is carried in the introducer's
+  relationship with each ([D284](../decisions.md#d284-readings-from-node-round-1217c)). A
+  request that does not qualify is neither answered nor declined unasked:
+  it waits, shown the same way, for the person to decide, since a decline
+  would tell the asker what the person never chose to say. Where the person
+  introduces them and the one the request names says no, the request is
+  answered on the person's side, shown as such ("Ana said no"), and not
+  offered again; the asker is not told, and sees what they see of any
+  request nobody answers ([D286](../decisions.md#d286-an-introduction-the-other-refused-closes-the-request-untold)).
 
 ### A group made for a call
 
@@ -678,9 +868,10 @@ group is for, and software goes by it in these ways and no others:
   group's whole history ([spaces.md](spaces.md#distribution)), so someone
   added to a call reads what its group held before they came. Someone who
   is to have nothing from before is rung in a new group instead. To give
-  them a group's present without its past, its owner succeeds it, a fresh
-  start if wanted, and adds them to the successor, which starts from the
-  group as it is now; they read only the successor
+  them a group's present without its past, its owner starts it fresh
+  (`group-start-fresh`), a successor marked a fresh start, and adds them to
+  it: it starts from what was current, nothing deleted; they read only the
+  successor
   ([spaces.md](spaces.md#uses)).
 - **Files.** A call group's files are its shared folder, in `Groups` under
   its name, as any group's are. They stay with that group and move only as
@@ -815,7 +1006,10 @@ it: kind 0, under the root.
 | 1 | the document's name (32 bytes) |
 | 2 | the document: its encoding (bytes) |
 
-The document node is created in the space's genesis. No document declares
+The document node is created in the space's genesis, with the empty name
+([D267](../decisions.md#d267-a-document-node-has-the-empty-name)); one
+with another name violates the profile, as for any core kind but a folder,
+a file or a link ([state.md](state.md#nodes)). No document declares
 kind 0, so no program changes a document node.
 
 A service uses a document node only when `BLAKE3` of field 2 is field 1,
@@ -826,12 +1020,13 @@ document nodes: state, validity and sync are the same without them.
 
 A reach node (normative) is one identity's own entry in this space: how
 to reach them, and what else they tell its members about themselves
-([D74](../decisions.md)):
+([D74](../decisions.md#d74-trusted-contacts-find-each-other-nearby-by-a-secret-in-the-reach-node)):
 
 | Field | Value |
 |---|---|
 | 1 | list of host entries, one per host, those the person prefers first |
 | 2 | presence secret (32 bytes), set only in a relationship, and only where the other is a trusted contact ([hosts.md](hosts.md#local-discovery)) |
+| 3 | locked out: the id (bytes(16)) of the newest epoch of this space whose entries this member holds and cannot open ([spaces.md](spaces.md#a-member-who-cannot-open-an-epoch)) |
 | 31084432587055983 | no record: `{1: the id of the account entry that records the person's no}`, where a no emptied field 1 or took a host out of it ([hosts.md](hosts.md#telling-others-where-to-reach-you)). Its key is the bytes of the text `no reco` read as an unsigned big-endian integer, as when it was an extension's field; it keeps that key ([D104](../decisions.md#d104-no-protocol-extensions)) |
 
 A **host entry** is:

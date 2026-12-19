@@ -27,11 +27,8 @@ silence.
 
 ## What is still to settle
 
-- **Its name.** A ring now names its formats ([D73](../decisions.md));
+- **Its name.** A ring now names its formats ([D73](../decisions.md#d73-a-ring-names-its-formats-video-is-vp8-in-rtp-sound-first));
   until this document is published, clients call it by the draft name for
   `voice 1`, and a ring that names nothing is still this format.
-- **What a device does with a call in a format it lacks.** It says that
-  someone called and that this software cannot take the call. It does not
-  ring as if it could.
 - **Echo.** Nothing here is about echo cancellation; it is each client's
   own, and the two desktop clients have none yet.

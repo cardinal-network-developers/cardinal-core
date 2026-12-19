@@ -5,11 +5,16 @@ about it. This document lists what a person should experience. Each item is
 a requirement on the protocol as much as on applications: if the protocol
 makes one of these impossible, the protocol is wrong.
 
-## Words a person never sees
+## Words a person need not know
 
-Key, certificate, scope, epoch, entry, blob, chunk, hash, session, host
-(say "always-on device" or name the machine), token, sync conflict (say
-"two versions"), identity (say the person's name).
+Where something can be said without the person knowing a word's technical
+sense, say it that way: key, certificate, scope, epoch, entry, blob, chunk,
+hash, session, host (say "always-on device" or name the machine), token,
+sync conflict (say "two versions"), identity (say the person's name),
+petname (say "your name for them", or "saved as"), nickname (it reads as
+what others call someone). This is a preference, not a ban: where the
+plain way would say less, or say it wrong, use the word. People learn some
+of it as they go ([D275](decisions.md#d275-plain-words-are-a-preference-not-a-ban)).
 
 ## Setup
 
@@ -90,10 +95,12 @@ Key, certificate, scope, epoch, entry, blob, chunk, hash, session, host
   people are where they were, and nobody is asked anything. The person
   removed is told, keeps what was shared with them until then, and sees
   nothing after.
-- **Software too old.** When a contact or a group has moved to something
-  this software cannot check, it says so plainly, "Update to check Ben's
-  identity", and relies on none of it until it is updated. Nothing
-  half-works meanwhile.
+- **Something this software doesn't read.** When a contact or a group has
+  moved to something this software cannot check, it says what it knows,
+  not what to do: "This app can't check Ben's identity: it uses a format
+  this app doesn't read", and relies on none of it. Nothing half-works.
+  There is no official forward path: which formats software reads is its
+  maker's choice ([evolution.md](spec/evolution.md#anything-new-is-named-by-hash)).
 - **Running out of copies.** "Your photos are only on this laptop" is a
   warning the software can give, because the person's devices check where
   the copies are ([blobs.md](spec/blobs.md#counting-copies)). Fixing it is

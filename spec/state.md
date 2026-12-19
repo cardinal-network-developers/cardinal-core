@@ -45,6 +45,15 @@ Names need not be unique within a parent. Two nodes created concurrently
 with the same name in the same folder both exist; views disambiguate them
 ([profiles.md](profiles.md#files)).
 
+Only a folder, a file and a link have a name, in whichever profile has
+them. Every other kind the profiles of this specification define has the
+empty name, and so has an application space's
+[document node](profiles.md#document-nodes): a `create` or `move` that
+gives one of them any other name violates the profile. A kind a table
+lists as retired or not used is not checked: nothing writes one. What a name means for a kind of an
+[application](profiles.md#applications-normative) is its document's to say
+([D264](../decisions.md#d264-only-folders-files-and-links-have-names)).
+
 ## Operations
 
 Each op is a record whose key `0` is the op number, as in every op table
@@ -125,7 +134,7 @@ entry. Every op in the list is counted, as for a node's id. The node that
 `create` makes is the parent.
 
 ```
-5: [{0: 32, 1: 1, 2: h'00000000000000000000000000000000', 3: "Trip"},
+5: [{0: 32, 1: 1, 2: h'00000000000000000000000000000000', 3: "Trip", 4: {}},
     {0: 32, 1: 2, 2: 0, 3: "plan.txt", 4: {1: h'6869'}}]
 ```
 
@@ -282,12 +291,20 @@ at a point, so that a device can start there instead of at the beginning.
 
 | Key | Field |
 |---|---|
-| 1 | frontier: the ids of the entries whose state this describes (the entry's own parents) |
+| 1 | frontier: the ids of the entries whose state this describes, which are the entry's own parents; a frontier that is not is malformed ([D176](../decisions.md#d176-eight-base-and-blob-details)) |
 | 2 | state root: `BLAKE3` of the canonical state at that frontier |
 | 3 | state blob: [blob reference](blobs.md#references) to the canonical state |
 
-Each field may be left out, and one that is there has the type the table
-gives, as for every op ([spaces.md](spaces.md#control-operations)).
+Fields 2 and 3 are always there; field 1 may be left out, since it can
+only be the entry's parents. Each has the type the table gives, as for
+every op ([spaces.md](spaces.md#control-operations), [D203](../decisions.md#d203-five-readings-from-the-third-node-round)).
+
+Field 3 is one [blob](blobs.md) of the canonical state's encoding, sealed
+with the [convergence secret](blobs.md#encryption) of the epoch the
+checkpoint's own entry is written under. Field 2 names the state whatever
+epoch sealed it: a reader checks the blob against it, and refuses a blob
+that does not open to an encoding whose `BLAKE3` is that root; the stored
+ciphertext's hash is the chunk id, never the root ([D176](../decisions.md#d176-eight-base-and-blob-details)).
 
 A checkpoint changes nothing about the state. It is a claim about the state
 of the valid entries in its frontier's causal past, which anyone holding the
@@ -358,10 +375,20 @@ node record is:
 So a device that starts from a canonical state, whether a successor's
 initial state or a checkpoint, can show its nodes in the order and with the
 times they were made, and the nodes of one name in a folder in the order
-they arrived. It refuses a canonical state in which a node's parent
-is neither the root nor a node the state records, or in which a node is its
-own ancestor. Membership and epochs are not part of it; they are
+they arrived. Membership and epochs are not part of it; they are
 computed from control entries.
+
+**Exact or refused.** A device refuses a canonical state that is not, byte
+for byte, the canonical state of the state it describes: it reads the
+state, writes that state's canonical state as above, and compares the two
+([D155](../decisions.md#d155-a-canonical-state-is-exact-or-refused)).
+Among what that refuses: a node record out of order, or two for one id; a
+record for the root; fields out of key order, or values out of the order
+above; field 6 left out, since it is always written, 0 included; field 8
+left out, since it is always written; field 11 or 12 written where it is
+left out; a reach node's record with any field but 1 and 5; delete numbers
+not counted as above; a node whose parent is neither the root nor a node
+the state records; and a node that is its own ancestor.
 
 The canonical state is also how a [successor space](spaces.md#succession)
 starts.
@@ -372,15 +399,17 @@ The state is defined over the full history, and nothing in this
 specification lets a holder drop entries and still claim to compute it.
 A device short on storage MAY instead run as a **light holder**:
 
-- It starts from a checkpoint written by a key of **its own identity**. It
+- It starts from a checkpoint written by a key of **its own identity**, or,
+  for a reader, who writes no checkpoint, from one its own devices worked
+  out and kept, never written in the space ([D175](../decisions.md#d175-six-space-readings)). It
   trusts its own devices; it trusts no one else's checkpoint.
 - It keeps the sealed ids of the entries before the checkpoint, so that it
   reconciles the space's set like any holder, and omits their content when
   asked for them or pushing ([sync.md](sync.md#push)).
 - It applies directly only entries whose causal past includes every entry of
   the checkpoint's frontier. It fetches the full history from a full holder
-  and recomputes, or asks a full holder of its own identity for a new
-  checkpoint, when any of these arrives:
+  and recomputes when any of these arrives
+  ([D157](../decisions.md#d157-a-light-holder-fetches-the-history)):
   - an entry that does not descend from the whole frontier;
   - a `keep` op, or an entry that cites a head of its author's log older
     than the author's latest head it has seen, since either can witness
@@ -391,9 +420,9 @@ A device short on storage MAY instead run as a **light holder**:
     state at the cut.
 
 Being light is a local choice that never changes a result. It depends on
-someone keeping the full history: every space MUST have at least one **full
-holder** per member identity that wants the space to survive, either one of
-its devices or a storage host. The account space records which devices are
+someone keeping the full history: a space survives for a member only while
+at least one **full holder** keeps it for them, one of their devices or a
+storage host. The account space records which devices are
 light ([profiles.md](profiles.md#account)), and software warns when a space
 has no full holder.
 

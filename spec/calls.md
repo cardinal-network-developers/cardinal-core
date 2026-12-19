@@ -48,11 +48,13 @@ service, 7, and its channels are labeled as [below](#channels).
 - **Overlap is the software's choice.** Software that speaks a later
   version keeps speaking this one with peers that speak only it, for as
   long as it chooses.
-- **Not known.** A device resets, with reason 0, a stream of service 7 whose
-  message is malformed, or is a signal between two people that it does not
-  know or does not take from that sender. In a group it ignores a kind it
-  does not know. The link has no reason yet that says "not known"
-  ([Not yet](#not-yet)).
+- **Not known.** A device resets a stream of service 7 whose message is
+  malformed with [reason](link.md#streams) 3; one with a signal between two
+  people of a kind it does not know with reason 2, message not known, and
+  tells its person that the other speaks something it does not; and one it
+  does not take from that sender with reason 0. A contested or frozen
+  sender's it drops in silence ([Who may send one](#signals)). In a group
+  it ignores a kind it does not know.
 
 ## Where it travels
 
@@ -75,6 +77,7 @@ A signal is a record:
 | 4 | on `ring` in a group: who called | bytes(32), an identity id |
 | 4 | on `answer`: the formats taken | list of bytes(32) |
 | 5 | on `ring` between two: the formats offered | list of bytes(32) |
+| 6 | on `key`: a call key statement | record ([Call keys](#call-keys)) |
 
 | Kind | Signal | Between two people | In a group |
 |---|---|---|---|
@@ -84,6 +87,7 @@ A signal is a record:
 | 4 | `join` | no | yes |
 | 5 | `ongoing` | no | yes |
 | 6 | `declined` | no | yes, between a person's own devices |
+| 7 | `key` | no | yes, on a call's links, in a space whose suite signs frames with call keys ([Call keys](#call-keys)) |
 
 Field 3, kind by kind:
 
@@ -97,6 +101,7 @@ Field 3, kind by kind:
 | | 1 | another of the person's devices answered |
 | | 2 | another of the person's devices said no |
 | | 3 | busy |
+| | 4 | this device cannot take the call: it takes none of the formats offered |
 | | any other | as absent |
 | `end`, in a group | any | not looked at |
 | `join` | 1 | the device only carries the call |
@@ -104,12 +109,13 @@ Field 3, kind by kind:
 | `ongoing` | 1 | two or more are on the call it names |
 | | any other, or absent | fewer; senders write 0 |
 | `declined` | any | not looked at; senders leave it out |
+| `key` | any | not looked at; senders leave it out |
 
 A receiver reads these rules:
 
-- A signal is at most **192 bytes**, encoded. A stream whose signal is
-  longer, or is not a record with fields 0, 1 and 2 of the types above, is
-  reset with reason 0.
+- A signal is at most **192 bytes**, encoded, and a `key` at most **2,700
+  bytes**. A stream whose signal is longer, or is not a record with fields
+  0, 1 and 2 of the types above, is reset with reason 3, malformed.
 - A field 3 that is not a uint is read as a number no kind defines.
 - In a list of formats, an item that is not 32 bytes long is skipped, of
   the rest only the first eight are read, and a format named twice counts
@@ -125,6 +131,15 @@ invitation once the relationship it made exists. A signal on any other
 session is reset with reason 0, unread. A device sends a signal about a
 space only to devices of that space's members
 ([spaces.md](spaces.md#ephemeral-messages)), and its own person's.
+
+A device takes no signal, between two or in a group, from a device of an
+identity it knows to be [contested or
+frozen](identity.md#contested-identities), other than its own person's:
+such an identity is treated as a non-member, and nothing it sends about a
+space is taken. The refusal is silent: the device drops the message and
+sends nothing back, no `reset` and no `end`
+([D139](../decisions.md#d139-contested-and-frozen-senders-are-refused-silently),
+[D146](../decisions.md#d146-an-ambiguous-identity-is-a-non-member-from-its-cut)).
 
 A signal names a space. Between two people it is the relationship space the
 two share; in a group, the group's space id.
@@ -175,7 +190,9 @@ A **format** says what the frames of a call hold. Its name is the 32-byte
   since a later `answer` may take it.
 - **None taken.** A device that takes none of the formats a ring offers
   says that someone called and that this software cannot take the call. It
-  does not ring as if it could.
+  does not ring as if it could, and answers `end` with field 3 = 4 on the
+  session the ring came on. The caller shows that this device cannot take
+  the call, and the person's other devices go on ringing ([D180](../decisions.md#d180-nine-calls-and-interface-readings)).
 - **In a group,** signals name no formats. A group's call carries voice, on
   the call's channel, signed and passed on as [Frames](#frames) says.
   Another format in a group is its own document's to define, framed and
@@ -187,7 +204,7 @@ A **format** says what the frames of a call hold. Its name is the 32-byte
 it `BLAKE3("cardinal draft format: " || short name)`, the short name in
 UTF-8. A draft name is for software not yet released to the public: a
 released client names published documents only, so that a draft is never
-the way round writing one down ([D73](../decisions.md)). The draft names in
+the way round writing one down ([D73](../decisions.md#d73-a-ring-names-its-formats-video-is-vp8-in-rtp-sound-first)). The draft names in
 use today are those of `voice 1` and `video vp8 1`.
 
 ## Between two people
@@ -197,8 +214,9 @@ relationship space it shares with the sender, and the sender is a contact
 its person has not refused, whose contact node does not say it is for a
 recovery (field 13,
 [profiles.md](profiles.md#guardians-and-recovery-normative)). Otherwise, and
-for `join`, `ongoing`, `declined` and any kind it does not know, it resets
-the stream with reason 0. Fields 3 and 4 of a `ring` between two people are
+for `join`, `ongoing`, `declined` and `key`, it resets the stream with reason 0,
+and for a kind it does not know with reason 2, unless it takes no signal from that sender, when it is 0 ([D170](../decisions.md#d170-six-readings-from-the-node-round)), but for a contested or frozen sender's signal,
+which it drops in silence ([Signals](#signals)). Fields 3 and 4 of a `ring` between two people are
 not looked at.
 
 ### Ringing
@@ -305,14 +323,19 @@ other can still talk.
   offered the group does not ([Someone only offered the
   group](#someone-only-offered-the-group)).
 - It takes a group's signal from a device of a member who has not left the
-  group, its own person's other devices among them.
+  group, its own person's other devices among them, and not from one it
+  knows to be contested or frozen ([Signals](#signals)).
 - It ignores a signal that names a call id it knows in another space.
 - It ignores, in a group, a kind it does not know, and `answer`.
 - The **member devices** of a group are the devices of its members who have
   not left, as their identity logs held here say: each key of a member's
   log that has a link key ([identity.md](identity.md#keys-and-powers)). A
-  log that is frozen gives none.
-- A member device's **voice** is `first8(BLAKE3(its signing key))`.
+  log that is contested or frozen, other than its own person's, gives
+  none.
+- A member device's **voice** is `first8(BLAKE3(its space key))`, over the
+  bytes of its [space key](identity.md#space-keys) of the space's suite in
+  effect in its log ([Frames](#frames)): in space suite 2, the first 8
+  bytes of the key's fingerprint. A device with none has no voice.
 
 Signals and frames go only on sessions. So a group's call reaches only the
 member devices that a device has sessions with: its own person's, and
@@ -498,11 +521,10 @@ rings, and takes no answer that does not say the person was told
 ([interface.md](../interface.md#requests), `call-answer`). The device joins
 the group as it would on its person's word ([profiles.md](profiles.md#group)),
 writing what joining writes, with their answer about naming their hosts
-where they must be asked
+where they must be asked, a no where none is given
 ([hosts.md](hosts.md#telling-others-where-to-reach-you)), and then joins the
-call. Where the group cannot be joined for a reason that may pass, as when a
-question is still unanswered, the call is not answered, and goes on
-ringing. Where the call stops ringing while the group is being joined, the
+call. Where the group cannot be joined for a reason that may pass, the call
+is not answered, and goes on ringing. Where the call stops ringing while the group is being joined, the
 group stays joined and the answer fails: what was written stays written.
 Saying no to the call is not saying no to the group: it writes nothing, and
 the offer stays until the person joins the group or declines it.
@@ -558,8 +580,8 @@ call.
   goes on for the rest. A `join` with field 3 = 1 says its person has left,
   or was never on it.
 - **Let go.** A link goes when its session closes, when nothing has come
-  on it for 12 seconds, when it sends a [forged frame](#frames), when it
-  sends `end`, or when its device is no longer a member device. The
+  on it for 12 seconds, when it sends a [forged frame](#frames) or a forged
+  [statement](#call-keys), when it sends `end`, or when its device is no longer a member device. The
   reference service looks at the group's members every 5 seconds.
 
 ### A caller who gives up
@@ -631,20 +653,26 @@ help others carries none.
 
 ### Frames
 
-Every datagram on a group call's channel is a **frame**:
+In a space whose suite signs frames with call keys, a frame is laid out,
+signed and checked as [Call keys](#call-keys) says, and the rest of this
+section holds of it. In a space of space suite 1, every datagram on a group call's
+channel is a **frame**:
 
 | Bytes | Field |
 |---|---|
-| 8 | voice: `first8(BLAKE3(device signing key))` |
+| 8 | voice: `first8(BLAKE3(space key))` |
 | 4 | number, big-endian |
 | 64 | signature |
 | the rest | payload: one frame of voice, or nothing |
 
-- **Signature.** The device's signing key's, under its identity's suite,
-  over `"cardinal call frame v1" || call id || voice || number || payload`,
-  the string as its 22 bytes of ASCII and the number as its 4 bytes. In
-  suite 1 it is an Ed25519 signature over those bytes, verified as
-  [crypto.md](crypto.md#signature-verification) says.
+- **Signature.** By the device's space key of
+  [space suite 1](../suites/space-1.md#group-calls), over
+  `"cardinal call frame v1" || call id || voice || number || payload`,
+  the string as its 22 bytes of ASCII and the number as its 4 bytes: an
+  Ed25519 signature over those bytes, verified as
+  [crypto.md](crypto.md#signature-verification) says
+  ([D187](../decisions.md#d187-every-device-lists-a-space-key-for-every-suite-it-implements)).
+  The string is space suite 1's, and stays as it is.
 - **Presence.** A frame with no payload says only that its device is on
   the call.
 - **Numbers.** A device's first frame on a call has as its number the time
@@ -657,7 +685,7 @@ Every datagram on a group call's channel is a **frame**:
   after the newest, or is fewer than 512 behind it and not seen. Any other
   is old, and goes nowhere.
 - **Checked.** A device checks every new frame, before it does anything
-  with it, against the signing key of the member device whose voice it
+  with it, against the space key of the member device whose voice it
   names. Every one, even one that comes straight from that device, since
   it goes on to others who check it too. A frame whose voice is not that of
   a member device known here goes nowhere and is not remembered. So
@@ -739,6 +767,140 @@ presence, has come in the last **12 seconds** is on the call. One that sent
 live call once anyone else is. A device whose person is not on the call
 says nothing for them.
 
+### Call keys
+
+This section applies to group calls in a space whose suite signs a group
+call's frames with call keys, as
+[space suite 2](../suites/space-2.md#group-calls) does
+([D192](../decisions.md#d192-post-quantum-group-calls-sign-with-20-second-call-keys),
+[D202](../decisions.md#d202-suite-2-group-calls-carry-call-key-statements-as-a-signal)).
+The suite's document says what a **call key** and a **call key statement**
+are, how a statement is signed and checked, and for how long a key's frames
+are taken. This section says how statements travel, how frames name and
+use the keys, and when keys change. A device that cannot sign or check a
+call's frames as the space's suite does neither rings, links nor carries
+in that space ([What a call holds](#what-a-call-holds)).
+
+**The `key` signal.** A statement travels as a signal of kind 7, `key`, on
+its own stream, as any signal does:
+
+| Key | Field | Type |
+|---|---|---|
+| 0 | kind = 7 | uint |
+| 1 | space: the group | bytes(32), a space id |
+| 2 | call | bytes(16), the call id |
+| 6 | the statement | record: the suite's statement, with exactly its keys |
+
+A `key` is at most 2,700 bytes. One whose field 6 is missing, or is not
+such a record, with exactly the suite's keys of their types and lengths, is
+malformed, and its stream is reset with reason 3. A `key` between two
+people is reset with reason 0.
+
+**Sending.** A `key` goes only on a call's [links](#links).
+
+- **Its own.** A device whose person is on the call sends each of its
+  statements on each of the call's links.
+- **Passing on.** A device on the call, or carrying it, sends each
+  statement it takes, at once, to every other link of the call, once to
+  each, and passes on no other.
+- **A new link.** Before any frame on a new link, a device sends there
+  every statement it holds whose window is open: its own first, then those
+  of voices heard in the last half second, then the rest.
+
+**Taking.** A device takes a `key` from a session with a member device, for
+a call it is on or carries in that space, link or not yet, since a `join`
+and a `key` race; it ignores any other. Then, in order:
+
+1. **Whose.** The statement's voice is `first8` of its field 2. Its field 1
+   is a member who has not left, not contested or frozen, and its field 2
+   the fingerprint of a space key of the space's suite in effect for one of
+   that member's member devices in the log held here. Where field 1 is no
+   such member, the `key` is ignored. Where the device does not yet hold
+   the listing, it keeps the `key`, the last one for each voice and at most
+   16 for the call, and goes on from step 2 when that member's log is read
+   again, as for an unknown voice ([Frames](#frames)). One kept for 30
+   seconds is dropped.
+2. **Old.** For each voice a device remembers the newest sequence it took
+   on the call, and whether it took the one before it. A statement is old
+   unless its sequence is greater than the newest, or is one less than the
+   newest and that one was not taken. An old statement is ignored unread:
+   it is not checked, not passed on, and opens no window.
+3. **How often.** A statement newer than the newest is taken only where the
+   newest was taken at least 10 seconds before; otherwise it is ignored
+   unread.
+4. **Checked.** The statement's signature is checked as the suite says,
+   with this signal's space id and call id. Its call key must be an Ed25519
+   key not of small order ([crypto.md](crypto.md#signature-verification)).
+5. **Forged.** A device passes on only what it took. So a statement that
+   fails its check was made up by the device that sent it, and that link is
+   let go; a kept one that fails when its listing comes is dropped, and
+   its link, if it is one still, let go.
+6. **Taken.** The key is held for the voice, and its **window** opens from
+   the moment the statement first reached this device, for as long as the
+   suite says (30 seconds in space suite 2). A device holds only a voice's
+   newest key taken and the one before it: when a newer one is taken, any
+   other goes, window open or not.
+
+**Frames.** Every datagram on the call's channel is a frame:
+
+| Bytes | Field |
+|---|---|
+| 8 | voice: `first8(BLAKE3(space key))` |
+| 4 | number, big-endian |
+| 1 | key: the call key's sequence, modulo 256 |
+| 64 | signature |
+| the rest | payload: one frame of voice, or nothing |
+
+- **Signature.** By the call key, an Ed25519 signature verified as
+  [crypto.md](crypto.md#signature-verification) says, over the bytes of
+  `"cardinal space 2 call frame" || call id || voice || number || key ||
+  payload` in space suite 2, the string as its 27 bytes of ASCII, the
+  number as its 4 bytes and the key as its one. A later suite with call
+  keys names its own string.
+- **Checked.** Whether a frame is new is decided by its number, as in
+  [Frames](#frames), before any key. A new frame is checked against the
+  key held for its voice, window open, whose sequence modulo 256 is its key
+  byte. Where there is none, because its statement has not come, its
+  window has closed, or the voice is no member device's, the frame goes
+  nowhere and is not remembered: it makes no parent, draws no `prune`, and
+  does not count its voice as heard. It is not held for a statement to
+  come.
+- **Forged.** A new frame whose signature fails against the key it names,
+  held here, was made up by the device that sent it, and that link is let
+  go.
+
+So a relay that holds no statement for a voice passes none of its frames
+on, and names it in no `have`.
+
+**When keys change.** Times are on the device's clock (below).
+
+- **The first.** A device whose person calls, answers or joins makes a call
+  key and sends its statement on every link, and signs with it at once. Its
+  sequence is the time in seconds since 1970; each statement after it on
+  the call has the next. So one that left and came back starts past where
+  it was. One that comes back within 10 seconds of its last statement keeps
+  the key it had and sends that statement again.
+- **The lead.** **18 seconds** after it began signing with a key, it makes
+  the next and sends its statement on every link; **2 seconds** later it
+  signs with the new key, and never again with the old. A key so signs for
+  **20 seconds**, and its statement goes 2 seconds before its first frame,
+  so frames do not stall at a change.
+- **Carrying.** A device that only carries the call has no voice, makes no
+  call keys, and sends no statements of its own.
+
+**The clock** counts the time that passes, through sleep, and is never set:
+it is not the time of day. A window a device sleeps through has closed
+when it wakes. The time of day is used only for a first sequence.
+
+**Cost.** A statement is about 2,737 bytes on a link with its framing, so
+each voice costs about 137 bytes a second on every link of the call, in
+the direction it reached first: 1,370 bytes a second a link for ten people,
+6,850 for fifty, computed
+([proposals/calls-2.md](../proposals/calls-2.md#6-sizes-and-costs)). A new
+link gets up to two statements a voice at once. Statements flood every
+link for now; for calls much larger, announcing them and fetching them is
+for later, with [large friend spaces](../decisions.md#d177-large-friend-spaces-come-by-succession-not-a-break).
+
 ## Timers and limits
 
 | Value | What | Sort |
@@ -753,6 +915,12 @@ says nothing for them.
 | 500 a second | frames a device takes from one link | wire |
 | 512 | numbers of a voice remembered as seen | wire |
 | 64 | entries in a `have`, at most | wire |
+| 2,700 bytes | the largest `key` | wire |
+| 20 s | how long a call key signs | wire |
+| 2 s | a key's statement before its first frame | wire |
+| 30 s | a call key's window, in space suite 2 | wire, the suite's |
+| 10 s | a voice's newer statement after the last taken, at least | wire |
+| 16, 30 s | statements kept for a log not yet held, per call, and for how long | wire |
 | 1.5 s | wait for sessions to answer before ringing | reference |
 | 0, 6, 12 s | looking for the person rung, while it rings | reference |
 | 5 in 2 minutes | rings taken from one person | reference |
@@ -780,6 +948,12 @@ only if it knows video ([basics/video.md](../basics/video.md)). How a
 program hands frames to the service and takes them back is in
 [interface.md](../interface.md), `call-media`.
 
+A group call's frames carry space suite 1's signatures, or, in a space whose
+suite signs frames with call keys, a call key's ([Call keys](#call-keys)).
+In a space of a suite whose frames a device cannot sign or check, it does
+not ring, link or carry, and says that the call "uses a format this app doesn't
+read" ([D180](../decisions.md#d180-nine-calls-and-interface-readings)).
+
 ## Not yet
 
 - **A sleeping phone.** A ring goes only to devices with a session.
@@ -788,9 +962,6 @@ program hands frames to the service and takes them back is in
   says nothing of what a device takes. A format other than voice in a
   group is its document's to frame, and a carrier passes on only formats
   it knows.
-- **"Not known."** The link has no `reset` reason for a service or a
-  signal a device does not know, so a device cannot tell its person that
-  the other needs an update.
-- **Signatures.** Frames carry a 64-byte signature, suite 1's. A suite
-  whose signatures are of another size, or that verifies otherwise, needs
-  a new version of this document.
+- **Signatures.** Frames carry a 64-byte Ed25519 signature, by a space key
+  of space suite 1 or by a [call key](#call-keys). A suite that signs
+  frames in any other way needs this document to say how.

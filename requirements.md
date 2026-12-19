@@ -59,17 +59,20 @@ is the application's business.
 | R16 | An application keeps its records in spaces without holding keys; the person grants which spaces and what it may do; nobody can alter another's records. | 4, 7 | partly |
 | R17 | An agent (a grader) acts with only the powers it was given, under its own name. | 7 | specified, not tried |
 | R18 | Large write-once content (photos, video, books) is stored once per space and fetched by whoever opens it. | 1, 7 | built |
-| R19 | Recover after losing every device. | all | paused for review |
-| R20 | When someone else holds the person's words, it is noticed and said plainly. | all | paused for review |
-| R21 | What is signed and stored keeps its meaning forever. What passes between running devices may change, with a version. | all | the freeze list is written and answered ([D114](decisions.md#d114-the-base-is-what-is-signed-and-stored) to D128); the freeze waits for the suite and for what a recovery keeps |
+| R19 | Recover after losing every device. | all | by the sheet, or by guardians, who are in base 1 ([D119](decisions.md#d119-guardians-are-in-base-1-what-a-recovery-keeps-is-owed)); what a recovery keeps is the person's review of each space ([D212](decisions.md#d212-after-a-loss-the-person-reviews-each-space)); built; vectors owed |
+| R20 | When someone else holds the person's words, it is noticed and said plainly. | all | two claims by the words make the identity [contested or frozen](spec/identity.md#contested-identities), which every device says; built; vectors owed |
+| R21 | What is signed and stored keeps its meaning forever. What passes between running devices may change, with a version. | all | the freeze list is written and answered ([D114](decisions.md#d114-the-base-is-what-is-signed-and-stored) to D128); the freeze waits for the suite |
 | R22 | A programmer with these documents alone can build software that works with everyone else's, for example a Mac client. | all | untried: one implementation |
 | R23 | A device or a person with little room takes part while keeping less than everything, as long as someone keeps it all: their own always-on device, or a generous relative's within its quota. | 1, 5; later, large shared spaces | content on open built; history: light holders specified, not built; part of the current state: not designed |
+| R24 | A person's own space that their friends join and read, with one writer and up to about 10,000 readers added over years, where each reader's cost when the key changes stays small. Reaching followers beyond friends is relaying, not one space. Getting there is updating the software and succeeding one's spaces, never starting over ([D177](decisions.md#d177-large-friend-spaces-come-by-succession-not-a-break)). | 6 | base 1 holds about 200 members a space; the mechanism is open ([later.md](later.md#large-groups)) |
 
 R19 and R20 are where the uses alone do not decide how much is needed. The
 household that keeps its recovery sheet could recover with the sheet and
 its own devices, and freeze on a conflict. Guardians serve the person who loses the
 sheet too: the grandmother test and constraint 4 of the principles. How much
-of recovery that justifies is the open question of the recovery review.
+of recovery that justifies was the recovery review's question. The author
+answered it: guardians are in base 1 (D119, 2026-12-05), and what a
+recovery keeps is the person's review of each space (D212, 2026-12-14).
 
 Asked for, and met by applications on top rather than by Cardinal itself
 ([basics/](basics/README.md)): video formats, mail (a titled thread in a
@@ -114,7 +117,7 @@ Each was proposed or asked about at some point. None answers a use above.
 | Global names, directories, phone numbers | Assumption 1. |
 | Consensus or a shared clock | Partitions are normal; nothing needs them. |
 | A kind of space for rapidly changing data | Assumption 6; an application's records go in as nodes. |
-| Post-quantum signatures now | R21: decided once, on the freeze list, before anyone outside the family depends on Cardinal. |
+| Post-quantum signatures on every space entry | R21: decided 2026-12-12. Identities are post-quantum from birth ([D183](decisions.md#d183-roots-are-fixed-device-keys-are-swappable)); each space names its suite, and moves to a stronger one by succession ([D190](decisions.md#d190-a-space-moves-to-a-stronger-suite-by-its-genesis)). |
 | Storing one copy for several spaces | Each space keeps its own; repeated storage is accepted. |
 | Erasure coding across devices | Whole copies on enough devices meet R5. |
 | Built-in content rules | Communities decide; the protocol enforces consent. |

@@ -313,6 +313,27 @@ what it is and what to do with it. Never open it as far as it goes.
 - An updater that checks the new version starts, and puts the old one back
   when it does not, does the right thing here by itself.
 
+### Secrets under one platform key
+
+*For:* keeping no secret as plain text at rest
+([crypto.md](spec/crypto.md#secrets-at-rest)), most of all out of backups,
+which copy a home folder wherever they go. *Untried.*
+
+Make one random key for the device and keep only it in the platform's
+store: the Android Keystore, DPAPI or a TPM on Windows, the Secret Service
+in a Linux desktop session, a TPM where there is one. Encrypt every other
+secret file under it. A service started at boot on Linux finds the Secret
+Service locked until someone signs in; there, keep the owner-only file,
+check whether the disk is encrypted, and say so in status when it is not.
+Know a service started at boot from how it was installed, or from a
+setting its person changes, never from whether it is plugged in now.
+The Android Keystore never gives out a key's bytes: there, keep the
+device's random key in the app's own files wrapped (encrypted) under a key
+the Keystore holds, and unwrap it at each start to give the service. A
+copy of the app's files on another phone opens nothing
+([D312](decisions.md#d312-the-sheets-key-checked-by-the-service-and-a-new-device-reached-at-once)).
+It costs a dependency per platform and a start that waits on the platform.
+
 ### Chunks that nothing names
 
 *For:* leaving no chunk behind. *Tried:* Cardinal Node.
@@ -412,14 +433,42 @@ own.
 
 ### A host named by DNS
 
-*For:* reaching a host whose [endpoint](spec/hosts.md#grants) names it by
-a host name, after the name stops resolving, or after whoever gives the
-name out withdraws it. *Untried.*
+*For:* a device that looks host names up, which no device has to
+([hosts.md](spec/hosts.md#grants)), reaching a host whose endpoints name
+it by a host name as well as by address. *Untried.*
 
-Each time the name resolves, save the addresses it gave, beside the
+Dial the addresses in the list first; they are what every device can use.
+Look the name up only when none of them answered, and then dial what it
+gives. Each time it resolves, save the addresses it gave, beside the
 endpoint and with when, and keep the [known paths](spec/hosts.md#known-paths)
-that reached the host. When the name does not resolve, or no session comes
-from what it gives now, try the saved addresses and paths before giving
-up. A session proves itself by the host's key, so an address that has gone
-stale costs one attempt and nothing else. Keep the endpoint as it came:
-the name is what others were given, and what they still try.
+that reached the host; when the name stops resolving, or is withdrawn, try
+those before giving up. A session proves itself by the host's key, so an
+address that has gone stale costs one attempt and nothing else. Keep the
+endpoint as it came: the name is what others were given.
+
+A host that names itself by a name resolves the name when it writes its
+endpoints and writes the addresses beside it, and writes them again when
+its addresses change.
+
+## Numbers the specification leaves open
+
+How long software keeps telling its person that a device "speaks something
+this app doesn't" (link reset reasons 1 and 2) is its own: it may keep the
+note until it sees that device under a new link key, or until it restarts.
+
+*For:* a second implementation that wants a starting point where the
+specification gives a rule and no number. *Tried:* each is what Cardinal
+Node chooses where its person has said nothing. They are its choices, not
+the protocol's.
+
+| What | The rule | Cardinal Node |
+|---|---|---|
+| Notices ([sync.md](spec/sync.md#notices)) | a random selection of at least three peers | 8 |
+| Neighbours ([sync.md](spec/sync.md#neighbours)), helping others / not | more for one that helps others | in each group 6 / 3; lifelines at least 8 / 3; in all at most 32 / 8 |
+| Looking for a contact ([sync.md](spec/sync.md#neighbours)) | while the person turns to them, and a while after | 10 minutes after |
+| Keepalive ([link.md](spec/link.md#keepalive-and-idle)) | often enough to hold the NAT mapping open | every 20 seconds |
+| A chunk not held, in a spot check ([blobs.md](spec/blobs.md#counting-copies)) | counts against a holder once the checker has had it a while | an hour |
+| A check passed lately ([blobs.md](spec/blobs.md#counting-copies)) | still counts in what the person is shown | 7 days |
+| Old versions ([blobs.md](spec/blobs.md#retention)) | the person's policy | history for 30 days, in every space |
+| A recovery policy ([identity.md](spec/identity.md#guardians)) | a threshold of more than half the guardians | just more than half, and a delay of 7 days |
+| Bluetooth ([carriers/ble.md](carriers/ble.md#the-persons-choice)) | the person's choice | off |
