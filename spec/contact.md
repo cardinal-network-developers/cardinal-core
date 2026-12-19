@@ -319,7 +319,10 @@ person adding a device.
    or is given its address, as it must be where either device does no
    local discovery and Bluetooth does not find it; where an attempt over
    Bluetooth fails for the radio rather than for the code, it tries the
-   local network.
+   local network. A device shows one code at a time, until the pairing
+   ends or its person stops it: showing a new code ends the one before,
+   and a code ended is no longer listened for or advertised
+   ([D315](../decisions.md#d315-a-code-on-show-can-be-stopped)).
 3. Each attempt starts with the typer sending `{0: 4, 1: r, 2: 2}` and the
    shower answering `{0: 4, 1: r, 2: 2}`, each `r` 16 random bytes new for
    the attempt, and field 2 the labels it speaks, `cardinal 2` below.

@@ -9045,3 +9045,26 @@ a conversation unopened until a later exchange happened to bring the log
 is fetched but not how it is told apart. The author, 2026-12-19.
 
 **Cost.** None on the wire; one rule for the receiver.
+
+### D315. A code on show can be stopped
+
+**Choice.** A device shows one pairing code at a time, until the pairing
+ends or its person stops it. Showing a new code ends the one before, and
+a code ended is no longer listened for or advertised
+([contact.md](spec/contact.md#pairing)). The local interface gains
+`pair-stop`, request 19, which ends the code on show; it does nothing
+where none is, and is refused once the device is being added. While a
+code is on show, `pair-status` and `status`'s `pairing` give its
+addresses, as `pair-show` does, for a window opened again. Every
+window that shows a code offers a way back from it that asks
+`pair-stop` ([interface.md](interface.md)).
+
+**Why.** The phone's page with the code had no way out: the person waited
+for the code to run out or closed the app, and opening it again brought
+the code back. Nor could a new code be asked for cleanly, since the old
+one went on being listened for, and when it ran out it overwrote what
+the device said of the new one. The author, 2026-12-19, testing pairing
+by address over WireGuard.
+
+**Cost.** One request and two fields; `api` stays 5, since a window that meets a service
+without it leaves the page all the same and that code runs out by itself.
