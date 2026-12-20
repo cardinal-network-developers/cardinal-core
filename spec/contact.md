@@ -297,7 +297,12 @@ An invitation names one of the inviter's devices, by its endpoint and
 static key, and that device answers it, whichever device made it: every
 device of the inviter holds the invitation in the account. So software
 names the inviter's device most often on and reachable, their own host
-where they have one. When it does not answer, the invitee's device tries
+where they have one. Without a host, an invitation is for someone on the
+same local network as the device it names, a VPN such as WireGuard
+counting as one: it names that device at its address there, never at an
+address only the device itself or its mobile carrier can reach
+([D316](../decisions.md#d316-an-invitation-names-a-host-or-a-device-nearby)).
+When it does not answer, the invitee's device tries
 again later; nothing is left waiting anywhere
 ([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)).
 
@@ -316,7 +321,9 @@ person adding a device.
    ([carriers/ble.md](../carriers/ble.md#finding)). The advertisement says
    only that someone here is pairing on that channel, and nothing of the
    words. The device where the code is typed finds it on either carrier,
-   or is given its address, as it must be where either device does no
+   or is given its address (one shown with the code, by the same rule as
+   an invitation's: [D316](../decisions.md#d316-an-invitation-names-a-host-or-a-device-nearby)),
+   as it must be where either device does no
    local discovery and Bluetooth does not find it; where an attempt over
    Bluetooth fails for the radio rather than for the code, it tries the
    local network. A device shows one code at a time, until the pairing

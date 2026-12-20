@@ -9068,3 +9068,47 @@ by address over WireGuard.
 
 **Cost.** One request and two fields; `api` stays 5, since a window that meets a service
 without it leaves the page all the same and that code runs out by itself.
+
+### D316. An invitation names a host, or a device nearby
+
+**Choice.** An invitation keeps its one address
+([contact.md](spec/contact.md#when-the-inviter-is-offline)). Software
+names the inviter's host where they have one. Without a host, an
+invitation is for someone on the same local network as the device it
+names, a VPN such as WireGuard counting as one, and names that device at
+its address there. It never names an address only the device itself or
+its mobile carrier can reach: a loopback address, or the private address
+a carrier gives a phone. The addresses a device shows with a pairing
+code follow the same rule, listing each local network's address, a
+VPN's included. An address the person gives, or the one address they
+told the service to listen on, is theirs to choose and is used as given.
+
+**Why.** The author's invitation, made on his phone away from home with
+WireGuard carrying only the home network, named the carrier's private
+address, which nobody could reach, and the addresses shown with a pairing
+code were that one and loopback, with WireGuard's missing. Both came from
+asking only for the address the device's internet traffic leaves from.
+In his words: most addresses are useless over a distance; a host's is
+what should be used, and without one you need to be on the same network
+or within Bluetooth range. Two installs on one machine reach each other
+at the machine's own network address, so loopback is not needed for
+them. Letting an invitation carry several addresses was weighed and not
+taken: the extra addresses would rarely help anyone far away.
+
+**Cost.** A person with no host can invite only people on the same
+network (or their VPN), or meet them by pairing. Telling a local network
+or a VPN from a carrier is a judgement each platform makes for itself.
+
+### D317. Stop clears a failed pairing
+
+**Choice.** `pair-stop` after a pairing has `failed` clears the failure:
+`pair-status` says `idle`, and `status` gives no `pairing`
+([interface.md](interface.md)). Before, it did nothing there, and the
+failure stood until a new code was shown.
+
+**Why.** A person who leaves the page of a failed pairing is done with
+it; a window opened again should not bring the failure back. The author,
+2026-12-19: "it should clear the message."
+
+**Cost.** None on the wire; `api` stays 5. A window that meets an older
+service sees the failure stand, as before.
