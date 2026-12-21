@@ -72,8 +72,15 @@ it. A use is recorded as its own node under it, and an invitation that
 has one is no longer outstanding. Under partition two devices of the inviter can
 each accept it once before either hears of the other, which is the physics
 limit; both uses count. To reach several people, the inviter makes one
-invitation for each. Expiry is local policy: no clock is trusted but the
-inviter's own.
+invitation for each. An invitation may also be written in a space the
+inviter shares with someone who is not their contact, as an
+[invitation node](profiles.md#shared-rules-normative) for that member alone. The
+member's devices find it by opening the invitation nodes of the spaces
+they share, and take only one whose inviter wrote it and whose field 8
+names them. Of several from one inviter, only the newest counts. Using it
+is accepting it as above; each side records `met` with field 3 naming the
+space. Once it is used or cancelled, the inviter's devices delete the
+node. Expiry is local policy: no clock is trusted but the inviter's own.
 
 ### Accepting
 

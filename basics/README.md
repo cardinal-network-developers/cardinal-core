@@ -45,7 +45,8 @@ The same as any application's.
 | [calendar.md](calendar.md) | events, one calendar to a space, in RFC 5545's values | draft; built in the reference service's command-line calendar |
 | [meals.md](meals.md) | what a household eats, day by day | draft; not built |
 | [ways.md](ways.md) | the other places a person can be reached, told to one contact at a time, opened in one tap | draft; not built |
-| [links.md](links.md) | a message that points into an application, shown as a card with Open | draft; not built |
+| [links.md](links.md) | a message that points into an application, shown as a card with Open | draft 1; drawn by the GTK window |
+| [acquaintances.md](acquaintances.md) | whom a person knows, shown to their contacts, so a reader sees who says what about an identity | draft 1; not built |
 
 ## What is not here
 

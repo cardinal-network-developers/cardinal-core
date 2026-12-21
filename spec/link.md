@@ -38,15 +38,22 @@ A device opens and accepts sessions only with:
   rule, so a session needs each person to trust the other;
 - its hosts;
 - initiators holding an invitation it issued, for that invitation's
-  exchange ([contact.md](contact.md#accepting)).
+  exchange ([contact.md](contact.md#accepting));
+- devices of members of a space its person joined who are not its
+  person's contacts, in a session relayed through a host with a delivery
+  token of each space it carries, which name those spaces and their
+  successors alone
+  ([hosts.md](hosts.md#rendezvous), [D327](../decisions.md#d327-members-who-are-not-contacts-are-relayed-not-introduced)).
 
 A contact who is not trusted, or a member of a space it holds, gets no
-session: they reach each other through hosts, or through a member
+session but relayed as above: they reach each other through hosts, or through a member
 connected to both ([spaces.md](spaces.md#holding-a-space),
 [D50](../decisions.md#d50-connections-follow-trust)). A device answers any
 other initiation as it answers a stranger's, with silence.
 
 A host additionally accepts initiators holding a delivery token it serves,
+and any device of the person who gave the token out accepts one, from a
+device it agreed to be relayed to ([hosts.md](hosts.md#rendezvous)),
 and the narrow restore case in [hosts.md](hosts.md#restore).
 
 ## Packets

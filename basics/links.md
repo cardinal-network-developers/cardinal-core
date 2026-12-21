@@ -1,7 +1,9 @@
 # Links to applications
 
-**Not normative. Draft; not built.** Named by its hash when published, as
-every Basic is ([README.md](README.md)).
+**Not normative. Draft 1; drawn by the GTK window.** Named by its hash when published, as
+every Basic is ([README.md](README.md)). Until then, its kind is named
+`BLAKE3("cardinal basics links, draft 1")`, as the clipboard's is, so that a program that proposes a link
+([apps.md](../spec/apps.md), `propose`) and a window that draws it agree.
 
 A link is a message that points into an application: a game to join, a
 document to open, a song, a place on a map. The reader's window shows it as

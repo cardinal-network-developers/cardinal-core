@@ -682,6 +682,15 @@ Otherwise:
   ([profiles.md](profiles.md#journal-settings)), and the owner is not told; on a yes the member's device puts
   the successor's sealed genesis in the group's set, where the owner's
   device finds it and writes the `succeed` ([D298](../decisions.md#d298-readings-from-node-round-1217f)).
+  An owner may hand a space on and **step out**: its ask says so, the
+  member's device names every member who has not left but the owner, and
+  answers under the ask with the successor's id and its genesis's sealed
+  id, since the owner, named nowhere in it, cannot open it. The owner's
+  device writes the `succeed` naming it, itself left out, on that answer.
+  A member's device offers a successor handed on that names the old owner
+  nowhere only where the old space holds the owner's ask, saying it steps
+  out, to the successor's maker, and that maker is its owner; anything
+  else is not what it says.
 - **Not what it says.** A device follows nothing that fails 2 or 3. It
   tells its person that the space has ended, and that what was put in its
   place does not match it.
@@ -1068,7 +1077,9 @@ An epoch reaches a device when the device first holds its key. So a device
 keeps, with each epoch, what it held then: each member's encryption key, and
 whom it knew to be frozen or contested. A member who was added by the entry that started
 the epoch, or by one that descends from it, joins the record with the first
-key the device holds for them: their `add_member` gave them the key. Any
+key the device holds for them: their `add_member` gave them the key; so does a
+device of their own, whose identity's key it was wrapped for there: their
+addition is no reason for it to start an epoch. Any
 other member the record has no key for was a member when the epoch started
 and may not have been wrapped for: one whose identity log the device did not
 yet hold, or whose `leave` has since stopped counting. For them the record
@@ -1092,7 +1103,12 @@ same entries. A writer MUST also rotate when:
   role included, though that member holds the key: it costs one epoch.
 
 A writer does not encrypt under an epoch started by a member it would leave
-out. It rotates.
+out. It rotates. Nor does a writer start an epoch while it does not hold the
+identity log, or the encryption key, of a member it would wrap: one started
+then leaves them out by mistake, and nothing answers their notice by itself
+([D144](../decisions.md#d144-a-member-locked-out-of-an-epoch-says-so-and-a-person-answers)).
+It gets the log first, from the devices it is in touch with that hold the
+space, and its write waits with the rotation ([D326](../decisions.md#d326-readings-from-node-round-1220d)).
 
 #### A contest
 
@@ -1195,8 +1211,18 @@ epoch. Readers keep every key they have received.
 Typing indicators, presence, live cursors, and call signaling
 ([calls.md](calls.md)) are not entries. Only calls have a record in this
 specification; the others are each application's to define. They are sent on the link's `ephemeral` service, labeled with the
-space id, to members' online devices, and never stored. A message on that
-service is at most 192 bytes from a contact's device and 64 KiB from one of
+space id, to members' online devices, and never stored. A member's device
+that takes a live message for a space directly from another member's device
+passes it on once to the devices of the space's other members it is in
+session with, so that members who are not each other's contacts are reached
+through a member connected to both, as what they write is
+([D325](../decisions.md#d325-live-messages-reach-every-member)). A message
+passed on names its sender and is never passed on again; a device takes each
+message once, however many ways it came. A program's live message passed on
+is `{1: the space's id, 2: the payload, 3: the sender's identity id}`
+([apps.md](apps.md#the-application-interface)). A message on that service is
+at most 192 bytes from another member's device, a contact's or not
+([D325](../decisions.md#d325-live-messages-reach-every-member)), and 64 KiB from one of
 the person's own; a longer one is malformed. Live data larger than that
 goes on an application's own [stream](link.md#streams), and data that
 should be kept goes in an entry ([D180](../decisions.md#d180-nine-calls-and-interface-readings)). A device MUST NOT
@@ -1252,13 +1278,22 @@ among accepted members:
 - other members reach each other through hosts, using each member's reach node
   ([profiles.md](profiles.md#reach)), which gives the others a delivery token
   for this space (a ticket to be heard, which fetches the space only for a
-  current member: [hosts.md](hosts.md#storage)), or through a member
+  current member: [hosts.md](hosts.md#storage); where the host a member
+  names is a device of their own, a member's device keeps a session there for
+  the space, [D326](../decisions.md#d326-readings-from-node-round-1220d)), or through a member
   connected to both, which holds the space
   and so [passes on](sync.md#notices) what they write;
 - member devices reconcile the identity logs of all of the space's members,
   from whoever they are connected to, so that authors can be checked and
   encryption key changes noticed.
 
-A device MUST NOT use a session reached with a delivery token to name any
-space but the one the token was given in, and the spaces that succeed it,
-or to deliver anything about any other space.
+A device MUST NOT use a session reached with delivery tokens to name any
+space but those the tokens were given in, and the spaces that succeed them,
+or to deliver anything about any other space. Two devices keep one session
+([link.md](link.md#identity-binding)), so two members in session for one
+space they share are reached for another on the same session: one asks
+`connect` with that space's token at a host the other names there, on the
+session it has with that host, and the other's device, agreeing as it would
+to be relayed to ([hosts.md](hosts.md#rendezvous)), takes the session as
+reached with that token too; so does the asker, once the host names that
+device.

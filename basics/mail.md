@@ -1,6 +1,7 @@
 # Mail
 
-Status: draft. **Not normative.** Not built.
+Status: draft. **Not normative.** Until published, a heading's kind is named
+`BLAKE3("cardinal basics mail, draft 1")`, as the clipboard's is.
 
 A letter is writing with a subject, long if it needs to be, kept together
 with its answers as a thread. It goes to a person or to a group, as a

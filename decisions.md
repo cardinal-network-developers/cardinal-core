@@ -8966,7 +8966,8 @@ author, answered as recommended:
    role. Members known frozen stay, for the owner to remove; whoever had
    left is added back by someone who looks after the group
    ([interface.md](interface.md)).
-4. `basic-nodes` is paged by `after` and `limit`, in order of node id; a
+4. `basic-nodes` is paged by `after` and `limit`, in order of node id
+   (replaced by [D323](#d323-basic-nodes-in-the-order-they-were-made): in the order they were made); a
    field two devices set at once gives each value, each a *basic field*
    with the same `key`.
 5. Pairing a device again carries, of several device nodes of the removed
@@ -9112,3 +9113,248 @@ it; a window opened again should not bring the failure back. The author,
 
 **Cost.** None on the wire; `api` stays 5. A window that meets an older
 service sees the failure stand, as before.
+
+### D318. A program proposes a post; the person picks where
+
+**Choice.** The application interface gains `propose`: a program prepares
+a message for a conversation or group (a link, a letter, a score, any
+message with its application's node under it), and the person's window
+asks which of their conversations or groups to send it to, shows it, and
+sends it only on their choice ([apps.md](spec/apps.md#the-application-interface)).
+The program learns only whether it was sent. It never reads a
+conversation, and is never told where the message went. Cardinal Contact
+draws the cards such messages carry ([basics/links.md](basics/links.md)).
+
+**Why.** The application suite (2026-12-19) found that no program could
+put anything into a conversation, so nothing could be "linkable with
+Cardinal Contact". The author chose this over a standing permission per
+conversation and over links copied by hand: nothing is sent without the
+person's choice, as sharing a space already works.
+
+**Cost.** One request in the application interface, and a page in the
+person's window to pick and confirm. A program that posts often, such as
+a game's daily score, asks each time.
+
+### D319. A program sees one person as one handle
+
+**Choice.** A program sees each person by one handle in every space it may
+see, made by the person's devices as the first 16 bytes of HMAC-SHA-256,
+keyed by a secret in the account (kind 22, the handle key), of the
+program's platform name, a zero byte, and the person's identity id
+([apps.md](spec/apps.md#what-the-application-sees)). Two programs see the
+same person by handles that share nothing, and none gets an identity id.
+Spaces and files stay handles per program and device.
+
+**Replaces.** A new handle for each member in each space.
+
+**Why.** The application suite (2026-12-19) found a calendar could not tell
+that the Ben of one calendar is the Ben of another. The author asked
+whether ids could be made deterministically without leaking their source,
+by a hash with a secret application salt, noting that names show anyway,
+so an application "might not know if it is the same Ben" but could "make
+some mighty good assumptions". A keyed hash gives one handle per program
+that cannot be reversed or confirmed by guessing; a program still sees
+names, which are fuzzy, change and repeat, but never the exact, permanent
+id. "If we hit a wall we can revisit."
+
+**Cost.** One account node, made once. A program named differently on two
+platforms sees two handles for one person.
+
+### D320. Accepting an application's space is one tap, on every device
+
+**Choice.** When a person accepts, in their window, a space of an
+application someone offered them (an album, a calendar), that acceptance
+approves it, on every device of theirs, for each program there already
+approved for spaces of that application, with no second question
+([apps.md](spec/apps.md#approvals)). It is recorded as a journal node,
+kind 6 `taken for programs` ([profiles.md](spec/profiles.md#journal)),
+which any of the person's devices may revoke.
+
+**Why.** The application suite (2026-12-19): a shared album accepted in
+the window then had to be approved again for Photos, on each device. The
+author: "One tap. Per account, not per device. Can be a journal entry."
+
+**Cost.** One journal node per space taken. A device with no program
+approved for that application asks when one first asks for the space.
+
+### D321. Reader, writer and revoke; finer grain is the application's
+
+**Choice.** Through the person's window, a program may ask to take a
+member out of a space (`unshare`) and to make a member a reader or a
+writer (`set-role`); the window shows the change and makes it only on the
+person's yes, by succession where the base cannot do it in place. The
+window lets the person leave an application's space. Permissions finer
+than reader and writer are each application's own, in its document,
+honoured by every honest reader ([apps.md](spec/apps.md#the-application-interface)).
+No access-control list in the base.
+
+**Why.** The application suite (2026-12-19) found sharing add-only. The
+author: "Full ACL can wait on professional grade applications. But I meant
+basic reader/writer revoke options plus whatever granularity make sense
+for the application."
+
+**Cost.** Two requests in the application interface and a Leave in the
+window; removing or lowering someone costs a succession.
+
+### D322. Programs send what is live
+
+**Choice.** The application interface gains `send`: a program sends a
+payload of its own for a space it may change, as an ephemeral message of
+the base ([spaces.md](spec/spaces.md#ephemeral-messages)), at most 118
+bytes (the base's 192 for the whole message, less its labels; node round
+1220a), to the other members' online devices, where the programs approved
+for that space receive it as a `received` event on the watch stream, with
+the sender's handle ([apps.md](spec/apps.md#the-application-interface)).
+Nothing is kept and nothing confirms delivery. Built before the suite's
+game, so that it can be played live from the start.
+
+**Why.** The application suite (2026-12-19) found live play impossible:
+only kept entries existed for programs. The author chose live from the
+start over turns first: "Live features can be used however the agent want
+a little or a lot."
+
+**Cost.** One request and one event in the application interface; the
+wire's `ephemeral` service already carries it. Anything over 118 bytes
+waits for real-time channels.
+
+### D323. Basic nodes in the order they were made
+
+**Choice.** `basic-nodes` gives a Basic's nodes in the order they were
+made: those the space's initial state carried first, as it ranked them,
+then in log order, within an entry by the order of its ops
+([interface.md](interface.md)).
+
+**Replaces.** D311's "in order of node id".
+
+**Why.** A letter's heading is the first its author made in log order
+([basics/mail.md](basics/mail.md)), which id order cannot show; found by
+node round 1220b for the application suite. The author, 2026-12-20:
+"Go ahead and fix the ordering."
+
+**Cost.** None on the wire; paging by `after` works the same.
+
+### D324. Becoming contacts from a shared space
+
+**Choice.** A member may write, in any space they share with someone who
+is not their contact, an **invitation node** for that one member: an
+ordinary invitation with field 8 naming them, sealed to their identity's
+encryption key, so only they can read or use it
+([proposals/contact-from-a-shared-space.md](proposals/contact-from-a-shared-space.md)).
+It is in the base, a kind every space allows, numbered 29676327409049972
+(`invitat`) by the node round that builds it
+([profiles.md](spec/profiles.md#shared-rules-normative)). Accepting it
+makes a relationship as any invitation does, `met` recording the space.
+Every shared space offers it.
+
+**Notified once per inviter.** The invitee's devices tell them of the
+first invitation from an inviter, once, across all their devices (their
+journal records it). A newer invitation from the same inviter quietly
+replaces the older and tells them nothing. Declining tells the inviter
+nothing and shows nothing more; the invitation stays in an invitations
+list, where the invitee may accept it later. A refused inviter's
+invitations are not listed. The inviter learns only whether it was used.
+The invitee's window shows, with it, what is known of the inviter: the
+spaces shared, and who among their contacts knows them
+([basics/acquaintances.md](basics/acquaintances.md)).
+
+**Why.** Two people who chose to share a space could become contacts
+only through a third person or another channel. The author: "It should
+be trivial to convert them to one", and on harassment: "one notification
+per inviter. A new invitation supersedes the previous one quietly.
+Declining ignores the invite, it can be shown later in some invitations
+list. This is to prevent harassment while preserving the invitee's right
+to change their mind." Chosen over a cool-down, which still lets an
+inviter notify on a schedule.
+
+**Cost.** One node kind in every space, one journal record per inviter,
+and a list in the window.
+
+### D325. Live messages reach every member
+
+**Choice.** Ephemeral messages for a space, and programs' `send`, go to
+the online devices of every member, contact or not, at most 192 bytes
+from another member's device and 64 KiB from one of the person's own
+([spaces.md](spec/spaces.md#ephemeral-messages)).
+
+**Why.** A game in a group reached only the players who were each
+other's contacts. The connection a shared space makes is chosen; the
+author agreed it is enough for what is live and not kept.
+
+**Cost.** Devices of members who are not contacts carry each other's
+live messages for that space; a member who floods is the owner's to take
+out.
+
+### D326. Readings from node round 1220d
+
+**Choice.** Three readings, written in:
+
+1. A writer starts no epoch while it lacks the identity log, or the
+   encryption key, of a member it would wrap; it fetches the log from the
+   devices it is in touch with that hold the space, and its write waits.
+   A device of a member just added, whose key that addition wrapped, has
+   no reason to start one ([spaces.md](spec/spaces.md#when-to-rotate)).
+2. A host that is a member's own device, serving a co-member by the
+   space's token, takes that member's entries of the space and sends them
+   its notices and its programs' live messages, for that space alone
+   ([hosts.md](spec/hosts.md#storage)).
+3. A member's device keeps a session with such a host, as sync.md asks
+   of a host of a space it holds ([spaces.md](spec/spaces.md#holding-a-space)).
+
+**Why.** The application suite found a member who was not a contact
+locked out of an epoch for good in 3 of 4 runs (the writer started one
+before it held their log, and D144 lets nothing answer by itself), and
+two members who were not contacts unable to pass anything live once the
+friend between them stepped out (D324, D325). After the round: 60 runs
+with no lockout; members kept writing and sending live with no contact
+made.
+
+**Cost.** A write that needs a new key waits while a member's log cannot
+be had from anyone the device is in touch with. Two members reach each
+other live only where one names a device of their own as a host in the
+space; through other people's hosts, only by mailbox (a proposal, for
+the author).
+
+### D327. Members who are not contacts are relayed, not introduced
+
+**Choice.** Two members of a shared space who are not each other's
+contacts reach each other through a host one of them has: the host relays
+that space's entries and live messages between them, for that space
+alone, and never gives either device the other's address or sets up a
+direct connection ([hosts.md](spec/hosts.md#rendezvous)). Rendezvous stays
+for trusted contacts (D50).
+
+**Why.** The application suite found that once the friend in the middle
+steps out of a correspondence (D324), two people who are not contacts
+reached each other only where one named a device of their own as a host;
+otherwise nothing they wrote arrived. Relaying lets them write and play
+live without either learning an address from someone they did not choose
+to trust. The author, 2026-12-20: "Relay only for now. At some point we
+may relax what is considered a choice to trust. It could be an explicit
+question. 'You cannot connect reliably without a direct connection.
+Allow, Disallow.'"
+
+**Cost.** Traffic through the host, and its latency. Two members with no
+host at all still reach each other only through a member connected to
+both, or by becoming contacts.
+
+### D328. A friend's hosting device serves the hosted person's network
+
+**Choice.** A device that hosts a contact may be named, and reached, by
+the hosted person's network: their trusted contacts, and the members of
+the spaces where they say yes to it by hand. The offer says so to the
+host's person before they offer ([hosts.md](spec/hosts.md#hosting-a-contact)).
+Relaying a member who is not a contact (D327) is an end-to-end session
+through the host's relay, admitted with the space's token; the host tells
+neither device the other's address ([hosts.md](spec/hosts.md#rendezvous),
+[link.md](spec/link.md#keys)).
+
+**Why.** Node round 1220e built D327 for the case where Ana's only host is
+a friend's device; for a member who is not Ana's contact to reach it, that
+member learns where the friend's device is, which the offer had promised
+only to Ana's trusted contacts. The author, 2026-12-20: "the permission is
+for 'in network' which all parties are."
+
+**Cost.** A friend's home address is known to the members of the spaces
+where the hosted person names it; each says yes by hand. A relayed member
+costs the friend's relay allowance (a few sessions per token, a daily
+byte cap, only while plugged in and unmetered).

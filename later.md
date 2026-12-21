@@ -706,3 +706,29 @@ this one exists yet.
 
 **Fit.** A later base that wants changes within a space can define them
 itself, and spaces reach it by one succession.
+
+## Letters in conversations, for a mail program
+
+A letter is a message in the conversation it is for ([basics/mail.md](basics/mail.md)), but a separate mail
+program cannot read conversations ([apps.md](spec/apps.md)). The author, 2026-12-19: mail programs first keep their
+letters in correspondence spaces of their own; later, an approval narrow enough that a mail program sees only the
+letters in the person's conversations and their answers, never other messages, so that letters can live where the
+conversations are.
+
+## Grants for agents
+
+An agent that acts for a person ("add date night to my calendar") should be able to do one narrow thing without
+being made a writer. The author, 2026-12-19: everyday requests go through an inbox: the agent writes what it
+proposes into a small space of its own, and the person's own application copies in only what their grant allows,
+shown as the agent's; it costs only ordinary entries. For rare, higher-stakes grants (a pre-authorised purchase),
+a one-purpose key, after the [recovery device](proposals/recovery-device.md): a persona of the person's with one
+key on the agent's machine, added to the one space; when the grant is spent the person's software removes that key
+and keeps what the grant allowed, so nothing else it wrote counts. It costs the persona's log about two entries per
+grant, which every member holds. No base role ("contributor") until an agent that is not the person's needs one.
+
+## A direct connection as an explicit choice
+
+Members who are not contacts are relayed through a host, never introduced
+([D327](decisions.md#d327-members-who-are-not-contacts-are-relayed-not-introduced)). The author, 2026-12-20, may later
+relax what counts as a choice to trust, by asking the person: "You cannot connect reliably without a direct
+connection. Allow, Disallow." A yes would let a host set up a direct connection for that space alone.

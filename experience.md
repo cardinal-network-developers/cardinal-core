@@ -106,6 +106,48 @@ of it as they go ([D275](decisions.md#d275-plain-words-are-a-preference-not-a-ba
   the copies are ([blobs.md](spec/blobs.md#counting-copies)). Fixing it is
   one button: add a friend's always-on device, or your own.
 
+## How sound my setup is
+
+**Draft, 2026-12-20, from the author's idea.** A person's window can look at their own setup and say, area by area,
+what is sound and what is weak, with a simple way and an advanced way to shore up each weak spot. It is local: it
+reads what this person's devices already hold, and nothing of it is sent anywhere.
+
+The areas, each a question a person would ask:
+
+1. **Getting back in.** "If I lose my devices, can I get back?" Recovery words written down, and proved once;
+   guardians, how many, whether enough of them are active and when each was last heard from; a second device of
+   their own; an always-on copy to restore from.
+2. **My data.** "Is what I care about kept safe?" Each space held on at least two of their devices or a host;
+   files held only on this device ([Running out of copies](#things-that-go-wrong)); devices that have not synced
+   lately; disk space; two versions waiting.
+3. **Being reachable.** "Can people reach me when my phone is off?" An always-on device, of their own or a
+   contact's that hosts them; messages that wait with nothing to hold them; their router giving a port on a network
+   of theirs; hosts gone quiet.
+4. **Only me.** "Is it only me in here?" Devices not used for months; how many devices may add others; programs
+   approved on a desktop that cannot keep them apart; anything frozen or disputed; software up to date.
+
+Each item says, in plain words: sound, worth a look, or at risk; one line of why; and two ways to fix it:
+
+> **Being reachable: worth a look.** Nothing holds your messages while your phone is off, so friends' messages wait
+> until you are back.
+> **Simple:** Ask Ben to host you. Ben has an always-on device and trusts you.
+> **Advanced:** Set up a cloud host: an identity of its own, which you run on a small cloud server to host you. It
+> holds your spaces sealed, relays and helps your devices connect, and can read nothing.
+
+- **No score.** Plain words per area, never a number to chase, no streaks.
+- **It tells once.** One quiet notice when an area turns to "at risk"; otherwise it waits on its page.
+- **Asking for help is ordinary.** Hosting each other is how Cardinal works
+  ([D280](decisions.md#d280-a-yes-to-sharing-stands-after-a-rejoin-and-the-question-says-what-sharing-is-for)): "Ask Ben to host you" reads as a
+  normal thing to do, never as a risk. Only people it fits are suggested: trusted contacts with an always-on device.
+- **A cloud host is its own identity.** It is set up as a contact that hosts the person, so it holds only its own
+  keys and the person's spaces sealed (a light holder where it can be), and can be cut off as any host can. Nothing
+  of the person's keys is on the server.
+
+What the node gives the window for it, beyond what the local interface has: what is held only on this device;
+when each guardian was last heard from; when each host last answered; whether the recovery words have been proved;
+and each space's count of copies the person's devices can see. Each is a small addition to the interface, numbered
+when built.
+
 ## Trust is visible
 
 - Contacts are shown by the names **you** gave them.

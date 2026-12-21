@@ -479,7 +479,30 @@ token by token. There is no stranger in that formula.
 ## Rendezvous
 
 Two devices behind NAT can usually connect directly, if each is told the
-other's address at the same moment. A host does that.
+other's address at the same moment. A host does that, for trusted contacts
+only.
+
+**Members who are not contacts are relayed, not introduced.** A host
+serving a member's devices for a space by that space's token relays a
+co-member who is not that member's contact: an end-to-end session through
+its [Relay](#relay), which it cannot read, admitted with the token and so
+naming that space and its successors alone. It tells neither device the
+other's address, and sets up no direct connection between them
+([D327](../decisions.md#d327-members-who-are-not-contacts-are-relayed-not-introduced)). An owner
+device MAY agree, in `answer`, to a token holder whose static key is a
+device of a member it holds as current in the space the token was given in,
+as [Storage](#storage) judges it, where that member is not its person's
+contact and its person joined the space; it then sets field 3, agreeing to
+be relayed to and no more. To such a requester the host replies with the
+static key alone, with no address, and sends no second `incoming`; the
+requester relays and tries no address. Both devices treat the session as
+reached with that token ([spaces.md](spaces.md#holding-a-space)). Where the
+two are in session already, that session is reached with the token too, and
+nothing is relayed. On a session opened with one token, a holder may ask
+`connect` and `relay` with another token of the same person's. A host that
+is itself one of that person's devices, asked so by a member's device in
+session with it, judges it as an owner device would, and names itself in
+the reply.
 
 | Op | Request | Reply | Who |
 |---|---|---|---|
@@ -487,7 +510,7 @@ other's address at the same moment. A host does that.
 | 2 | connect: `{0: 2, 1: token}`, `{0: 2, 2: fingerprint of the key of the device to reach}`, or `{0: 2, 2: fingerprint of the key of the device to reach, 3: identity id}` | `{0: 2, 1: list of {1: static X25519 key, 2: observed address, 4: local addresses}}` | token holder, or owner device |
 | 3 | incoming: `{0: 3, 1: static X25519 key, 2: observed address, 3: token or absent, 4: local addresses}` | (none) | sent by the host to owner devices, or by a contact's device that helps |
 | 4 | addresses: `{0: 4, 1: list of {1: fingerprint of the device's key, 2: list of endpoints}}` | (none) | between a person's own devices |
-| 5 | answer: `{0: 5, 1: static X25519 key, 2: agrees (bool)}` | (none) | owner device, to `incoming` |
+| 5 | answer: `{0: 5, 1: static X25519 key, 2: agrees (bool), 3: through this host alone (bool)}` | (none) | owner device, to `incoming` |
 
 - Field 2 names the one device the requester wants, as in `relay`: the
   session's device claim already says who asks. A request with field 2 is
@@ -684,8 +707,9 @@ holds none of their data.
   through it; when their devices are online, the public addresses they come
   from, and the local addresses they present; never what anything says. Of
   one with no mailbox it says that it keeps no mail for them. It
-  tells the host's person, when offering, that the contact's trusted
-  contacts will be given where the serving devices are.
+  tells the host's person, when offering, that the contact's network will be
+  given where the serving devices are: their trusted contacts, and the
+  members of the spaces where they say yes to it ("in network", [D328](../decisions.md#d328-a-friends-hosting-device-serves-the-hosted-persons-network)).
 - **A yes** is a host accepted node under the offer, made by the contact;
   **an end** is a host ended node under it, made by either. Nothing undoes
   an end: hosting again is a new offer. Only the offer's author's serving
@@ -710,7 +734,8 @@ holds none of their data.
   use, in their reach nodes as one of their hosts, with a
   token it registered there, wherever the list does not name it yet: only
   where every other member is a trusted contact, since it is someone else's
-  home address, and never where the person said "no hosts here", or "not
+  home address; beyond that, where the person says yes to it by hand in a
+  space, as the offer told the host's person ([D328](../decisions.md#d328-a-friends-hosting-device-serves-the-hosted-persons-network)); and never where the person said "no hosts here", or "not
   this host here" for it ([D75](../decisions.md#d75-a-persons-own-devices-read-their-no-from-the-account)). Two devices naming it at
   the same moment leave a list that holds both, as for any host. When the
   hosting ends, a serving device is dropped, or it keeps no mailbox for
@@ -777,7 +802,9 @@ heard at the owner's host, and nothing in it says who holds it: every
 member is given the same one, and it outlasts a removal by succession. So
 a host that is a device of the owner's own, and holds the space a token was
 given in, MAY also serve a token holder that space and whatever succeeds
-it, but only to a device whose [device claim](link.md#identity-binding)
+it, and, holding it as a member's device, take what that member sends of it,
+and send them notices of it and the live messages of its programs
+([spaces.md](spaces.md#ephemeral-messages), [D326](../decisions.md#d326-readings-from-node-round-1220d)), but only to a device whose [device claim](link.md#identity-binding)
 names a member the host holds as current there: not removed, not left, not
 [ambiguous](spaces.md#authors) from its cut, and not someone a frozen
 member added whom the host would wrap for no one

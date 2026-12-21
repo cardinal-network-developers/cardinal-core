@@ -46,6 +46,25 @@ Kinds below are profile-local uints. Fields are numbered per kind.
   is about it and goes with it too.
 - **Reach.** Every space has one reach node for each identity, which only
   that identity sets (see [Reach](#reach)).
+- **Kinds every space allows.** Whatever its profile, a space holds two
+  kinds of its own, numbered as reach's `no record` field is, by the bytes
+  of a short text read as an unsigned big-endian integer, so that no
+  profile's or application's kind meets them; an application document that
+  declares either is malformed. Each is created under the root, with the
+  empty name, author-owned; one anywhere else counts for nothing.
+  - **Invitation node**, kind 29676327409049972 (`invitat`): field 1, an
+    [invitation](contact.md#invitations) whose field 8 names one member,
+    [sealed](crypto.md#sealing) to that member's identity's encryption key
+    with context `"cardinal 2 space invitation" || space id`. Only they can
+    read or use it
+    ([D324](../decisions.md#d324-becoming-contacts-from-a-shared-space)).
+  - **Take-on node**, kind 32758211184455534 (`take on`): under the root,
+    the owner's ask that a member take the space on: field 1 the member's
+    identity id, field 2 whether the owner steps out of it (bool, false if
+    absent). Under an ask, the answer of the member it asks: field 3 the id
+    of the space they made to take it on, field 4 its genesis's sealed id.
+    An ask by anyone but the owner, or an answer by anyone but the member
+    asked, counts for nothing.
 
 ## Account
 
@@ -67,7 +86,7 @@ settings from one.
 
 | Kind | Name | Fields |
 |---|---|---|
-| 1 | contact | 1: identity id; 2: petname (empty: none; written empty, not left out, since software before this drops a contact without one); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction; 4 is retired), 2: introducer identity, 3: the group it came through, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard; 13: recovery of: the identity being recovered, on both sides alike: field 9 of the invitation it was recorded from, or, where that is 32 zero bytes, the identity the guardian named for it, which the persona's side records from the start and the helper's side once the persona's proposal names it ([below](#guardians-and-recovery-normative), [D263](../decisions.md#d263-both-sides-record-the-identity-being-recovered)); 14: public name: what this person calls them to others, saved by the person, the name their introductions give ([contact.md](contact.md#introductions)) |
+| 1 | contact | 1: identity id; 2: petname (empty: none; written empty, not left out, since software before this drops a contact without one); 3: relationship space id; 4: notes; 5: is a guardian; 6: accept introductions from (bool, true if absent); 7: trusted (bool, false if absent); 8: refused (bool); 9: category (text: where the relationship is listed, `People` if absent); 10: met: `{1: how (1 their invitation, 2 this person's, 3 an introduction; 4 is retired), 2: introducer identity, 3: the group or space it came through: an introduction's group, or the space of an invitation written there, 4: how the invitation travelled, as software says}`; 11: picture: this person's own picture for them (a blob reference, in this space); 12: the name they suggest for themselves, as last heard; 13: recovery of: the identity being recovered, on both sides alike: field 9 of the invitation it was recorded from, or, where that is 32 zero bytes, the identity the guardian named for it, which the persona's side records from the start and the helper's side once the persona's proposal names it ([below](#guardians-and-recovery-normative), [D263](../decisions.md#d263-both-sides-record-the-identity-being-recovered)); 14: public name: what this person calls them to others, saved by the person, the name their introductions give ([contact.md](contact.md#introductions)) |
 | 2 | space | 1: space id; 2: local name; 3: declined (bool): an offer of it this person said no to; 4: the id of the space it [succeeded](spaces.md#succession), if any; 5: no hosts here (bool): this person said no to naming their hosts in it ([hosts.md](hosts.md#telling-others-where-to-reach-you)); 6: no longer used: the person's read position is in the [journal](#read-positions) ([D237](../decisions.md#d237-the-journal-is-the-persons-read-position-a-read-marker-is-a-courtesy)); 7: introduce unasked (bool, true if absent): whether this person's software, as an admin or owner of this group, makes the introductions members ask for there without asking them ([group](#group)); a leave deletes the node ([D75](../decisions.md#d75-a-persons-own-devices-read-their-no-from-the-account)), and a person who comes back keeps their answer: software writes a no again on rejoining, as it names a host again after a yes ([D280](../decisions.md#d280-a-yes-to-sharing-stands-after-a-rejoin-and-the-question-says-what-sharing-is-for), [D300](../decisions.md#d300-readings-from-node-round-1217g)) |
 | 3 | host | 1: grant (signed object bytes), from another identity ([hosts.md](hosts.md#grants)) |
 | 4 | device | 1: device key, by its [fingerprint](identity.md#keys-named-by-fingerprint); 2: name; 3: helps others: whether it [helps others](hosts.md#devices-that-help) now, as the device itself says, written when that changes ([hosts.md](hosts.md#hosting-a-contact)); it says nothing of whether the device can be reached from outside, or starts before anyone signs in; 4: is a host for this identity; 5: keeps a mailbox for it (bool); 6: endpoints: where it can be reached as a host ([hosts.md](hosts.md#a-persons-own-host)) |
@@ -76,7 +95,7 @@ settings from one.
 | 7 | placement | under a space node: 1: device key, by its fingerprint; 2: retention policy; 3: where the device shows the space, such as a folder path; 4: light holder ([state.md](state.md#light-holders)); 5: under policy 3, the number of days history is kept |
 | 8 | storage label | not in base 1 ([below](#not-in-base-1)). Under a host node, or the device node of a host of the person's own: 1: label; 2: space id; 3: 0 entries, 1 chunks |
 | 9 | token | not in base 1 ([below](#not-in-base-1)). Under a host node, or the device node of a host of the person's own: 1: token; 2: space id; 3: revoked (bool) |
-| 10 | invitation | 1: invitation record; 2: cancelled (bool); 3: meant for: the petname this person gave whoever they meant it for (text), never sent; 6: accept introductions from (bool, true if absent), as a contact's, for whoever uses it; 7: trusted (bool, false if absent), likewise; 10: met, as a contact's, for whoever uses it: one made for an introduction says so; 11: moves: `{1: the contact's identity id, 2: the new relationship space's id}`, for an invitation that [moves a relationship](contact.md#moving-a-relationship) ([D208](../decisions.md#d208-a-move-invitation-says-it-is-a-move)); 12: suite (bytes(32)): the [space suite](evolution.md#declaring-what-you-speak), by the hash of its document as a genesis names it, of the relationship space a session that uses it makes; absent, the answering software chooses ([D217](../decisions.md#d217-an-invitation-says-its-suite)); one that is not 32 bytes, or names a suite this device's software does not make, makes an invitation this device does not answer ([D233](../decisions.md#d233-a-malformed-or-unknown-invitation-suite-is-not-answered)) |
+| 10 | invitation | 1: invitation record; 2: cancelled (bool); 3: meant for: the petname this person gave whoever they meant it for (text), never sent; 6: accept introductions from (bool, true if absent), as a contact's, for whoever uses it; 7: trusted (bool, false if absent), likewise; 10: met, as a contact's, for whoever uses it: one made for an introduction says so; 11: moves: `{1: the contact's identity id, 2: the new relationship space's id}`, for an invitation that [moves a relationship](contact.md#moving-a-relationship) ([D208](../decisions.md#d208-a-move-invitation-says-it-is-a-move)); 12: suite (bytes(32)): the [space suite](evolution.md#declaring-what-you-speak), by the hash of its document as a genesis names it, of the relationship space a session that uses it makes; absent, the answering software chooses ([D217](../decisions.md#d217-an-invitation-says-its-suite)); one that is not 32 bytes, or names a suite this device's software does not make, makes an invitation this device does not answer ([D233](../decisions.md#d233-a-malformed-or-unknown-invitation-suite-is-not-answered)); 13: in space: `{1: the space's id, 2: the invitation node's id there}`, for one written in a space this person shares with whoever it is for ([D324](../decisions.md#d324-becoming-contacts-from-a-shared-space)) |
 | 11 | invitation use | under an invitation node: 1: identity id that used it |
 | 12 | retired | people seen are in the [journal](#people-seen) ([D235](../decisions.md#d235-what-the-devices-notice-moves-to-a-journal)) |
 | 13 | self | 1: the name this person suggests for themselves |
@@ -88,6 +107,7 @@ settings from one.
 | 19 | retired | in the [journal](#people-seen) |
 | 20 | retired | in the [journal](#people-seen) |
 | 21 | journal | 1: space id of the person's [journal](#journal) |
+| 22 | handle key | 1: 32 random bytes, from which the person's devices make the handles programs see people by ([apps.md](apps.md#what-the-application-sees), [D319](../decisions.md#d319-a-program-sees-one-person-as-one-handle)); made by the first device that needs it; of two made at once, the one with the smaller node id is read |
 
 **Who the person says they are, and what they call others.** The self
 node holds the name the person suggests for themselves: invitations,
@@ -230,6 +250,8 @@ and needs nobody's agreement. When is software's choice.
 | 3 | seen in | under a person seen node: 1: space id; 2: added by: the author of the earliest `add_member` in that space's log order that added them, where one did; 3: first seen |
 | 4 | read position | 1: space id; 2: id of the last message read there; absent: everything of that space shown is read, written only for a space a relationship [moved](contact.md#moving-a-relationship) from ([Read positions](#read-positions), [D248](../decisions.md#d248-five-journal-readings)) |
 | 5 | setting | 1: name (text); 2: value. The names this specification gives are below ([Journal settings](#journal-settings)); any other is a note of the writer's software, which other software leaves alone |
+| 6 | taken for programs | 1: space id of an application's space the person accepted; 2: the application, by its document's hash; 3: revoked (bool). Every device of the person gives that space to each program approved there for that application ([apps.md](apps.md#approvals), [D320](../decisions.md#d320-accepting-an-applications-space-is-one-tap-on-every-device)) |
+| 7 | invited by | 1: the inviter's identity id; 2: when the person was first told (uint, milliseconds by the clock of the device that wrote it); 3: declined (bool). The person is told of an invitation written for them in a shared space once for each inviter, on whichever device first finds one, and on none once a node names that inviter; a newer one from the same inviter tells nothing. Two for one inviter both count, declined where either says so. A copy into a journal carries each it lacks ([D324](../decisions.md#d324-becoming-contacts-from-a-shared-space)) |
 
 ### Journal settings
 

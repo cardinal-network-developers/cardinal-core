@@ -76,14 +76,18 @@ For each granted space, the service gives the application:
 
 - the space's state, as nodes of the application's profile, and changes as
   they arrive;
-- members as **handles** the service chooses, opaque and different for each
-  application, with the person's petname for each where the person has one.
-  An application cannot correlate a handle with anything outside the space,
-  or across applications;
-- later, ephemeral messages and real-time channels for that space, labeled
-  by the space, as for [calls](calls.md). The service carries
-  them over its own sessions; the application sees no addresses. They are
-  not yet built ([The application interface](#the-application-interface)).
+- members as **handles**, with the person's petname for each where the person has one, and, apart, the name each
+  gives themselves as the person's devices last saw it, never merged into the person's own. A program sees one
+  person as one handle in every space it may see, and two programs see the same person by handles that share
+  nothing: a handle is the first 16 bytes of HMAC-SHA-256, keyed by the account's handle key
+  ([profiles.md](profiles.md#account), kind 22), of the program's name as the platform gives it, a zero byte,
+  and the person's identity id. So it is the same on each of the person's devices where the program has the same
+  name, and without the key it can be neither reversed nor confirmed by guessing
+  ([D319](../decisions.md#d319-a-program-sees-one-person-as-one-handle)). A program still sees the names people go
+  by, and may guess from them; what it never gets is the identity id;
+- what other members' programs `send` for that space, live and not kept, carried by the service over its own
+  sessions, and later real-time channels; the application sees no addresses
+  ([The application interface](#the-application-interface)).
 
 ### What the application writes
 
@@ -136,6 +140,13 @@ every program runs as the person and can read the service's files, so an
 approval records what the person chose and protects nothing, and the
 service says so where it asks.
 
+**Taking an offered space.** Accepting, in the person's window, a space of an application offered to them is
+also its approval, on every device of theirs: each gives it to the programs approved there for spaces of that
+application, to change where those approvals say so and the person's role allows, with no second question. The
+person's devices learn it from a `taken for programs` node of the journal ([profiles.md](profiles.md#journal),
+kind 6), which any of them may revoke; the window lists it beside the approvals
+([D320](../decisions.md#d320-accepting-an-applications-space-is-one-tap-on-every-device)).
+
 **Asking.** A program asks; the service asks the person, through the
 person's window, which draws the question; the person's answer is the
 approval. The program is told only what was chosen. Three things are asked
@@ -168,10 +179,10 @@ and the person's role allow; it writes only the shared ops on kinds of
 the space's application document, checked as
 [profiles.md](profiles.md#what-the-writers-service-checks) says, one entry
 for each `write`; it writes no control op, nothing of the account but the
-approvals it records, and no reach node; and it gives members, spaces and
-files as **handles**, opaque and different for each program on each
-device, so that two programs cannot match theirs, and no handle names
-anything outside its space. It gives no key, identity log, address, host,
+approvals it records, and no reach node; and it gives spaces and files as
+**handles**, opaque and different for each program on each device, and
+members as handles of the program's own (above), so that two programs
+cannot match theirs, and no handle gives away an identity id. It gives no key, identity log, address, host,
 token, other space, other program, or the person's contacts, devices or
 guardians.
 
@@ -223,16 +234,49 @@ sees a member's identity or a file's keys; its node does not fit.
 | `hello` `name` `documents` | the program gives the application documents it implements, and the name it gives itself, shown to the person as one line of at most 60 characters; answers `api`, each document's name as the service hashed it, how this device names the `program`, whether this platform `isolated` it, and what it is `approved` for. A malformed document is refused. Every other request needs a `hello` on the connection first |
 | `approve` `application` `change` | asks the person which space of the application, of those it implements, to approve, in the service's picker; answers what was approved, or nothing if they said no |
 | `new-space` `application` `name` | a new space of an application it implements, owned by the person, with its document node in the genesis, and `name` as the person's name for it; asks the person first, and the yes approves it, to change it |
-| `spaces` | the spaces it may see: each one's handle, the person's name for it, its application, whose it is (a member's handle), and whether this program may change it |
-| `members` `space` | each member's handle, the person's name for them, role, whether it is the person, and whether they have left |
+| `spaces` | the spaces it may see: each one's handle, the person's name for it, its application, whose it is (a member's handle), and whether this program may change it; and of a space that ended with nothing in its place here (the person left out of its successor), why, in `ended`: it is kept to read as it was, and changed no more ([spaces.md](spaces.md#succession)) |
+| `members` `space` | each member's handle, the person's name for them, the name they give themselves (as this person's devices last saw it, kept apart), role, whether it is the person, and whether they have left |
 | `nodes` `space`, and `parent`, `kind`, `since` | nodes, each with id, kind, parent, name, fields, who made it and when, whether it is deleted, and whether it `fits` the program's documents; the space's `seq` |
 | `write` `space` `ops` | one entry of the ops, checked first; parents by id or by index; answers the ids of the nodes it made, in order, and `state`: `waiting` |
 | `file-put` `space` `from` | stores the file at the path `from` on this device's disk in the space, and answers a file handle to put in a field |
 | `file-get` `space` `file` `to` | writes the file a handle names to the path `to`, fetching what is not here |
 | `share` `space` | asks the person whom to share it with, if the program may change the space; answers the members afterwards |
-| `watch` | answered with a reply, and the connection then carries only events: `changed`, with a space's handle and its `seq`, for each space at the start and whenever one changed |
+| `watch` | answered with a reply, and the connection then carries only events: `changed`, with a space's handle and its `seq`, for each space at the start and whenever one changed; and `received`, with a space's handle, the sender's handle and the payload, for each live message `send` sent another member's program for a space it may see; and `ended`, with a space's handle and why, once, when a space it may see ends with nothing in its place here, or at the start for one that has |
+| `unshare` `space` `member` | asks the person whether to take a member out of a space the program may change; on their yes the owner succeeds it with one that leaves them out; only its owner asks. Answers whether it was `done`, and the space's handle now, a new one where a successor stands in its place, which the program's approval covers |
+| `set-role` `space` `member` `role` | asks the person whether to make a member a `reader` or a `writer` of a space the program may change; on their yes a higher role is given in place, by an owner or admin, and a lower one by the owner's succession. Answers as `unshare` |
+| `propose` `text` `kind`, and `fields`, `files` | a message for the person to send to a conversation or group of theirs: its text, the kind of the node under it, named by hash, that node's fields, and the paths of files to attach; the person picks where in their window, and only then is it sent, the message, its node and its files in one entry. Answers `sent`, true only where it was |
+| `send` `space` `data` | a payload of the program's for a space it may change, to the online devices of the other members, contact or not, those who are not the sender's contacts through a member's device in session with both, which passes it on once ([D325](../decisions.md#d325-live-messages-reach-every-member)), and to the person's own other devices on which the same program is approved for that space, as an ephemeral message `{0: the application, by its document's hash; 1: the space's id; 2: the payload}` of at most 192 bytes, so a payload of at most 118; nothing is kept, and nothing says whether it arrived |
+| `hand-on` `space` `member` | asks the person whether to hand a space the program may change, which they own, to a member, and step out of it, keeping nothing of it; on their yes the member is asked in their window, and once they take it on the space is succeeded by theirs, which names every member who has not left but the person ([spaces.md](spaces.md#following)). Answers whether the member was `asked` |
 
-What follows is not yet built, and has no number: `send` and real-time
+A program may also propose something for the person to send to a conversation or group of theirs: a
+[link](../basics/links.md), a [letter](../basics/mail.md), or any message with its application's node under it.
+The person's window asks which conversation or group, shows what will be sent, and sends it only on their choice;
+the program learns only whether it was sent, never where, and never reads the conversation
+([D318](../decisions.md#d318-a-program-proposes-a-post-the-person-picks-where)). Its request is `propose`,
+numbered 14: the program gives the message's text, its node's kind and fields as `write` takes them, and the files to
+attach; the answer is `sent`, true or false.
+
+A program may also ask the person to change whom a space is shared with, each through the person's window,
+which shows the change and makes it only on their yes: `unshare`, to take a member out; `set-role`, to make a
+member a reader or a writer. Taking someone out, or lowering them, is done as the base does it, by
+[succession](spaces.md#succession) where the base cannot do it in place. The person's window also lets them
+leave an application's space, as it lets them leave a group. Finer permissions within a space, such as an
+agent's grant to add a few events, are the application's own, kept in its document and honoured by every honest
+reader ([D321](../decisions.md#d321-reader-writer-and-revoke-finer-grain-is-the-applications)). They are numbered 12
+and 13.
+
+A program may send what is live and not kept, such as a move in a game played live or where a cursor is, with
+`send`: a payload of its own for one space it may change, carried as an [ephemeral message](spaces.md#ephemeral-messages)
+labeled by the space and its application, to the online devices of the other members, contact or not, those who
+are not the sender's contacts through a member's device in session with both, which passes it on once
+([D325](../decisions.md#d325-live-messages-reach-every-member)), and the person's own other devices where the same
+program is approved for it, at most 118 bytes: what the
+base's 192 for a message from a contact's device leaves after the labels. On each device it reaches it is handed, as a `received` event on the watch
+stream, with the space's handle and the sender's handle, to the programs approved there for that space; nothing
+is stored, and nothing says whether it arrived ([D322](../decisions.md#d322-programs-send-what-is-live)). Live
+data larger than that waits for real-time channels. `send` is request 15, and `received` event 2 of `watch`.
+
+What follows is not yet built, and has no number: real-time
 channels, `open` and `preview` for handlers, and `persona`
 ([proposals/applications.md](../proposals/applications.md)).
 
@@ -251,6 +295,11 @@ channels, `open` and `preview` for handlers, and `persona`
 | 9 | `file-put` | 1 `space` bytes, 2 `from` text | 2 `file` bytes, 3 `size` uint |
 | 10 | `file-get` | 1 `space` bytes, 2 `file` bytes, 3 `to` text | 2 `size` uint |
 | 11 | `share` | 1 `space` bytes | 2 `members` [*member*] |
+| 12 | `unshare` | 1 `space` bytes, 2 `member` bytes | 2 `done` bool, 3 `space` bytes |
+| 13 | `set-role` | 1 `space` bytes, 2 `member` bytes, 3 `role` text | 2 `done` bool, 3 `space` bytes |
+| 14 | `propose` | 1 `text` text, 2 `kind` bytes, 3 `fields` record, 4 `files` [text] | 2 `sent` bool |
+| 15 | `send` | 1 `space` bytes, 2 `data` bytes |  |
+| 16 | `hand-on` | 1 `space` bytes, 2 `member` bytes | 2 `asked` bool |
 
 | Error | Name | Means |
 |---|---|---|
@@ -264,8 +313,8 @@ channels, `open` and `preview` for handlers, and `persona`
 | Record | Fields |
 |---|---|
 | *approval* | 1 `family` bytes (no longer used), 2 `change` bool, 3 `space` bytes |
-| *space* | 1 `space` bytes, 2 `name` text, 3 `application` bytes, 4 `owner` bytes, 5 `change` bool |
-| *member* | 1 `member` bytes, 2 `name` text, 3 `role` text, 4 `you` bool, 5 `left` bool |
+| *space* | 1 `space` bytes, 2 `name` text, 3 `application` bytes, 4 `owner` bytes, 5 `change` bool, 6 `ended` text |
+| *member* | 1 `member` bytes, 2 `name` text, 3 `role` text, 4 `you` bool, 5 `left` bool, 6 `suggested` text |
 | *node* | 1 `id` bytes, 2 `kind` kind, 3 `parent` bytes, 4 `name` text, 5 `fields` [*field*], 6 `fits` bool, 7 `deleted` bool, 8 `by` bytes, 9 `time` uint |
 | *field* | 1 `key` uint, 2 `value` any, 3 `versions` [*version*], 4 `withheld` bool |
 | *version* | 1 `value` any, 2 `by` bytes, 3 `withheld` bool |
@@ -274,6 +323,8 @@ channels, `open` and `preview` for handlers, and `persona`
 | Stream | 0 | Name | Fields |
 |---|---|---|---|
 | `watch` | 1 | changed | 1 `space` bytes, 2 `seq` uint |
+| `watch` | 2 | received | 1 `space` bytes, 2 `from` bytes, 3 `data` bytes |
+| `watch` | 3 | ended | 1 `space` bytes, 2 `why` text |
 
 Handles are 16 bytes. A `kind` is an integer or 32 bytes, as a space names
 it; `role` is `owner`, `admin`, `writer` or `reader`.
