@@ -6,7 +6,7 @@
       "text": "A space of the journal profile (6), made by Ana's admin device as the account in account.json is, naming her as owner, its epoch key `fixed(\"journal epoch key\")` wrapped as `journal wrap ana`. Ben is succession.json's.",
       "values": [
         {
-          "hex": "8cf5fa415e13fb721f34d1826787d9800e6e4e371a856c518b0b4fc292ffc01b",
+          "hex": "7d8648f88d1b9423fb1995c1561704a6880fcef64c673bd6ca41d98e58df439a",
           "name": "journal",
           "what": "the journal's space id"
         },
@@ -104,7 +104,7 @@
           "what": "kind 5"
         },
         {
-          "hex": "06605660c1078c9b60b0112d6d113e7a992408743b6822b18d87ebab358b9485",
+          "hex": "726ab27f36fc213a7801041d18f31e476bc95d0e4999c4bcaac7d109155e47a1",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -115,19 +115,19 @@
       "text": "One entry, time 1765086402000 ms, more than 24 hours on: Ben seen again, a `set` of last seen (field 3) on his node, and a name he gave in an invitation, under his node by its id (how 2).",
       "values": [
         {
-          "hex": "2500880201820176c50b81f5a4de59aba8e718da9e6dde02180380dda2d6fb9a03",
+          "hex": "2500880201820125c2b745abc1fecd26654b69c33fe75c02180380dda2d6fb9a03",
           "name": "last seen",
-          "text": "{0: 33, 1: h'76c50b81f5a4de59aba8e718da9e6dde', 2: 3, 3: 1765086402000}",
+          "text": "{0: 33, 1: h'25c2b745abc1fecd26654b69c33fe75c', 2: 3, 3: 1765086402000}",
           "what": "a `set` of field 3"
         },
         {
-          "hex": "2d008002011002820176c50b81f5a4de59aba8e718da9e6dde0303041d014342656e6a616d696e0280dda2d6fb9a030310",
+          "hex": "2d008002011002820125c2b745abc1fecd26654b69c33fe75c0303041d014342656e6a616d696e0280dda2d6fb9a030310",
           "name": "seen as, by an invitation",
-          "text": "{0: 32, 1: 2, 2: h'76c50b81f5a4de59aba8e718da9e6dde', 3: \"\", 4: {1: \"Benjamin\", 2: 1765086402000, 3: 2}}",
+          "text": "{0: 32, 1: 2, 2: h'25c2b745abc1fecd26654b69c33fe75c', 3: \"\", 4: {1: \"Benjamin\", 2: 1765086402000, 3: 2}}",
           "what": "kind 2"
         },
         {
-          "hex": "9b40ea0fbcb44f0e72543d88e7ee3f144150fb5f02bf8571808267fed85079de",
+          "hex": "dc87bcb1ed9d8ca5d8ec154d353383be5c582a491c3e76e02b31e4be288a61e9",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -144,7 +144,7 @@
           "what": "kind 5"
         },
         {
-          "hex": "fa412ce16c93e3143bbeeb796dae6085f738897fc83c7e036a4740b79dfcc48b",
+          "hex": "eba5cc45e3d3eeac0498331b95e73ffc5bd78de7f91c1ede4696fe52e1397aea",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -179,7 +179,7 @@
           "what": "kind 5"
         },
         {
-          "hex": "ede279adf88aaa97623ecd5bef95cc3cdc79753c11ecc38b56c8e8a0c365dbb0",
+          "hex": "d9b47a129e5ab4ec18c69bdfbae24fe757ab7143ef50edc421b2883e41523322",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }

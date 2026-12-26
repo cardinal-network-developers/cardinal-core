@@ -251,6 +251,11 @@ A device that receives a `ring`:
   rings from one person in two minutes.
 - Otherwise rings, for **45 seconds**, and keeps the formats offered.
 
+Signals go on streams of their own and can change places. A device that has
+had an `end` for a call from a person before that person's `ring` for it does
+not ring, and counts the call as that `end` says. It remembers such an `end`
+for 45 seconds, as long as a call rings.
+
 So every device of the person that has a session with the caller's device
 rings, and each stops as [Ending](#ending) says.
 
@@ -405,7 +410,10 @@ with the caller's device, or with a member device that passes the ring on.
   every member device it has a session with, its own person's included
   ([Links](#links)). A device ringing for that call stops when one of its
   own person's devices sends it a `join` for the call with any field 3
-  other than 1: the call was answered on another device.
+  other than 1: the call was answered on another device. A device that gets
+  one counts the call as rung for, as it does with `declined` below, whether
+  or not it is ringing yet: the `join` can come before the ring, which is on
+  its way over another session.
 - **Said no on one of them.** The device that said no sends `declined` to
   each of its own person's other devices it has a session with, and nothing
   to anyone else: in a group there may be nothing the person has accepted
@@ -600,6 +608,11 @@ hears someone on it other than the device that sent the `end` takes the
 the two are the same `end`. An `end` from another member's device stops no
 ringing: a member who only passed a ring on cannot take it back.
 
+Signals go on streams of their own and can change places. A device that has
+had an `end` for a call from a person before that person's `ring` for it does
+not ring, and counts the call as that `end` says, as it does between two
+people ([Ringing](#ringing)).
+
 ### Joining again
 
 A call can be going on when someone calls the group: a person who left it
@@ -667,12 +680,17 @@ channel is a **frame**:
 
 - **Signature.** By the device's space key of
   [space suite 1](../suites/space-1.md#group-calls), over
-  `"cardinal call frame v1" || call id || voice || number || payload`,
-  the string as its 22 bytes of ASCII and the number as its 4 bytes: an
+  `"cardinal call frame v2" || space id || call id || voice || number ||
+  payload`, the string as its 22 bytes of ASCII, the space's id as its 32
+  and the number as its 4: an
   Ed25519 signature over those bytes, verified as
   [crypto.md](crypto.md#signature-verification) says
   ([D187](../decisions.md#d187-every-device-lists-a-space-key-for-every-suite-it-implements)).
-  The string is space suite 1's, and stays as it is.
+  The string is space suite 1's. A device has one space key for every
+  space of the suite, and whoever starts a call picks its id, so without
+  the space's id a member of two groups could play what someone said in one
+  into a call of the other
+  ([D350](../decisions.md#d350-four-repairs-from-the-encryption-review)).
 - **Presence.** A frame with no payload says only that its device is on
   the call.
 - **Numbers.** A device's first frame on a call has as its number the time
@@ -908,7 +926,7 @@ for later, with [large friend spaces](../decisions.md#d177-large-friend-spaces-c
 | 192 bytes | the largest signal | wire |
 | 2 | formats a ring between two offers, at most | wire |
 | 8 | names of formats a receiver reads from one list | wire |
-| 45 s | how long a call rings; how long a kept ring waits | wire |
+| 45 s | how long a call rings; how long a kept ring waits; how long an `end` that came before its `ring` counts | wire |
 | 5 s | a group call's presence, at least this often | wire |
 | 12 s | on the call since last heard; a link silent this long is gone | wire |
 | 2 s | every link hears something at least this often | wire |

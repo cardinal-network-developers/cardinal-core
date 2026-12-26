@@ -109,8 +109,9 @@ traffic to reach a person.
    the desktop introduces them for a direct connection or relays for them.
 5. **Conflict.** On a plane, she edits `budget.ods` on the laptop. At home,
    her husband edits the same file on the desktop. When the laptop lands,
-   both versions are kept: the file shows as conflicted, with both versions
-   available. Nothing is silently lost.
+   both versions are kept, as two files side by side. The second stays until
+   somebody deletes it, however often the first is saved. Nothing is silently
+   lost.
 6. **Lost phone.** The laptop and the desktop are admins; the phone is not.
    She opens settings on the laptop and marks the phone lost.
    The removal is appended to her identity log. Her identity encryption key

@@ -36,7 +36,7 @@ Space ops:
                                  own author
     ("leave",)                   a member's statement; changes no validity
     ("succeed", S)               names the space S as successor
-    ("keep", K, entry ids)
+    ("keep", K, entry ids[, "alone"])    "alone": of the listed entries only (D338)
     ("app",)                     application data; writers and up
     ("reach",)                   reach node; anyone
 """
@@ -422,7 +422,7 @@ def space_facts(world, space, ids):
     f, anc = graph_facts(entries, prefix="s_")
     # a space has one genesis: the entry whose id is the space's
     f["s_genesis"] = {(space,)} if space in entries else set()
-    for k in ("author", "skey", "cites", "adds", "s_names", "s_keep", "s_structural",
+    for k in ("author", "skey", "cites", "adds", "s_names", "s_keep", "s_keep_alone", "s_handon",
               "s_badops", "s_badgenesis", "decider", "s_suite"):
         f[k] = set()
     owner = None
@@ -443,13 +443,14 @@ def space_facts(world, space, ids):
             if op[0] == "add_member":
                 f["adds"].add((x, op[1], op[2]))
             elif op[0] == "succeed":
+                # ("succeed", space), or ("succeed", space, new owner): a
+                # hand-on says so itself (field 5)
                 f["s_names"].add((x, op[1]))
-                f["s_structural"].add((x,))
-            elif op[0] == "start" and len(op) > 1 and op[1] and not e.parents:
-                f["s_structural"].add((x,))
+                if len(op) > 2:
+                    f["s_handon"].add((x,))
             elif op[0] == "keep":
                 for t in op[2]:
-                    f["s_keep"].add((x, op[1], t))
+                    f["s_keep_alone" if len(op) > 3 else "s_keep"].add((x, op[1], t))
         if not e.parents:
             continue                   # a genesis is judged by its shape
         for r in (0, 1, 2, 3):
@@ -730,7 +731,8 @@ def walk(world, start, member, known=KNOWN, moves=True, cond2="each"):
     genesis that does not name its author as owner), "left out", "update"
     (a suite the software lacks), "unchecked" (the successor's genesis is
     not held), or "mismatch" (it is not what it says: its genesis does not
-    count, does not name the space, or fails condition 2).
+    count, does not name the space, names another owner than its succeed
+    says, or fails condition 2).
 
     Condition 2 of spaces.md#following: the successor's cut is in the
     causal past of each valid succeed that names it (`cond2="each"`, the
@@ -757,12 +759,18 @@ def walk(world, start, member, known=KNOWN, moves=True, cond2="each"):
             return tuple(path), "mismatch"
         if not (moves and (t,) in r["move"]):
             anc = ancestry({y: e for y, e in world.entries.items() if e.log == x})
-            namers = [y for (y,) in r["valid"] if ("succeed", t) in world.entries[y].ops]
+            namers = [y for (y,) in r["valid"]
+                      if any(op[:2] == ("succeed", t) for op in world.entries[y].ops)]
             ok = [all(c == y or c in anc[y] for c in cut) for y in namers]
             if not ok or not (all(ok) if cond2 == "each" else any(ok)):
                 return tuple(path), "mismatch"
         decider = genesis_shape(world.entries[x], world)[0]
         owner, names, _ = genesis_shape(g, world)
+        handed = {op[2] if len(op) > 2 else decider
+                  for (y,) in r["valid"] for op in world.entries[y].ops
+                  if op[:2] == ("succeed", t)}
+        if not (moves and (t,) in r["move"]) and owner not in handed:
+            return tuple(path), "mismatch"     # not the owner its succeed says
         if g.author != decider or owner != decider:
             return tuple(path), "offer"
         if member not in names:

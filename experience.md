@@ -25,8 +25,9 @@ of it as they go ([D275](decisions.md#d275-plain-words-are-a-preference-not-a-ba
 - **Every other device: one code.** "Add this device" shows a short code
   like `4-anchor-harbor-quick` on the new device; type it on your laptop or
   home computer, the devices that manage the others. Everything appears.
-- **The recovery sheet** is printed or written once. It holds the 24 words
-  and the address of one always-on device. Software reminds you, gently and
+- **The recovery sheet** is printed or written once. It holds the 24 words,
+  and they are all you need. If you have an always-on device, or a friend
+  who stores for you, it prints that address too, to save a step. Software reminds you, gently and
   rarely, until you have one, and until you have chosen guardians.
 
 ## Daily use
@@ -54,14 +55,20 @@ of it as they go ([D275](decisions.md#d275-plain-words-are-a-preference-not-a-ba
   apart, the person sees both, labeled by who and where, and picks or
   merges. Nothing is lost and nothing is chosen silently.
 - **Lost phone.** On the laptop or home computer: "This phone is lost."
-  Everything it wrote that your other devices had already seen is kept. The
+  Everything it wrote that your other devices had already built on is kept,
+  the changes you made to your groups included. The
   software shows anything else it wrote, and you keep what you recognize.
   The phone is cut off from everything, and contacts' devices learn it the
   next time they connect.
 - **Sold or replaced a device.** "I'm done with this laptop." Everything it
   did is kept, and nothing it does later counts.
-- **Lost everything.** On a new device: enter the 24 words and the
-  always-on device's address. Or ask three of your guardians to approve:
+- **Lost everything.** On a new device: enter the 24 words, and scan the
+  code any of your contacts shows you, or type the always-on device's
+  address. With an always-on device, or a friend who stores for you,
+  everything returns. Without one you are yourself again, and each person
+  you reach brings back what you shared with them; your own files and your
+  list of people are gone, and the software says so before you go on. Or
+  ask three of your guardians to approve:
   each reads a short code off your new device. After the waiting period,
   everything returns.
 - **Someone has my words.** The software notices the conflicting change,
@@ -69,7 +76,8 @@ of it as they go ([D275](decisions.md#d275-plain-words-are-a-preference-not-a-ba
   it. Without guardians, it says that the identity is frozen and helps the
   person start over.
 - **Beyond recovery.** With no words, no device, and no guardians able to
-  act, nothing can prove the old identity is yours. You make a new one and
+  act, or with the words but no contact and no always-on device that knows
+  you, nothing can prove the old identity is yours. You make a new one and
   ask each contact, by whatever human means you share, to replace the old
   one with it. Their software then stops trusting the old identity and
   offers to copy your shared spaces' contents into new spaces with you.
@@ -104,7 +112,11 @@ of it as they go ([D275](decisions.md#d275-plain-words-are-a-preference-not-a-ba
 - **Running out of copies.** "Your photos are only on this laptop" is a
   warning the software can give, because the person's devices check where
   the copies are ([blobs.md](spec/blobs.md#counting-copies)). Fixing it is
-  one button: add a friend's always-on device, or your own.
+  one button: ask a friend to store for you, or add a device of your own.
+  Nothing stops working meanwhile
+  ([blobs.md](spec/blobs.md#how-many-copies)).
+- **A friend's copy fails.** "Ben's computer no longer has some of your
+  photos. Making another copy." Nobody is blamed or cut off.
 
 ## How sound my setup is
 
@@ -117,7 +129,10 @@ The areas, each a question a person would ask:
 1. **Getting back in.** "If I lose my devices, can I get back?" Recovery words written down, and proved once;
    guardians, how many, whether enough of them are active and when each was last heard from; a second device of
    their own; an always-on copy to restore from.
-2. **My data.** "Is what I care about kept safe?" Each space held on at least two of their devices or a host;
+2. **My data.** "Is what I care about kept safe?" Whether there are as many copies as they asked for, and one away
+   from home: "1 of 2 copies" as a step in setting up, "312 photos have only one copy" after it. Where the number
+   they asked for is what limits the room, that too: "Keeping 2 copies leaves room for about 40 GB more. Keeping 1
+   would leave 190";
    files held only on this device ([Running out of copies](#things-that-go-wrong)); devices that have not synced
    lately; disk space; two versions waiting.
 3. **Being reachable.** "Can people reach me when my phone is off?" An always-on device, of their own or a
@@ -151,13 +166,31 @@ when built.
 ## Trust is visible
 
 - Contacts are shown by the names **you** gave them.
+- You choose your own name and picture once, and everyone who is your contact
+  sees them, unless they picked others for you. Nothing hidden in a photo,
+  such as where it was taken, goes with it.
 - A suggested name from someone not in your contacts is visibly marked as
   unverified.
 - An introduction always says who introduced.
 - An identity whose keys are in dispute is shown as disputed until it is
   resolved.
-- An application asking for access to a space says which space and what it
-  will be able to do, in a sentence.
+- A program that wants to keep your things in Cardinal, or to see them, asks
+  once, in a sentence that says which kinds of thing and how many you have
+  already.
+- What a friend shares opens in Cardinal, as they made it. Nothing is installed,
+  and no question is about programs: a program is one way to work with it, never
+  the price of seeing it.
+- A program cannot delete your things by itself: it asks, and Cardinal shows
+  the question. Where others have a copy, the question is of leaving, and
+  says that they keep it.
+- What you delete there is hidden at once and kept for some days, and one tap
+  brings it back. Then your devices erase it. Nobody who has your phone can
+  make that quicker without your recovery words.
+- What you call a list is yours to change, without a question, and the others in
+  it keep their own name for it.
+- Sharing says which of two things it is: something you both keep changing, or
+  a copy that is theirs. A copy arrives as a message, and nothing is kept until
+  the reader keeps it.
 
 ## Measures
 
@@ -168,6 +201,7 @@ These are the targets to test against:
 | install to first synced file on a second device | under 5 minutes |
 | an edit on one device visible on another on the same LAN | under 1 second |
 | ... over the internet, both online | under 2 seconds |
+| from *Join* on something shared to looking at it, with only Cardinal there | under 10 seconds |
 | time for a call to connect, both online | under 2 seconds |
 | background sync's effect on a concurrent call | none audible |
 | a person told something irreversible happened without being asked first | never |

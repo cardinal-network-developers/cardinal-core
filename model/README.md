@@ -39,7 +39,7 @@ three Python hash seeds in separate processes.
 | K | A key removed by a recovery gains nothing: everything valid it signed is in the recovery's past, and no decision it signed after is in effect, except a change it only proposed that guardians approved |
 | E | Nobody ends another's work: without one identity's space entries, no one else's entry becomes valid, unless that identity named a successor the entry descends from |
 | N | Nobody writes in a space before a valid entry in their causal past added them |
-| W | A valid space entry by a key since removed was built on, or kept, by an entry of the same author under another key, whose signature counts; and a `succeed` among them was kept |
+| W | A valid space entry by a key since removed was built on, or kept, by an entry of the same author under another key, whose signature counts; and a hand-on among them was kept |
 | S | At most one successor stands: the smallest id the owner named in a valid entry. A space with no owner never ends |
 | C | An identity has a cut exactly when it is contested or frozen; with the same recoveries applied, a head past the cut in a closed subset is past it in the whole; no space entry whose signature counts cites a head past its author's cut ([D146](../decisions.md#d146-an-ambiguous-identity-is-a-non-member-from-its-cut)) |
 

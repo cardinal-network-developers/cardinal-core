@@ -112,8 +112,8 @@ a viewport is:
 voice (8) || number (4, big-endian) || signature (64) || camera
 ```
 
-the signature over `"cardinal call camera v1" || call id || voice || number
-|| camera`. The number is its device's own count of camera words, beginning
+the signature over `"cardinal call camera v2" || space id || call id ||
+voice || number || camera`. The number is its device's own count of camera words, beginning
 at the time in fiftieths of a second. A device checks one as it checks a
 viewport, keeps the newest number of each voice, and passes a newer one on
 to every other link, so that everyone on the call has every sender's.
@@ -193,8 +193,8 @@ took video. In a group it is framed and signed as a group call's sound is
 voice (8) || number (4, big-endian) || signature (64) || viewport
 ```
 
-the signature over `"cardinal call viewport v1" || call id || voice ||
-number || viewport`, so that a viewport is never taken for sound. The
+the signature over `"cardinal call viewport v2" || space id || call id ||
+voice || number || viewport`, so that a viewport is never taken for sound. The
 number is its device's own count of viewports, beginning at the time in
 fiftieths of a second, as frames do. A device on a group call checks a
 viewport as it checks a frame, against the devices of the group's members;
@@ -264,8 +264,8 @@ interactive class, framed and signed as a viewport is:
 voice (8) || number (4, big-endian) || signature (64) || 2 || size (1) || RTP packet
 ```
 
-size 1 small or 2 large, the signature over `"cardinal call picture v1" ||
-call id || voice || number || 2 || size || RTP packet`. The number is its
+size 1 small or 2 large, the signature over `"cardinal call picture v2" ||
+space id || call id || voice || number || 2 || size || RTP packet`. The number is its
 device's own count of the pictures of that size, beginning at the time in
 fiftieths of a second, as frames do. A device checks a picture it has not
 seen as it checks a frame, against the devices of the group's members,

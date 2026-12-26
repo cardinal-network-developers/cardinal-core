@@ -1,12 +1,12 @@
 {
-  "description": "Ana's account ([profiles.md](../spec/profiles.md#account)): a node of every kind of base 1 that guardians.json does not pin, as her admin device writes them, in three entries. Each op is a `create` (32) or a `set` (33) ([state.md](../spec/state.md#operations)); every node has the empty name. A node's id is the first 16 bytes of `BLAKE3(entry id || varint(i))`, `i` the op's place in its entry. Kinds 8 and 9 are not in base 1; 12, 19 and 20 are retired.",
+  "description": "Ana's account ([profiles.md](../spec/profiles.md#account)): a node of every kind of base 1 that guardians.json does not pin, as her admin device writes them, in four entries. Each op is a `create` (32) or a `set` (33) ([state.md](../spec/state.md#operations)); every node has the empty name. A node's id is the first 16 bytes of `BLAKE3(entry id || varint(i))`, `i` the op's place in its entry. Kinds 8 and 9 are not in base 1; 12, 19 and 20 are retired.",
   "sections": [
     {
       "heading": "Inputs",
       "text": "The account is a space of the account profile (1), made by Ana's admin device as space.json's files space is, naming Ana as owner, its epoch key `fixed(\"account epoch key\")` wrapped to her encryption key 2 as `account wrap ana`. Every other id is drawn from its label. The grant is grant.json's.",
       "values": [
         {
-          "hex": "2bc47eceb892392efcb58b3c02057427bc4c26a3012a75acfe90480d8cbd8859",
+          "hex": "76a444bb0d16abfba95015d1a32cf8c8c0633d6ca6da0a132c26eb34f89a60df",
           "name": "account",
           "what": "the account's space id"
         },
@@ -61,6 +61,12 @@
           "hex": "fdc85b9f41e680801ce2868e68507c062c303db6b5f7e3c552fe772f7903928a",
           "label": "account host static key",
           "name": "host static key",
+          "what": "drawn from its label"
+        },
+        {
+          "hex": "42cd92cd2e019aa58b7d14b27dcf336107069144a4855ec6f4f2a2863cf44188",
+          "label": "account application",
+          "name": "application",
           "what": "drawn from its label"
         },
         {
@@ -172,7 +178,7 @@
           "what": "kind 2, with field 3"
         },
         {
-          "hex": "f0c403cf6a8eb9c7f9b0b9e23a9e8df1049483397f60c86a84dc5796257485db",
+          "hex": "c9a2b32c423959825e4381bb9092bef85c3dd711abf294a4c40dd99fff8fb3d6",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -183,61 +189,61 @@
       "text": "One entry, time 1765000002000 ms: field 14 of the contact, the name Ana gives Ben to others, a `set`; a use of the invitation by the invitation user (kind 11, under it); the move invitation cancelled (field 2); \"not this host here\" (kind 14, under the space node) for a host by its static key; the space node's \"no hosts here\" (field 5) and \"introduce unasked\" (field 7) set; and the device node's fields 4, 5 and 6 as the phone becomes Ana's own host: a host, with a mailbox, at one endpoint.",
       "values": [
         {
-          "hex": "25008802018201388d9a65e82e926263a1e1ea1983c4920270039b0142656e2066726f6d207468652067617264656e",
+          "hex": "25008802018201eb89999c93d55b34a28de23dc23f6ac00270039b0142656e2066726f6d207468652067617264656e",
           "name": "contact public name",
-          "text": "{0: 33, 1: h'388d9a65e82e926263a1e1ea1983c492', 2: 14, 3: \"Ben from the garden\"}",
+          "text": "{0: 33, 1: h'eb89999c93d55b34a28de23dc23f6ac0', 2: 14, 3: \"Ben from the garden\"}",
           "what": "a `set` of contact field 14"
         },
         {
-          "hex": "2d008002015802820169efa71ea7f99392bd599a93acacc0370303040d01820296618f3e3efd49c95fec2695d340e692f59a849ca0ca3f30a194bb1dc9a01b72",
+          "hex": "2d0080020158028201704fb38b48737a354f602df4ac8ea7fb0303040d01820296618f3e3efd49c95fec2695d340e692f59a849ca0ca3f30a194bb1dc9a01b72",
           "name": "invitation use",
-          "text": "{0: 32, 1: 11, 2: h'69efa71ea7f99392bd599a93acacc037', 3: \"\", 4: {1: h'96618f3e3efd49c95fec2695d340e692f59a849ca0ca3f30a194bb1dc9a01b72'}}",
+          "text": "{0: 32, 1: 11, 2: h'704fb38b48737a354f602df4ac8ea7fb', 3: \"\", 4: {1: h'96618f3e3efd49c95fec2695d340e692f59a849ca0ca3f30a194bb1dc9a01b72'}}",
           "what": "kind 11"
         },
         {
-          "hex": "25008802018201f8a67d8468e4c3251fe56034458a855e02100308",
+          "hex": "250088020182016b2db6a479453def342cd978bf61c48d02100308",
           "name": "moving invitation cancelled",
-          "text": "{0: 33, 1: h'f8a67d8468e4c3251fe56034458a855e', 2: 2, 3: 1}",
+          "text": "{0: 33, 1: h'6b2db6a479453def342cd978bf61c48d', 2: 2, 3: 1}",
           "what": "a `set` of invitation field 2"
         },
         {
-          "hex": "2d0080020170028201815c2a603413f92abcc3b398650931160303040d018202fdc85b9f41e680801ce2868e68507c062c303db6b5f7e3c552fe772f7903928a",
+          "hex": "2d0080020170028201a792da8ce9df22d05579d9f729f16a290303040d018202fdc85b9f41e680801ce2868e68507c062c303db6b5f7e3c552fe772f7903928a",
           "name": "not this host here",
-          "text": "{0: 32, 1: 14, 2: h'815c2a603413f92abcc3b39865093116', 3: \"\", 4: {1: h'fdc85b9f41e680801ce2868e68507c062c303db6b5f7e3c552fe772f7903928a'}}",
+          "text": "{0: 32, 1: 14, 2: h'a792da8ce9df22d05579d9f729f16a29', 3: \"\", 4: {1: h'fdc85b9f41e680801ce2868e68507c062c303db6b5f7e3c552fe772f7903928a'}}",
           "what": "kind 14"
         },
         {
-          "hex": "25008802018201815c2a603413f92abcc3b3986509311602280308",
+          "hex": "25008802018201a792da8ce9df22d05579d9f729f16a2902280308",
           "name": "no hosts here",
-          "text": "{0: 33, 1: h'815c2a603413f92abcc3b39865093116', 2: 5, 3: 1}",
+          "text": "{0: 33, 1: h'a792da8ce9df22d05579d9f729f16a29', 2: 5, 3: 1}",
           "what": "a `set` of space field 5"
         },
         {
-          "hex": "25008802018201815c2a603413f92abcc3b3986509311602380300",
+          "hex": "25008802018201a792da8ce9df22d05579d9f729f16a2902380300",
           "name": "introduce unasked",
-          "text": "{0: 33, 1: h'815c2a603413f92abcc3b39865093116', 2: 7, 3: 0}",
+          "text": "{0: 33, 1: h'a792da8ce9df22d05579d9f729f16a29', 2: 7, 3: 0}",
           "what": "a `set` of space field 7"
         },
         {
-          "hex": "25008802018201a4d79401a81de94430fc31f6703fdb8502200308",
+          "hex": "2500880201820193125ccb7026bb0a52fa55f0c46b0c6e02200308",
           "name": "device is a host",
-          "text": "{0: 33, 1: h'a4d79401a81de94430fc31f6703fdb85', 2: 4, 3: 1}",
+          "text": "{0: 33, 1: h'93125ccb7026bb0a52fa55f0c46b0c6e', 2: 4, 3: 1}",
           "what": "a `set` of device field 4"
         },
         {
-          "hex": "25008802018201a4d79401a81de94430fc31f6703fdb8502280308",
+          "hex": "2500880201820193125ccb7026bb0a52fa55f0c46b0c6e02280308",
           "name": "device mailbox",
-          "text": "{0: 33, 1: h'a4d79401a81de94430fc31f6703fdb85', 2: 5, 3: 1}",
+          "text": "{0: 33, 1: h'93125ccb7026bb0a52fa55f0c46b0c6e', 2: 5, 3: 1}",
           "what": "a `set` of device field 5"
         },
         {
-          "hex": "25008802018201a4d79401a81de94430fc31f6703fdb850230030c1d01100222c63364040398c003",
+          "hex": "2500880201820193125ccb7026bb0a52fa55f0c46b0c6e0230030c1d01100222c63364040398c003",
           "name": "device endpoints",
-          "text": "{0: 33, 1: h'a4d79401a81de94430fc31f6703fdb85', 2: 6, 3: [{1: 2, 2: h'c6336404', 3: 7171}]}",
+          "text": "{0: 33, 1: h'93125ccb7026bb0a52fa55f0c46b0c6e', 2: 6, 3: [{1: 2, 2: h'c6336404', 3: 7171}]}",
           "what": "a `set` of device field 6"
         },
         {
-          "hex": "d7128c0608d5e1c4b4eeb0bd55b8388aa6d7d79e06292ee3cb3b96ea48d46cf9",
+          "hex": "2d5ed6acfa38846034bef305d371a62a0726f1a31cf178dd7e5ba8c1a58c962e",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -266,7 +272,36 @@
           "what": "kind 7, under it by index 0"
         },
         {
-          "hex": "89ff25bf105e07117a46597211da2dc4a08eb7c99ad7c26fb088e8af332ac1b9",
+          "hex": "828462beb4c286230c8b60d7ad9089099501070aa42fd44c6c3906b23e96abb1",
+          "name": "entry id",
+          "what": "the id of the entry that holds them"
+        }
+      ]
+    },
+    {
+      "heading": "A program let have an application",
+      "text": "One entry, time 1765000004000 ms: approvals by the admin device for an application (kind 18, field 8, with its title in field 10). One program may have every space of it, now and later, and change them; another may only see, and only those chosen (field 9). The third has both field 4 and field 8: it is malformed and counts for nothing, though its entry is valid.",
+      "values": [
+        {
+          "hex": "2d008002019001028201000000000000000000000000000000000303043501820285142b18a282c6ac3a89a426c7644c3825eb191de584d4fccecb3b70f9761fe302bb012f7573722f62696e2f63617264696e616c2d6c69737473032b4c69737473050808820242cd92cd2e019aa58b7d14b27dcf336107069144a4855ec6f4f2a2863cf441880a3b52656369706573",
+          "name": "approval of all",
+          "text": "{0: 32, 1: 18, 2: h'00000000000000000000000000000000', 3: \"\", 4: {1: h'85142b18a282c6ac3a89a426c7644c3825eb191de584d4fccecb3b70f9761fe3', 2: \"/usr/bin/cardinal-lists\", 3: \"Lists\", 5: 1, 8: h'42cd92cd2e019aa58b7d14b27dcf336107069144a4855ec6f4f2a2863cf44188', 10: \"Recipes\"}}",
+          "what": "kind 18, with field 8"
+        },
+        {
+          "hex": "2d008002019001028201000000000000000000000000000000000303043d01820285142b18a282c6ac3a89a426c7644c3825eb191de584d4fccecb3b70f9761fe302bb012f7573722f62696e2f63617264696e616c2d6d65616c73032b4d65616c73050008820242cd92cd2e019aa58b7d14b27dcf336107069144a4855ec6f4f2a2863cf4418809080a3b52656369706573",
+          "name": "approval of the chosen",
+          "text": "{0: 32, 1: 18, 2: h'00000000000000000000000000000000', 3: \"\", 4: {1: h'85142b18a282c6ac3a89a426c7644c3825eb191de584d4fccecb3b70f9761fe3', 2: \"/usr/bin/cardinal-meals\", 3: \"Meals\", 5: 0, 8: h'42cd92cd2e019aa58b7d14b27dcf336107069144a4855ec6f4f2a2863cf44188', 9: 1, 10: \"Recipes\"}}",
+          "what": "kind 18, with fields 8 and 9"
+        },
+        {
+          "hex": "2d008002019001028201000000000000000000000000000000000303043501820285142b18a282c6ac3a89a426c7644c3825eb191de584d4fccecb3b70f9761fe302ab012f7573722f62696e2f63617264696e616c2d6f6464031b4f6464048202b687c6c421bf106213f36486537b302d146453e182c820647c1ae6691779c666050808820242cd92cd2e019aa58b7d14b27dcf336107069144a4855ec6f4f2a2863cf44188",
+          "name": "malformed approval",
+          "text": "{0: 32, 1: 18, 2: h'00000000000000000000000000000000', 3: \"\", 4: {1: h'85142b18a282c6ac3a89a426c7644c3825eb191de584d4fccecb3b70f9761fe3', 2: \"/usr/bin/cardinal-odd\", 3: \"Odd\", 4: h'b687c6c421bf106213f36486537b302d146453e182c820647c1ae6691779c666', 5: 1, 8: h'42cd92cd2e019aa58b7d14b27dcf336107069144a4855ec6f4f2a2863cf44188'}}",
+          "what": "kind 18, with fields 4 and 8"
+        },
+        {
+          "hex": "6404d717017d621d6f7a3ef24bf91aebf90c5aa3cada3d4a90b4e12932e0f907",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }

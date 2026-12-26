@@ -63,9 +63,9 @@ start at 32. These are shared by every profile:
 | Op | Name | Fields |
 |---|---|---|
 | 32 | `create` | 1: kind; 2: parent id; 3: name; 4: fields (record); 5: retired ([D106](../decisions.md#d106-succession-is-the-owners-and-carries-what-the-cut-holds)) |
-| 33 | `set` | 1: node id; 2: field key; 3: value (absent to clear); 4: beside (bool) |
+| 33 | `set` | 1: node id; 2: field key; 3: value (absent to clear); 4: beside (true, or left out) |
 | 34 | `move` | 1: node id; 2: new parent id; 3: new name |
-| 35 | `delete` | 1: node id; 2: beside (bool) |
+| 35 | `delete` | 1: node id; 2: beside (true, or left out) |
 | 36 | `restore` | 1: node id |
 | 37 | `checkpoint` | see [Checkpoints](#checkpoints) |
 
@@ -93,7 +93,8 @@ what it cannot read, content included
 
 A valid entry is **accepted for state** unless any of its ops violates the
 profile, breaks the author-owned rule
-([profiles.md](profiles.md#shared-rules-normative)), names a reach node
+([profiles.md](profiles.md#shared-rules-normative)), is a `delete` written
+beside by the owner of somebody else's author-owned node, names a reach node
 other than by its own identity's `set`, names the root other than as a
 parent, or names a node that does not exist for it: one whose `create` is
 not in an accepted entry in the entry's causal past, and that is not a
@@ -105,8 +106,9 @@ node is **named** by:
 
 - field 1 of `set`, `move`, `delete`, and `restore`;
 - field 2 of `create` and of `move` (the parent);
-- any field a profile declares to hold a node id, such as a message's "in
-  reply to".
+- any field that the profiles
+  [list](profiles.md#shared-rules-normative) as naming a node of its space,
+  such as a message's "in reply to".
 
 A profile may say that some ops **do not count**
 ([profiles.md](profiles.md#group)). Such an op does nothing, as if it were not
@@ -118,8 +120,8 @@ alone, so it is settled when the entry is.
 
 Such an op is still an op of its entry when whether the entry is accepted
 is told. One that names a node that does not exist, gives a field a key too
-large, or is an op on somebody else's author-owned node makes the whole
-entry not accepted for state, whether it would count or not.
+large, sets field 15, or is an op on somebody else's author-owned node makes
+the whole entry not accepted for state, whether it would count or not.
 
 ### A node made in the same entry
 
@@ -190,8 +192,10 @@ op list.
 - One value means the field is settled.
 - Several values mean a **conflict**. Every value is kept. The field stays in
   conflict until some later `set` that descends from all of them settles it.
-- Applications decide how to present a conflict. Files show both versions
-  ([profiles.md](profiles.md#files)). Nothing is chosen silently.
+- Applications decide how to present a conflict. Files show every version, and
+  a save of one keeps the others, by setting them again
+  ([profiles.md](profiles.md#mapping-to-a-disk-guidance)). Nothing is chosen
+  silently.
 - A `set` written **beside** (field 4) supersedes nothing: its value is
   added to the field's values, and is superseded like any other. It is for
   a change whose writer had not seen every value the field has. An entry
@@ -223,7 +227,10 @@ A `delete` of node `N` takes effect unless an op in a concurrent entry
 **touches** `N`. An op touches `N` if any node it names (as target, parent,
 or new parent) is `N`, or is beneath `N` in the state computed from the
 delete's causal past and the ops before it in its own entry: what one
-entry does means what the same ops in two entries would. Ops in entries
+entry does means what the same ops in two entries would. Nothing else
+touches a node. A field that names one does not: a message is deleted though
+somebody was answering it, or reading up to it. Nor does a `delete`,
+beside or not: it is no work that another delete could lose. Ops in entries
 that descend from the delete do not
 count: they were written knowing about it. If the delete is touched:
 
@@ -231,6 +238,27 @@ count: they were written knowing about it. If the delete is touched:
 - descendants that were not touched concurrently are deleted;
 - the application shows the user that someone deleted what someone else was
   still changing.
+
+**Two deletes are one wish.** Where two people delete one node, or one a
+folder and the other a file in it, neither makes the other yield, and both
+stand ([D358](../decisions.md#d358-two-deletes-are-one-wish)). Concurrent
+deletes of one node are one delete in all that follows, and so are two that
+are each concurrent with a third: one restore brings back what any of them
+took, whether or not its writer knew of the third. A `delete` written beside,
+or one that does nothing, makes no others one. Where concurrent deletes of
+different nodes took one node, its flag is
+that of the delete which names the nearest, the node itself or the nearest
+above it. So a file deleted by itself stays deleted when the folder around it
+is restored.
+
+Which is the nearest is told from where the nodes are in the state the merge
+has come to, not from where a delete found them: for a `restore`, at its own
+place in log order, among the deletes it undoes; for a
+[canonical state](#canonical-state), after every entry. So a `move` after both
+deletes can change whose flag it is. A delete whose node is no longer there,
+neither the node itself nor above it, counts only where every one is so, and
+of these the last in log order. So a file whose folder was moved from one
+deleted folder into another comes back with the folder it is in now.
 
 A `delete` written **beside** (field 2) deletes nothing. It flags the node
 delete conflict, as a delete that concurrent work had touched does. It is
@@ -240,18 +268,24 @@ to the node, or to anything beneath it, that it has not shown them. Software MUS
 that `delete` beside. The flag says that a node stayed which someone
 meant to delete.
 
-**A `delete` of a node that is already deleted does nothing**, beside or
-not: it flags nothing, on the node or beneath it.
+**A `delete` of a node that was already deleted when it was written does
+nothing**, beside or not: it flags nothing, on the node or beneath it.
+Whether it was is told, as "beneath" is, from the delete's causal past and
+the ops before it in its own entry: a delete there took the node, and no
+restore there brought it back. So where one person restores a node and
+another beside them deletes it a second time, the restore stands, whichever
+comes first in log order
+([D355](../decisions.md#d355-a-delete-of-what-was-deleted-does-nothing)).
 
-**A placeless node is beneath no other node.** A profile may say that a kind
-is placeless. In everything this section says, a node of it has nothing above
-it, wherever it was put: it, and what is beneath it, is beneath no node above
-it. So a `delete` of another node flags neither, a delete of it flags it and
-what is beneath it, and an op on either touches nothing above it. Nor does
-putting one somewhere touch anything: a `create` or a `move` of it touches
-neither it nor the parent it names. Its position is kept like any other, in
-the [canonical state](#canonical-state) too, where its parent may be a deleted
-node, and has no other meaning.
+**A placeless node is always under the root, and beneath no other node.** A
+profile may say that a kind is placeless. A `create` of a node of it puts it
+under the root, whatever parent the op names, and a `move` of one does
+nothing; that parent must exist all the same, as any op's must. So its parent
+is the root in the [canonical state](#canonical-state) too. A `delete` of
+another node flags neither it nor what is beneath it, a delete of it flags it
+and what is beneath it, and an op on either touches nothing above it. Nor does
+such a `create` or `move` touch anything, neither the node nor the parent
+it names ([D356](../decisions.md#d356-a-conversation-is-always-at-the-root)).
 
 Deleted nodes keep their fields. Each deleted flag remembers the `delete`
 that set it: a delete of `N` flags `N` and every node beneath it that is
@@ -259,19 +293,67 @@ not already deleted and that no concurrent op touched. A `restore` of `N`
 clears `N`'s flag and the flags the same delete set beneath it, and no
 others, so a node deleted on its own before stays deleted, as in a trash.
 A node made under `N` after it was deleted was flagged by nothing, so it
-comes back with `N`, even when someone deleted `N` again meanwhile. A
-restore names `N`, so it touches `N`: a delete concurrent with it yields.
+comes back with `N`.
 A restore of a node that a delete conflict kept clears its delete
-conflict, and the flags the delete that yielded there set beneath it.
+conflict, and the flags the delete that yielded there set beneath it: the last
+in log order, where the restore undoes several that yielded there one after
+the other. Where another restore has cleared the flag of `N` already, or its
+conflict, a restore still clears what is beneath `N`: the flags of the last
+`delete` of `N` in log order that did something and that is in the restore's
+causal past, or before it in its own entry.
 Where the flags came from a [canonical state](#canonical-state), such as a
 successor's initial state, the nodes carried with one delete number count
-as flagged by one delete, a node kept by a delete conflict with them. Nothing is erased: the delete and the restore
-both stay in the history, and the flags are only in the state computed
-from it. History is the undo.
+as flagged by one delete, a node kept by a delete conflict with them. That
+delete counts as a delete of each of these nodes that has none of the others
+above it in that state, and of no other node.
+
+Nothing is erased: the delete and the restore both stay in the history, and
+the flags are only in the state computed from it. History is the undo.
+
+A restore undoes what the deletes in its causal past, or before it in its
+own entry, did, and nothing else. It touches `N`, and for a concurrent
+delete of `N`, or of a node above it, it touches everything beneath `N`
+too: such a delete yields, and what the restore brings back is whole. The
+delete conflict that delete leaves stays, whichever of the two comes first
+in log order: whoever restored `N` did not know that someone was deleting
+it. A deleted node has no delete conflict to show. Brought back, it shows
+that of the deletes that yielded there and that the restore did not know of.
+What is beneath `N` when a restore brings it back is told in the state the
+merge has come to in log order, not in the restore's past: a node moved out
+of `N` meanwhile is not `N`'s to bring back.
+
+### What the owner takes down
+
+In a space with an owner, the owner's `delete` of an
+[author-owned](profiles.md#shared-rules-normative) node that somebody else
+created is no deletion in the sense above. It **takes the node down**, and
+the owner's `restore` of the node puts it back
+([D335](../decisions.md#d335-a-groups-owner-may-take-a-message-down)):
+
+- a node is taken down while the last of these ops on it, in log order, is a
+  `delete`. Only the owner's own count, so nothing its creator or anyone
+  else writes, before, beside or after, puts it back. The rules of the
+  section before do not apply to them: such a `delete` yields to nothing,
+  touches nothing, and clears and sets no deleted flag, and such a `restore`
+  brings back nothing its creator deleted;
+- a node taken down, and everything beneath it, whoever wrote it and
+  whenever, is out of the space as deleted nodes are: software shows none of
+  its content, and shows where it stood that the owner took it down. It
+  keeps its fields, and changes to them are computed as ever, unseen;
+- its creator may still delete it, and may not restore it from being taken
+  down.
+
+Nothing is erased: the history keeps it, as it keeps what is deleted. What
+only a taken-down node refers to is no longer
+[live](blobs.md#retention). A [fresh start](spaces.md#the-successor) leaves
+it behind; any other successor carries it, taken down (field 13 of its
+[record](#canonical-state)). The owner is whoever the space's own genesis
+names, so in a successor that was handed on it is the new owner who may put
+it back.
 
 ### Nothing else
 
-Every application builds on these three rules. An application that needs
+Every application builds on these rules. An application that needs
 ordered sequences creates nodes under a parent and orders them by log order,
 with the nodes a space started with first, in the order its initial state
 [ranks](#canonical-state) them.
@@ -334,6 +416,7 @@ node record is:
 | 10 | rank | uint |
 | 11 | created | uint |
 | 12 | arrival | uint |
+| 13 | taken down | bool |
 
 - Fields are sorted by key, and values by the id of the entry that wrote
   them, and where one entry wrote several, by the place of the op that
@@ -345,9 +428,11 @@ node record is:
   nothing more. The nodes one delete flagged share a **delete number**,
   and no other node has it. A node is deleted if its number is not 0 and
   field 8 is false. A node that a delete conflict kept has field 8 true
-  and the number of the delete that yielded there, so that a restore of
+  and the number of the delete that yielded there, the last in log order
+  where several did, so that a restore of
   it brings back what that delete took beneath it; one flagged only by a
-  `delete` written beside has 0. Numbers count from 1, in the order the
+  `delete` written beside has 0. Concurrent deletes of one node, being
+  one, have one number. Numbers count from 1, in the order the
   list first reaches a node of each delete: the delete of the first node
   in the list with a number is 1, the next delete met is 2, and so on.
 - Field 7 is the id of the entry whose `create` or `move` set the current
@@ -368,6 +453,10 @@ node record is:
   equals field 10, and a record that gives it equal to field 10 is
   malformed. A view names the nodes of one name in a folder by it
   ([profiles.md](profiles.md#mapping-to-a-disk-guidance)).
+- Field 13 is true where the owner has
+  [taken the node down](#what-the-owner-takes-down), and is left out
+  otherwise. A node beneath one taken down has it only if it was taken down
+  itself.
 - A value or a position that a [successor](spaces.md#succession) carried
   keeps the entry id it had in the space it was written in, through any
   number of successions.
@@ -385,10 +474,12 @@ state, writes that state's canonical state as above, and compares the two
 Among what that refuses: a node record out of order, or two for one id; a
 record for the root; fields out of key order, or values out of the order
 above; field 6 left out, since it is always written, 0 included; field 8
-left out, since it is always written; field 11 or 12 written where it is
-left out; a reach node's record with any field but 1 and 5; delete numbers
+left out, since it is always written; field 11, 12 or 13 written where it is
+left out, or 13 written false; a reach node's record with any field but 1 and 5; delete numbers
 not counted as above; a node whose parent is neither the root nor a node
-the state records; and a node that is its own ancestor.
+the state records; a
+[placeless](#deletion-yields-to-concurrent-work) node whose parent is not
+the root; and a node that is its own ancestor.
 
 The canonical state is also how a [successor space](spaces.md#succession)
 starts.

@@ -38,13 +38,27 @@ An invitation is the record:
 | 0 | kind = 6 | uint |
 | 1 | inviter identity | bytes(32) |
 | 2 | responder static key | bytes(32): X25519 key of the endpoint in field 3 |
-| 3 | endpoint | an [endpoint](hosts.md#grants) of one of the inviter's devices, by address: it is the only endpoint, and a host name never stands alone ([D142](../decisions.md#d142-addresses-first-dns-is-a-convenience)) |
+| 3 | endpoint | an [endpoint](hosts.md#grants) of one of the inviter's devices, by address: the only one but for those in field 12, and a host name never stands alone ([D142](../decisions.md#d142-addresses-first-dns-is-a-convenience)). It may be absent only beside field 11 ([D344](../decisions.md#d344-readings-from-building-d343)) |
 | 4 | secret | bytes(16) |
 | 5 | | retired ([D107](../decisions.md#d107-grants-are-between-identities-with-one-quota-and-tokens-last)) |
 | 6 | | retired (uses, [D125](../decisions.md#d125-an-invitation-is-used-once)): an invitation is used once |
 | 7 | suggested name | text: the name the inviter suggests for themselves, from their [self node](profiles.md#account) |
 | 8 | for | bytes(32): if present, only this identity may use the invitation |
 | 9 | recovery of | bytes(32): if present, the invitation is between a [recovery helper](identity.md#how-guardians-act) and a guardian's [persona](identity.md#personas) for this identity |
+| 10 | restore | bool: true where the invitation is a contact's help for the person field 8 names, who has lost every device ([hosts.md](hosts.md#with-a-contacts-help)); absent otherwise, and 0 is malformed. True with no field 8, or with field 9, is malformed |
+| 11 | through | `{1: endpoints, 2: static key, 3: token}`: a host that passes the session on, where field 3's address does not reach, with its X25519 key and a [delivery token](hosts.md#delivery-tokens) made for this invitation alone ([below](#an-invitation-used-from-far-away)); beside field 10, to the device field 2 names and no other ([hosts.md](hosts.md#a-helper-who-is-far-away)); 1 to 4 endpoints, each by address; beside field 9 it is malformed |
+| 12 | also | list of 1 to 4 [endpoints](hosts.md#grants), each by address: where else the device of field 3 can be reached, as at its address inside the house where field 3 gives the one outside ([D387](../decisions.md#d387-an-invitation-also-gives-the-address-inside-the-house)). Absent where there is none; malformed when empty, longer than 4, or without field 3 |
+
+**Where else.** Many routers do not lead back in from inside: a device behind
+one cannot reach its own network's outside address. So an invitation that names
+a device at an address outside SHOULD also give, in field 12, the address it has
+inside, where the device that makes the invitation knows it. Whoever uses the
+invitation tries the endpoints of both fields and goes on with the first
+session that opens. It SHOULD give those of field 12 a moment before it tries
+field 3 as well, so that the device is not asked for two sessions at once. An
+address the person gave by hand is the only one, and field 12 is left out.
+Where it says nothing useful, as for someone far away, the invitation works as
+one without it.
 
 A new device that does not yet know the id of the identity it recovers puts
 32 zero bytes in field 9. The guardian who takes the invitation up names,
@@ -82,14 +96,77 @@ is accepting it as above; each side records `met` with field 3 naming the
 space. Once it is used or cancelled, the inviter's devices delete the
 node. Expiry is local policy: no clock is trusted but the inviter's own.
 
+### An invitation used from far away
+
+Ana sends Bo an invitation by text. Her phone and his are both behind
+routers, so his cannot reach hers by an address. A host her phone is in
+session with passes the session on
+([D348](../decisions.md#d348-an-invitation-works-from-far-away)), by the
+[rendezvous](hosts.md#rendezvous) and [relay](hosts.md#relay) that every host
+gives. An invitation that [helps a contact come
+back](hosts.md#a-helper-who-is-far-away) says its own way of doing this.
+
+1. **The invitation names a host** only where none of the inviter's own
+   devices can be reached from outside; one that can is named in field 3 and
+   accepts by itself, as any device of the inviter's may. The host is a
+   contact's [serving device](hosts.md#hosting-a-contact) that can be reached
+   from outside, that relays, and that the device making the invitation is in
+   session with. That is a friend's address, so the person agrees to it by
+   hand for whoever they send this to, once for each invitation
+   ([D328](../decisions.md#d328-a-friends-hosting-device-serves-the-hosted-persons-network)).
+   Software asks when the invitation is made, and says plainly that without
+   it the two have to be near each other. The device makes a fresh token,
+   registers it at the host, and puts the host in field 11. With no such host,
+   field 11 is left out, and software says that the invitation works only
+   nearby.
+2. **The invitee tries the near way first**, field 3 and Bluetooth. Where
+   neither has answered within a few seconds, it also opens a session with the
+   host by the token, with an empty `device claim`, and asks `connect` with
+   the token. Where it is in session with that host already, a friend of both
+   people, it asks on that session
+   ([D351](../decisions.md#d351-readings-from-building-d346-to-d348)). The
+   first way to answer is used.
+3. **A device of the inviter's agrees**, in `answer`, while the invitation is
+   neither used nor cancelled, and sets field 3: through this host alone. Any
+   of them may, since the account holds the invitation and its token. The host
+   replies with the static key of each that agreed, and with no address:
+   whoever comes has proved nothing yet.
+4. **The two meet through the relay.** The invitee asks `relay` for one of
+   those keys, in the request's field 3, and runs the invitation's handshake
+   with it through the channel, whatever key field 2 gives. A host that gave a
+   key of its own gets nowhere: it was never told the invitation's secret.
+   From there every step of [Accepting](#accepting) is the same. Neither side
+   looks for a direct path in this session. Afterwards their devices find each
+   other as any contacts' do.
+5. **Nobody may be awake.** A phone asleep is in session with no host, and the
+   host then names no key. The invitee's software says that it is waiting for
+   Ana, and tries again now and then until it gets through or its person stops
+   it.
+6. **The token ends with the invitation.** When it is cancelled, or once its
+   session has closed after it was used, and at most an hour after the use, a
+   device of the inviter's revokes it; one that was not in that session, an
+   hour after it learns of the use. An envelope left under it is
+   acknowledged and never opened.
+
+What the relay carries counts against the quota, as for any token, and a host
+with none left refuses as it does
+[there](hosts.md#a-helper-who-is-far-away).
+
+An invitation with field 9 names no host: it is between a guardian's
+[persona](identity.md#personas) and a recovery helper, and the guardian's own
+friend's host would say whose persona it is.
+
 ### Accepting
 
 1. The invitee's device connects to the inviter's device at the
-   invitation's endpoint.
+   invitation's endpoint, or [through a
+   host](#an-invitation-used-from-far-away).
 2. It runs the handshake with an inviter device, using the invitation secret.
    The inviter device accepts the unknown static key because the secret
    matches an outstanding invitation.
-3. The invitee sends `device claim` ([link.md](link.md#identity-binding)) if
+3. The exchange is one stream on the `contact` service, which the invitee
+   opens: `hello`, `genesis` and `done` all go on it, each way.
+   The invitee sends `device claim` ([link.md](link.md#identity-binding)) if
    it has an identity, and `hello`. If the invitation has a `for` field, the
    inviter checks that the claimed identity matches it. Both sides reconcile
    each other's identity logs, each fetching the other's before it sends
@@ -116,11 +193,14 @@ node. Expiry is local policy: no clock is trusted but the inviter's own.
    names, and clears the mark
    ([D199](../decisions.md#d199-two-interface-outlets-a-removed-device-met-and-recovery-words-written)).
 
-   An invitation session MUST reach nothing but the responding side's own log
-   for reading, and the relationship space of step 4 once that exists, or,
+   But for one that [helps a contact come back](hosts.md#with-a-contacts-help),
+   which first serves that contact's log, an invitation session MUST reach
+   nothing but the responding side's own log for reading, and the
+   relationship space of step 4 once that exists, or,
    between contacts, the one they already share
    ([below](#reaching-a-contact-again)). Each side fetches the other's log
-   itself and takes nothing the other pushes. The session reaches no other
+   itself and takes nothing the other pushes unasked: what it asks to have
+   pushed as it reconciles ([sync.md](sync.md#push)) it takes. The session reaches no other
    space by what the peer claims, whether the claim names the inviter, a
    contact, or anyone else, and it ends silently if the claimed identity is
    [refused](#who-a-person-knows). A session carries one exchange, however
@@ -185,14 +265,15 @@ the answer, and no message is added:
   device met was removed is cleared
   ([D203](../decisions.md#d203-five-readings-from-the-third-node-round)).
 - **A relationship that no longer counts because the other recovered.**
-  Where the genesis no longer counts only because a [recovery by
-  guardians](identity.md#what-a-recovery-does) removed the other's key
-  that made it, the side that has the other as a contact does not go on
+  Where the genesis no longer counts only because the other lost every
+  device, and a [recovery by guardians](identity.md#what-a-recovery-does)
+  or a [return by their words](hosts.md#with-a-contacts-help) removed the
+  key that made it, the side that has the other as a contact does not go on
   as one with no record: it sends, or answers with, that genesis, as
   below. The recovered side takes it, as a side that may already hold the
   space, and fetches the space from the other. Like any space its account
   lists, it keeps the genesis at once
-  ([The genesis first](spaces.md#after-a-loss-the-person-reviews-each-space)),
+  ([The genesis and the members first](spaces.md#after-a-loss-the-person-reviews-each-space)),
   which makes the relationship count again for both, and the two go on in
   the same conversation, writing in it as before. The recovered person's
   old messages in it are [reviewed](spaces.md#after-a-loss-the-person-reviews-each-space)
@@ -220,7 +301,18 @@ the answer, and no message is added:
 
 Then each sets its [reach node](profiles.md#reach) in the shared space, as
 it would at any time, and the two reconcile it, as in step 5, with each
-other's identity logs. A side that had no contact record asks its person
+other's identity logs. Each side then [offers](spaces.md#holding-a-space)
+the other again, through the relationship, every space both are in, since
+the other may have lost its account and with it the list of them
+([D341](../decisions.md#d341-the-words-work-with-any-contacts-help)). A
+device passes over, and shows nobody, an offer of a space its account
+already lists. A group the other started with a device since lost counts
+for nobody until they keep it, and is offered all the same, by the name it
+was made or once offered with. The one who started it says yes to it as to
+any offer; their device then lists it, and keeps its genesis and the
+members added, as [after any loss](spaces.md#after-a-loss-the-person-reviews-each-space)
+([D342](../decisions.md#d342-readings-from-building-d341)). A side that had
+no contact record asks its person
 for a petname and records the contact as in step 6; a side that had one
 asks nothing. Then `done`, and a device whose person had the other as a
 contact tells them: "Reached Ana again." The invitation's use is recorded
@@ -356,7 +448,9 @@ person adding a device.
    `BLAKE3("cardinal 2 pair" || varint(channel) || the shower's r || the
    typer's r)`. No address goes into it: a device does not always know the
    address the other sees, and over Bluetooth it may not know its own.
-   Each CPace message is one datagram: `{0: 1, 1: CPace share}`. The result
+   Each CPace message is one datagram: `{0: 1, 1: CPace share}`. A share that
+   does not decode, or whose shared point is the identity, ends the attempt,
+   as CPace has it. The result
    is a shared key `K`, the first 32 bytes of CPace's 64-byte ISK.
 4. Key confirmation: each side sends `{0: 2, 1: tag}`, with
    `tag = BLAKE3.keyed_hash(K, "cardinal 2 pair confirm" || own share)`.
@@ -369,6 +463,12 @@ person adding a device.
    device invents a new code. An
    attacker therefore gets three guesses against 33 bits, over either
    carrier.
+
+   A datagram may be lost, so over UDP the typer sends each message of steps
+   3 to 5 again, a few times a second, until what answers it comes, its tag
+   again beside its messages of step 5; and the shower answers a message it
+   has had before with the same bytes as before. None of this is a new
+   attempt: only a share under a new start, or another share, is one.
 5. The typer, then the shower, sends two messages, since a full link key
    does not fit in one datagram with the rest
    ([D169](../decisions.md#d169-pairing-sends-the-link-key-in-two-packets)).
@@ -383,10 +483,15 @@ person adding a device.
    | 1 | identity id, if the sender has one |
    | 2 | not used |
    | 3 | the X25519 half of its link key (32 bytes) |
-   | 4 | endpoint |
+   | 4 | [endpoint](hosts.md#grants) where it takes the link session of step 6: over UDP, unless it listens on none |
    | 5 | suggested name |
    | 6 | the fingerprint of its removed key: the shower's only, when it pairs again ("Pairing a device again", below) |
    | 7 | power: the typer's only, when the shower has no identity: the power, 1 device or 2 admin, at which the typer will add it |
+
+   An endpoint whose address is all zeros, 4 bytes or 16, stands for the
+   address the pairing packets of its sender came from: a device that listens
+   on every address of its own does not know which of them the other sees. Its
+   port is still its own, since the session is not opened on pairing's port.
 
    A shower with no identity shows the power to its person, "This phone
    will be added to Ana as a device", before it signs anything. A typer's
@@ -405,7 +510,10 @@ person adding a device.
    A side that has one of the two messages and not the other within 10
    seconds ends the attempt.
 6. The devices open a link session, using `derive("invite", K)` as the
-   secret. Both screens show the other side's suggested name. A device
+   secret. The typer opens it, over the carrier of the shower's endpoint and
+   at its address and port
+   ([D360](../decisions.md#d360-a-device-that-pairs-is-reached-at-the-endpoint-it-names)),
+   or over Bluetooth where they paired over it. Both screens show the other side's suggested name. A device
    that has no identity yet, always the shower, sends first, opening a
    stream on the `contact` service, `device`: its whole public key, ML-DSA-44 in this
    base, and the [proof of possession](identity.md#operations) for adding
@@ -435,8 +543,10 @@ Then:
   unless they say this device will stay at home and manage others. The
   admin device sends that power in field 7, and appends to the identity
   log an `add_key` for the new device at that power, with the proof it
-  received, and a `wrap` of the current identity encryption key. It sends
-  the log. Once the new device holds it, it lists its own
+  received, and a `wrap` of the current identity encryption key. It writes the
+  new device's [device node](profiles.md#account) too, with the name the
+  device suggested or one its person gives instead; the new device writes
+  none. It sends the log. Once the new device holds it, it lists its own
   [space keys](identity.md#space-keys), one for every space suite its
   software implements that signs with a space key, each `add_space_key`
   alone in an entry it signs itself
@@ -567,7 +677,9 @@ reflected in the cryptography.
 - **A connection takes both.** A device opens link sessions only with the
   person's own devices, their hosts, and trusted contacts. It answers any other
   initiation as it answers a stranger's, with silence, so nobody can tell being
-  untrusted from a device being off. The session an invitation opens is the one
+  untrusted from a device being off. Nor can anyone find out by claiming to be
+  somebody else: a device answers only whoever has proved to hold the key they
+  name ([link.md](link.md#handshake)). The session an invitation opens is the one
   exception, and it ends with `done` unless each trusts the other.
 - **How someone was added sets where they start.** An invitation or an
   introduction makes a trusted contact, because ordinary people mostly connect

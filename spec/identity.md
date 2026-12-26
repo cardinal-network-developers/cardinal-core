@@ -24,10 +24,13 @@ with exactly one signature.
 | 0 | kind = 2 | uint | |
 | 1 | identity | bytes(32) | absent in the genesis entry |
 | 2 | parents | list of bytes(32) | ids of entries this one follows, each at most once, in any order; absent in genesis, otherwise non-empty |
-| 3 | ops | list of op records | applied in list order |
+| 3 | ops | list of op records | applied in list order; may be empty, and is never left out |
 | 4 | | | reserved. Identity entries carry no time: it would tell everyone the log is synced with when the person changed their devices |
-| 5 | protocol | record | genesis only, and in every genesis: the [protocol record](evolution.md#declaring-what-you-speak) this identity speaks, naming the [zero base](evolution.md#the-base-is-frozen) until the freeze; its base fixes the [identity suite](crypto.md#the-identity-suite), and an identity never changes it. A genesis without it is malformed |
+| 5 | protocol | record | genesis only, and in every genesis: the [protocol record](evolution.md#declaring-what-you-speak) this identity speaks, naming the [zero base](evolution.md#the-base-is-frozen) until the freeze; its base fixes the [identity suite](crypto.md#the-identity-suite), and an identity never changes it. A genesis without it is malformed, and so is a later entry with it, whatever it holds |
 
+- An entry that lacks a field this table does not say is absent, that has
+  one of another type, or whose op list has an item that is no record, is
+  malformed: refused, and never held.
 - The **identity id** is the id of the genesis entry, by the base's rule:
   `BLAKE3` of `{1: body, 2: keys}` over the keys' bytes whatever their
   length, for any suite ([evolution.md](evolution.md#what-every-base-keeps)).
@@ -155,7 +158,8 @@ root's, in a root replacement, 7920.
 
 **An op not written as its table says is allowed to no key**: an op
 missing a field its row gives, unless the row says when it is absent, or
-with a field of another type than its row gives, `set_recovery`'s
+with a field of another type than its row gives, or a list with one item of
+another, `set_recovery`'s
 threshold and delay included ([D171](../decisions.md#d171-eight-identity-readings)); an `add_key`
 without a valid proof, of a device or admin key without a link key, without
 an algorithm (field 7) or with a recovery public key (field 6), of a root
@@ -178,7 +182,9 @@ a `set_protocol` whose protocol record names this base and has a field 3,
 since an identity has no space suite ([evolution.md](evolution.md#declaring-what-you-speak));
 and an op the table does not define
 ([evolution.md](evolution.md#anything-new-is-named-by-hash)). Its entry is invalid
-but stays in the log, and later entries are judged as usual.
+but stays in the log, and later entries are judged as usual. In a genesis
+such an op does nothing, and the genesis stands without it: what a genesis
+must hold is [below](#operations), and nothing else can spoil one.
 
 **An algorithm the device does not know.** A device or admin key whose
 `add_key` field 7 names an algorithm the device's software does not have
@@ -239,9 +245,12 @@ The genesis entry's id covers what it seals, so a context that ends in the
 identity id ends, for whatever the genesis seals, in the genesis root key's
 fingerprint instead, as the proof's binding does.
 
-The genesis entry MUST contain `add_key` for one root key, with its
-recovery public key, MUST be signed by it, and MUST contain `set_recovery`,
-which may name no guardians; a genesis that does not is malformed ([D171](../decisions.md#d171-eight-identity-readings)). It SHOULD also contain `add_key` for the first
+The genesis entry MUST contain exactly one `add_key` for a root key, with
+its recovery public key, MUST be signed by that key, and MUST contain
+exactly one `set_recovery`, which may name no guardians, and which has no
+field 7 and no field 8; a genesis that does not is malformed ([D171](../decisions.md#d171-eight-identity-readings)).
+They are counted as written: a second one counts though its proof does not
+hold or it has not the shape the table gives it. It SHOULD also contain `add_key` for the first
 device as admin, and `set_encryption_key`. An entry that contains
 `set_recovery` after genesis, or `recover`, contains nothing else.
 
@@ -416,8 +425,10 @@ So:
   old parents produces entries that are not ancestors of its removal.
 - **The remover chooses what to keep.** A removal is written by a higher
   authority, so it may have any parents. When a person removes a device they
-  sold or replaced, software uses all current heads, and keeps everything
-  the device did. When a device was lost or stolen, software shows the person
+  sold or replaced, or lost where nobody else could have used it
+  ([D374](../decisions.md#d374-of-a-lost-device-the-person-is-asked-whether-somebody-else-could-have-used-it)),
+  software uses all current heads, and keeps everything the device did. When
+  somebody else might have used a lost or stolen device, software shows the person
   the device's entries in the identity log that other keys have not already
   built on, and picks parents that leave out any the person does not
   recognize. Whatever else it leaves out, it keeps in the removal's past
@@ -445,7 +456,8 @@ its device and admin keys through wraps.
   an admin MUST append `set_encryption_key` with a fresh key before the
   identity encrypts anything new.
 - If concurrent `set_encryption_key` ops leave more than one current key, the
-  one whose entry is last in log order is current. Devices keep every
+  one whose entry is last in log order is current, and of two in one entry
+  the later in its op list. Devices keep every
   private key they have received, so earlier ones still decrypt.
 - **Key chain.** Field 4 lists one sealed record for every encryption key
   set in the entry's causal past that no other `set_encryption_key` in
@@ -756,7 +768,9 @@ Guardians decide both. Your court approves changes to your court.
   nothing later in the guardian's log changes it. That past is always
   smaller than the set being evaluated, so this never loops, even when two
   people guard each other, or guard each other while both recover.
-  Each guardian counts once, however many confirmations it writes. Only
+  Each guardian counts once, however many confirmations it writes. Nobody
+  guards themselves: a `confirm` or an `endorse` in the log of the identity
+  it is about counts for nothing, whatever commitment it opens. Only
   the persona's root signs a confirmation ([D186](../decisions.md#d186-guardians-sign-with-their-personas-root)).
   Where the device cannot judge the guardian's log as of the confirmation
   (that log names a base, or a key algorithm, its software does not have),
@@ -1231,7 +1245,9 @@ invitation, pairing, an introduction's report of it), a device's name, and
 a name an introducer or an admin gives. A longer one is malformed, and is
 never cut short to fit: in a space, the op that holds it in a node
 [violates the profile](state.md#operations), so its entry is not accepted
-for state, as a whole
+for state, as a whole. The
+[fields it is true of](profiles.md#shared-rules-normative) are listed with
+the profiles
 ([D198](../decisions.md#d198-seven-readings-confirmed-and-names-in-a-space-are-strict), [D203](../decisions.md#d203-five-readings-from-the-third-node-round)). That holds about 85 characters of the scripts that
 take three bytes each, and 256 of Latin letters. Software may shorten a
 name when showing it, at a character boundary; that is display only.

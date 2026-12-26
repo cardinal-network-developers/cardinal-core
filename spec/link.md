@@ -38,7 +38,8 @@ A device opens and accepts sessions only with:
   rule, so a session needs each person to trust the other;
 - its hosts;
 - initiators holding an invitation it issued, for that invitation's
-  exchange ([contact.md](contact.md#accepting));
+  exchange ([contact.md](contact.md#accepting)), reached at an address, or
+  for a [contact's help](hosts.md#a-helper-who-is-far-away) through a host;
 - devices of members of a space its person joined who are not its
   person's contacts, in a session relayed through a host with a delivery
   token of each space it carries, which name those spaces and their
@@ -54,7 +55,8 @@ other initiation as it answers a stranger's, with silence.
 A host additionally accepts initiators holding a delivery token it serves,
 and any device of the person who gave the token out accepts one, from a
 device it agreed to be relayed to ([hosts.md](hosts.md#rendezvous)),
-and the narrow restore case in [hosts.md](hosts.md#restore).
+and the narrow restore case in [hosts.md](hosts.md#restore). A device that
+[stores for a contact](hosts.md#storing-for-a-contact) is a host here.
 
 ## Packets
 
@@ -68,7 +70,7 @@ Integers are little-endian.
 | Type | Packet | Size |
 |---|---|---|
 | 1 | initiation | 1216 |
-| 2 | response | 1180 |
+| 2 | response | 1164 |
 | 3 | retired ([D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)) | |
 | 4 | data | 32–1224 |
 | 5 | relayed | 8 + an inner packet ([hosts.md](hosts.md#relay)) |
@@ -85,8 +87,8 @@ Integers are little-endian.
 | ephemeral X25519 public key | 32 |
 | ML-KEM ciphertext to the responder's link key | 1088 |
 | encrypted initiator static X25519 key | 48 |
+| encrypted empty payload | 16 |
 | mac1 | 16 |
-| mac2: 16 zero bytes ([Silence](#silence)) | 16 |
 
 ### Response (type 2)
 
@@ -99,7 +101,6 @@ Integers are little-endian.
 | ML-KEM ciphertext to the initiator's link key | 1088 |
 | encrypted empty payload | 16 |
 | mac1 | 16 |
-| mac2: 16 zero bytes | 16 |
 
 ### Data (type 4)
 
@@ -150,14 +151,19 @@ Let `R` be the responder's link key and `I` the initiator's.
    invitation secret ([contact.md](contact.md)), or, toward a host,
    `derive("token", delivery token)`.
 6. `Encrypt(I.x25519)`. This is the encrypted static. Its tag proves the
-   counter, the KEM step, and the secret.
+   KEM step and the secret.
 7. `MixKey(X25519(I.private, R.x25519))`.
+8. `Encrypt(empty)`. Its tag proves that the initiator holds the private half
+   of the static key it names, and that the counter is its own
+   ([D336](../decisions.md#d336-an-initiation-proves-who-sent-it)).
 
 **Responder** repeats these steps to decrypt. It first tries without a
 secret; if the static decrypts to a key it accepts, it continues. Otherwise it
 tries the invitation secrets and tokens whose hint matches, and drops the
-packet silently if none works. It drops the initiation unless the counter is
-greater than the **confirmed counter** for that static key, then replies:
+packet silently if none works. It then does step 7 and checks the tag of
+step 8, and drops the packet silently if that fails. It does so too unless the
+counter is greater than the last one it took for that static key, which it
+then replaces. Only then does it reply:
 
 1. Generate ephemeral `(f, F)`. `MixHash(F)`.
 2. `MixKey(X25519(f, E))`.
@@ -167,15 +173,26 @@ greater than the **confirmed counter** for that static key, then replies:
    Otherwise the ciphertext field is 1088 zero bytes and is not mixed.
 5. `Encrypt(empty)`.
 
-The counter is authenticated only by keys an attacker who knows both
-public keys could also compute, since the static-static step comes after the
-last encryption in the initiation. So a responder does not trust it yet. It
-keeps any existing session with that static key, and records the
-initiation's counter as confirmed only when the first data packet of the new
-session authenticates, which proves the initiator holds its private key. A
-forged initiation with a huge counter therefore costs the responder one
-reply and changes nothing. Initiators use `max(last counter + 1,
-milliseconds since 1970)` and SHOULD persist it.
+Nothing shows that a log's owner holds an X25519 key it lists, so two logs may
+list one with different ML-KEM keys. The responder then uses the one in its
+own person's log; if that has none, the one with which a session's device
+claim last checked out; and until there is one, a different one for each
+initiation, so that nobody is kept out by listing another's key
+([D337](../decisions.md#d337-readings-from-the-fixes-after-the-review)).
+
+**Nothing is answered before step 8's tag is checked.** Everything up to
+step 6 can be made by anyone who knows both public keys, and everyone who
+shares a group with two people knows theirs. A device that answered then
+would tell them whether its person trusts the one they named, and that it is
+on ([Silence](#silence)). A dropped initiation MUST leave nothing behind that
+could be told from outside, and changes nothing the device keeps.
+
+A replayed initiation carries a counter already taken, and gets no answer. An
+initiator that hears nothing makes a new initiation, with a greater counter;
+it never sends one twice. Initiators use `max(last counter + 1,
+milliseconds since 1970)` and SHOULD persist it. The responder keeps any
+existing session with that static key until the first data packet of the new
+one authenticates.
 
 **Transport keys.** Both sides take 64 bytes of
 `BLAKE3.derive_key("cardinal 2 handshake", ck || "split")`. The first 32
@@ -191,7 +208,9 @@ key immediately after its `device claim`, and the responder answers with
 `rekey reply`. Both then derive new transport keys from
 `BLAKE3.derive_key("cardinal 2 rekey", ck || ss)` (64 bytes, split as above),
 switch the key phase bit, and set `ck` to the first 32 bytes of
-`BLAKE3.derive_key("cardinal 2 rekey", ck || ss || "ck")`.
+`BLAKE3.derive_key("cardinal 2 rekey", ck || ss || "ck")`. The `ck` that this
+first rekey leaves also gives the binding a restoring device signs
+([hosts.md](hosts.md#restore)).
 
 The session's initiator starts the same exchange every two minutes of
 activity, meaning two minutes since the last rekey with at least one
@@ -218,18 +237,27 @@ receiver, the responder for an initiation and the initiator for a
 response, as in WireGuard. Only a party that knows the
 responder's static key can compute it. **A device
 MUST NOT send anything in response to a packet with an invalid mac1, or to a
-handshake from an unknown static key with no matching invitation,** nor to a
+handshake from an unknown static key with no matching invitation, or to one
+whose sender has not proved that it holds the key it names,** nor to a
 probe that carries no tag it recognizes ([hosts.md](hosts.md#probe)). To an
 outsider, the address looks unused. Hosts also accept token holders, plus
 one narrow case, restore, defined in [hosts.md](hosts.md#restore). All of
-these still require mac1.
+these still require mac1 and the proof of step 8.
 
-`mac2` is 16 zero bytes, and a device drops an initiation or a response
-whose `mac2` is anything else. It was for WireGuard's cookie replies under
-load, which are not used
+There are no cookie replies under load, as WireGuard has
 ([D103](../decisions.md#d103-nothing-on-the-wire-for-strangers-or-the-public)):
 only people a person deals with know a device's key, and a flood from one
 of them is attributable and ends with [refuse](contact.md#who-a-person-knows).
+
+**What a person hides, the wire does not tell.** People may let others see
+their contacts, and may choose not to. Where they have not chosen to show
+whom they know or trust, nothing their devices send, no answer, refusal,
+error or silence, MUST let anyone else learn it, and software SHOULD see that
+how long an answer takes does not either. A device asked for
+something it will not give because of who asks, or because of whom it is
+about, answers as it does where there is nothing to give, or, where it would
+not answer a stranger, not at all
+([contact.md](contact.md#who-a-person-knows)).
 
 ### Identity binding
 
@@ -257,11 +285,21 @@ someone else's X25519 half beside their own ML-KEM half, and claim that
 device once X25519 falls. Where the handshake encapsulated to no ML-KEM key
 of the side that claims, as in an invitation or the restore case, the
 claim rests on X25519 alone, as the handshake does. Until both claims are
-checked, only `device claim`, `rekey`, `rekey reply`, `ack`, and `padding`
-frames may be sent. A side that makes no claim sends an empty
+checked, only `device claim`, `rekey`, `rekey reply`, `ack`, `padding` and
+`close` frames may be sent, `close` so that a side that refuses a claim can
+say so. A side cannot see when the other has checked its claim, so
+a packet that holds any other frame and comes before that is dropped whole and
+not acknowledged, and what it held is sent again; on a carrier that keeps the
+order it is a protocol error, which closes the session. So a side sends no
+other frame in the packet that carries its own claim, or before it. A side
+checks a claim before it reads the packet after it, and takes any frame once
+the claim holds and its own is sent, whether or not the first rekey is done:
+on a carrier that keeps the order, what comes after a claim is never early.
+A side that makes no claim sends an empty
 `device claim`, `{0: 14}`, in its place, so that a claim left out is never
 taken for one still on its way ([D170](../decisions.md#d170-six-readings-from-the-node-round)). Claims are omitted only in invitation sessions
-whose invitee has no identity yet, in the restore case, and by the
+whose invitee has no identity yet, in the restore case, in the first
+session of [a contact's help](hosts.md#with-a-contacts-help), and by the
 initiator of a session opened with a [delivery token](hosts.md#delivery-tokens),
 which MAY leave its own out so that the host does not learn who deposits
 ([D156](../decisions.md#d156-a-token-holder-need-not-say-who-it-is)). The
@@ -341,7 +379,11 @@ range starts at the largest counter (field 1) and carries gap 0; an ack
 whose first gap is anything else is malformed ([D168](../decisions.md#d168-twelve-wire-readings)).
 
 Frames other than ack, padding, and close are acknowledged. A frame of a
-type a device does not know is acknowledged and ignored. Lost frames are
+type a device does not know is acknowledged and ignored. Each side sends an
+`observed address`, where it sees the other's packets come from, once it has
+checked the other's claim and in a packet after the one that carried its own,
+and again when the session moves to another
+[path](#paths-and-roaming). Lost frames are
 resent in new packets; packets are never retransmitted as-is.
 
 ### Streams
@@ -365,11 +407,17 @@ names its **service**:
 A stream gets its id when it is opened, but sends when it is written, so a
 later stream often sends first. A frame with a peer stream id not seen
 before opens that stream and every lower id of the same parity not yet
-seen, as in QUIC.
+seen, as in QUIC. A peer that opens a stream while 4,096 it opened are still
+open has broken a rule, and the session ends. A device keeps to 1,024 of its
+own, since the two ends do not count one as closed at the same moment
+([D337](../decisions.md#d337-readings-from-the-fixes-after-the-review)).
 
 Messages on a stream are encoded values, each preceded by its length as a
 varint. Flow control works per stream and per session, through window
 frames. The initial window is 256 KiB per stream and 1 MiB per session.
+A receiver opens a window as bytes arrive, never only once a message is
+whole: a message of [sync](sync.md) that carries a large entry is larger than
+a stream's first window, and would never come.
 
 A `reset` ends a stream at once, in both directions. Its field 3, the
 **final size**, is the offset just past the last byte its sender sent on
@@ -425,8 +473,12 @@ challenge there, and moves the session once the response arrives. A laptop
 moving from home Wi-Fi to a phone hotspot keeps every session.
 
 A session may have several validated paths at once: LAN, internet, and relay
-through a host. Traffic goes on the path with the lowest smoothed round-trip
-time, and real-time traffic MAY be duplicated across two paths.
+through a host. Traffic goes on a direct path before a relayed one, and among
+paths of one kind on the one with the lowest smoothed round-trip time
+([D363](../decisions.md#d363-a-direct-path-comes-before-a-relay)). A device
+whose direct path stopped working goes back to the relay, and SHOULD stay there
+until a direct path has answered beside it for a while. Real-time traffic MAY
+be duplicated across two paths.
 
 A path over a local radio lasts only while the two devices are in range. A
 device reached that way alone goes on looking for it over IP, and moves to
@@ -457,7 +509,8 @@ MAY close the session.
 Packets travel over any carrier that delivers datagrams of 1232 bytes:
 
 - **UDP**: the default. Personal devices listen only on UDP.
-- **TCP**: each packet is prefixed by its length as a 16-bit integer. Hosts
+- **TCP**: each packet is prefixed by its length as a 16-bit integer,
+  little-endian as all are. Hosts
   MAY listen on TCP, including port 443, for devices on networks that block
   UDP. A TCP listener is visible to scanners, so only hosts use one; their
   existence is already disclosed by their role.

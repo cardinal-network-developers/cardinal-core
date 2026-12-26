@@ -6,7 +6,7 @@
       "text": "A space of the relationship profile (3), made by Ana's admin device: `add_member` of Ana and of Ben as writers (1), and the conversation (kind 1), its epoch key `fixed(\"relationship epoch key\")` wrapped to both as `relationship wrap ana` and `relationship wrap ben`. Ben is succession.json's. The grant is grant.json's.",
       "values": [
         {
-          "hex": "fe4fb09649188ecad2166a715a3a19066fea93d1d52060a8cd601bdcd629687a",
+          "hex": "da82aba4424578cf2d9b77c06fe2eb9f14a904f51e28f307d68fadb6c3cc6957",
           "name": "relationship",
           "what": "the space id"
         },
@@ -68,9 +68,9 @@
       "text": "By Ana's admin device, time 1765000001000 ms: a message (kind 2) with an attachment, `{1: name, 2: blob reference, 3: media type}`, and in the same entry the attachment's file (kind 6) in the shared folder; a folder (kind 5), a file (kind 6) in it by index with its content inline, mode 0o644 and modified time, and a link (kind 7); an introduction (kind 8) of `introduced` with Ana's claim `Cy`, the name they give themselves `Cyrus`, a note, an invitation, through the group; an offer (kind 10) of the group, profile 4; a message with an invitation in field 4 and no text, as a move sends one; and `set`s of Ana's reach node, field 2 the presence secret and field 3 the epoch she is locked out of.",
       "values": [
         {
-          "hex": "2d0080020110028201b1a98f153d9f84f44d69039862f202220303041d01a30150686f746f732066726f6d205361747572646179020c1d015367617264656e2e6a706702250182024c2fa789820d1983b7d2aaa92fd233955ec08599b002c25988cba99199526190028202ebdddb890ce344e9eeb5118205e9a772aff8f47a04e2339ba0d5074af6b476fc03c02504000353696d6167652f6a7065670f08",
+          "hex": "2d0080020110028201a9df7f9d6069c478770151f2e02f160f0303041d01a30150686f746f732066726f6d205361747572646179020c1d015367617264656e2e6a706702250182024c2fa789820d1983b7d2aaa92fd233955ec08599b002c25988cba99199526190028202ebdddb890ce344e9eeb5118205e9a772aff8f47a04e2339ba0d5074af6b476fc03c02504000353696d6167652f6a7065670f08",
           "name": "message",
-          "text": "{0: 32, 1: 2, 2: h'b1a98f153d9f84f44d69039862f20222', 3: \"\", 4: {1: \"Photos from Saturday\", 2: [{1: \"garden.jpg\", 2: {1: h'4c2fa789820d1983b7d2aaa92fd233955ec08599b002c25988cba99199526190', 2: h'ebdddb890ce344e9eeb5118205e9a772aff8f47a04e2339ba0d5074af6b476fc', 3: 600, 4: 0}, 3: \"image/jpeg\"}], 15: 1}}",
+          "text": "{0: 32, 1: 2, 2: h'a9df7f9d6069c478770151f2e02f160f', 3: \"\", 4: {1: \"Photos from Saturday\", 2: [{1: \"garden.jpg\", 2: {1: h'4c2fa789820d1983b7d2aaa92fd233955ec08599b002c25988cba99199526190', 2: h'ebdddb890ce344e9eeb5118205e9a772aff8f47a04e2339ba0d5074af6b476fc', 3: 600, 4: 0}, 3: \"image/jpeg\"}], 15: 1}}",
           "what": "kind 2, with field 2"
         },
         {
@@ -110,9 +110,9 @@
           "what": "kind 10"
         },
         {
-          "hex": "2d0080020110028201b1a98f153d9f84f44d69039862f20222030304150435003001820281443de9848e7b923e6c200f79ee270c0680ee991044e56fe83a4e77e39f6a40028202437e1c4a1ee11895da32ca15608d26833124245720e65fee2e26c0840a19d67b031d01080222c00002070398c003048201d8bc4cacddc90c3c59002dddb6fa1384071b416e610f08",
+          "hex": "2d0080020110028201a9df7f9d6069c478770151f2e02f160f030304150435003001820281443de9848e7b923e6c200f79ee270c0680ee991044e56fe83a4e77e39f6a40028202437e1c4a1ee11895da32ca15608d26833124245720e65fee2e26c0840a19d67b031d01080222c00002070398c003048201d8bc4cacddc90c3c59002dddb6fa1384071b416e610f08",
           "name": "message with an invitation",
-          "text": "{0: 32, 1: 2, 2: h'b1a98f153d9f84f44d69039862f20222', 3: \"\", 4: {4: {0: 6, 1: h'81443de9848e7b923e6c200f79ee270c0680ee991044e56fe83a4e77e39f6a40', 2: h'437e1c4a1ee11895da32ca15608d26833124245720e65fee2e26c0840a19d67b', 3: {1: 1, 2: h'c0000207', 3: 7171}, 4: h'd8bc4cacddc90c3c59002dddb6fa1384', 7: \"Ana\"}, 15: 1}}",
+          "text": "{0: 32, 1: 2, 2: h'a9df7f9d6069c478770151f2e02f160f', 3: \"\", 4: {4: {0: 6, 1: h'81443de9848e7b923e6c200f79ee270c0680ee991044e56fe83a4e77e39f6a40', 2: h'437e1c4a1ee11895da32ca15608d26833124245720e65fee2e26c0840a19d67b', 3: {1: 1, 2: h'c0000207', 3: 7171}, 4: h'd8bc4cacddc90c3c59002dddb6fa1384', 7: \"Ana\"}, 15: 1}}",
           "what": "kind 2, with field 4"
         },
         {
@@ -128,7 +128,7 @@
           "what": "a `set` of reach node field 3"
         },
         {
-          "hex": "519a3da9266440bd2d5f3cf5116678c4a99fed6d38a77211b9c542c3d3fe2bac",
+          "hex": "f97f7d3082eb8465d3e1c1ccecb350344ad48f52ba0e58a29857cd9d547a9e31",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -151,7 +151,7 @@
           "what": "kind 21"
         },
         {
-          "hex": "ef5071346e153f279227823b33c35bd07e33132b087fa54b11bdc818c2854176",
+          "hex": "f8a2330e5fc119492bbcd5cd5e3e97c1f0f62baddbfd2925b43d2ea2aa6bfc75",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -162,27 +162,27 @@
       "text": "By Ben's device, time 1765000003000 ms: a reply to Ana's message (field 3), a reaction to it (kind 3), his read marker at it (kind 4), his yes to the hosting (kind 19), and a request that Ana introduce `introduced`, field 3 his name for whom he means.",
       "values": [
         {
-          "hex": "2d0080020110028201b1a98f153d9f84f44d69039862f202220303041d01334c6f76656c79038201d5b30fcfe848854fb2e5c0f6705b8d060f08",
+          "hex": "2d0080020110028201a9df7f9d6069c478770151f2e02f160f0303041d01334c6f76656c790382015e08a02e4c20f5e067268f46547a691a0f08",
           "name": "reply",
-          "text": "{0: 32, 1: 2, 2: h'b1a98f153d9f84f44d69039862f20222', 3: \"\", 4: {1: \"Lovely\", 3: h'd5b30fcfe848854fb2e5c0f6705b8d06', 15: 1}}",
+          "text": "{0: 32, 1: 2, 2: h'a9df7f9d6069c478770151f2e02f160f', 3: \"\", 4: {1: \"Lovely\", 3: h'5e08a02e4c20f5e067268f46547a691a', 15: 1}}",
           "what": "kind 2, with field 3"
         },
         {
-          "hex": "2d0080020118028201d5b30fcfe848854fb2e5c0f6705b8d06030304150123f09f8cb10f08",
+          "hex": "2d00800201180282015e08a02e4c20f5e067268f46547a691a030304150123f09f8cb10f08",
           "name": "reaction",
-          "text": "{0: 32, 1: 3, 2: h'd5b30fcfe848854fb2e5c0f6705b8d06', 3: \"\", 4: {1: \"🌱\", 15: 1}}",
+          "text": "{0: 32, 1: 3, 2: h'5e08a02e4c20f5e067268f46547a691a', 3: \"\", 4: {1: \"🌱\", 15: 1}}",
           "what": "kind 3"
         },
         {
-          "hex": "2d0080020120028201b1a98f153d9f84f44d69039862f2022203030415018201d5b30fcfe848854fb2e5c0f6705b8d060f08",
+          "hex": "2d0080020120028201a9df7f9d6069c478770151f2e02f160f030304150182015e08a02e4c20f5e067268f46547a691a0f08",
           "name": "read marker",
-          "text": "{0: 32, 1: 4, 2: h'b1a98f153d9f84f44d69039862f20222', 3: \"\", 4: {1: h'd5b30fcfe848854fb2e5c0f6705b8d06', 15: 1}}",
+          "text": "{0: 32, 1: 4, 2: h'a9df7f9d6069c478770151f2e02f160f', 3: \"\", 4: {1: h'5e08a02e4c20f5e067268f46547a691a', 15: 1}}",
           "what": "kind 4"
         },
         {
-          "hex": "2d008002019801028201db9e4044f3d57cb239640f78d1a77ebd0303040d0f08",
+          "hex": "2d0080020198010282010e4e1003e64d11eeb5d047c9b4ba02f90303040d0f08",
           "name": "host accepted",
-          "text": "{0: 32, 1: 19, 2: h'db9e4044f3d57cb239640f78d1a77ebd', 3: \"\", 4: {15: 1}}",
+          "text": "{0: 32, 1: 19, 2: h'0e4e1003e64d11eeb5d047c9b4ba02f9', 3: \"\", 4: {15: 1}}",
           "what": "kind 19"
         },
         {
@@ -192,7 +192,7 @@
           "what": "kind 8, by someone other than the introducer"
         },
         {
-          "hex": "a814a14aede2bbbbbdbb6dcfd7af9134520bcc206f7d6b80faf2440050b1e541",
+          "hex": "4a3403c692eadea3d72421c1d3d203195078b94d685c161092ccb59cd3b9cd41",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -203,19 +203,19 @@
       "text": "By Ana's admin device, time 1765000004000 ms: the hosting ended (kind 20), and her read marker with no field 1: everything shown is read.",
       "values": [
         {
-          "hex": "2d00800201a001028201db9e4044f3d57cb239640f78d1a77ebd0303040d0f08",
+          "hex": "2d00800201a0010282010e4e1003e64d11eeb5d047c9b4ba02f90303040d0f08",
           "name": "host ended",
-          "text": "{0: 32, 1: 20, 2: h'db9e4044f3d57cb239640f78d1a77ebd', 3: \"\", 4: {15: 1}}",
+          "text": "{0: 32, 1: 20, 2: h'0e4e1003e64d11eeb5d047c9b4ba02f9', 3: \"\", 4: {15: 1}}",
           "what": "kind 20"
         },
         {
-          "hex": "2d0080020120028201b1a98f153d9f84f44d69039862f202220303040d0f08",
+          "hex": "2d0080020120028201a9df7f9d6069c478770151f2e02f160f0303040d0f08",
           "name": "read marker, all read",
-          "text": "{0: 32, 1: 4, 2: h'b1a98f153d9f84f44d69039862f20222', 3: \"\", 4: {15: 1}}",
+          "text": "{0: 32, 1: 4, 2: h'a9df7f9d6069c478770151f2e02f160f', 3: \"\", 4: {15: 1}}",
           "what": "kind 4, no field 1"
         },
         {
-          "hex": "64235b923b0fd4c208cc4bc12b341ecd3cb7acc32623ed95e88b6912a8fe2e70",
+          "hex": "c1076c5929bb92a95151426354e3a20ed4a4e28a7f6ea6fdb315015fb096db8d",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }
@@ -226,7 +226,7 @@
       "text": "A group's genesis by Ana's admin device, as `made_space` makes it (`group epoch key`, wrapped as `group wrap ana`): `start`, `add_member` of Ana as owner, the conversation (kind 1) with field 1 its name `Supper` and field 3 true, made for a call; `add_member` of Ben and of `introduced` as writers; Ben's member node (kind 11) with field 3 false, not introduced through the group; and one for `introduced` with field 4 true, the owner asks them to take the group on. Each op as the genesis holds it.",
       "values": [
         {
-          "hex": "6dafe24b6172c14639928ed747a428c03b46f0be79fada8fdf8fede12c626f38",
+          "hex": "64d27c7855aff2aaed473d45b8da3e8f756b7e5087c794a901bede62304771f3",
           "name": "group",
           "what": "the group's space id"
         },
@@ -255,19 +255,19 @@
       "text": "By Ana's admin device, time 1765000001000 ms: `set`s of the conversation's field 2 false, members are not introduced through the group, and of field 3 false, \"keep this group\".",
       "values": [
         {
-          "hex": "25008802018201494ade9d0b01ef700fa8835e4b2418ef02100300",
+          "hex": "250088020182016ea89d6edfbf50d7a6fdb45dd5f80dca02100300",
           "name": "introductions",
-          "text": "{0: 33, 1: h'494ade9d0b01ef700fa8835e4b2418ef', 2: 2, 3: 0}",
+          "text": "{0: 33, 1: h'6ea89d6edfbf50d7a6fdb45dd5f80dca', 2: 2, 3: 0}",
           "what": "a `set` of field 2"
         },
         {
-          "hex": "25008802018201494ade9d0b01ef700fa8835e4b2418ef02180300",
+          "hex": "250088020182016ea89d6edfbf50d7a6fdb45dd5f80dca02180300",
           "name": "keep this group",
-          "text": "{0: 33, 1: h'494ade9d0b01ef700fa8835e4b2418ef', 2: 3, 3: 0}",
+          "text": "{0: 33, 1: h'6ea89d6edfbf50d7a6fdb45dd5f80dca', 2: 3, 3: 0}",
           "what": "a `set` of field 3"
         },
         {
-          "hex": "38dede7b680ae0052f72e6ee0f90be36a88b6158881409b21ab65f650822fd77",
+          "hex": "7dae165ff5d3586c80b1d146df0e5144b60f5686f8132e283b97e3688f431ffc",
           "name": "entry id",
           "what": "the id of the entry that holds them"
         }

@@ -89,7 +89,9 @@ For this suite, field 2 is this suite's name, and field 3 the space key's
 small order ([crypto.md](../spec/crypto.md#signature-verification)): the
 op then lists no key, and its entry stays valid, as the base says of any
 key its suite refuses. Software that reads this suite tells its person
-that the key was refused.
+that the key was refused. Another 32 bytes that are no encoding of a point
+are listed like any key: no signature verifies by them, and beside another
+space key of the same device they leave it with none.
 
 Software lists a space key of this suite for each device or admin key it
 acts as, whether or not its person uses this suite

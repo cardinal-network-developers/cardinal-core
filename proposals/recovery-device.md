@@ -1,5 +1,11 @@
 # Proposal: words only, a recovery device, and proving the words first
 
+**Taken up in part, 2026-12-22.** The words work with any contact's help
+([D341](../decisions.md#d341-the-words-work-with-any-contacts-help)), by an
+invitation rather than a temporary identity, and the sheet keeps a host's
+address as a convenience. The recovery device itself (section 2) is still
+only proposed.
+
 **Draft, 2026-12-06. Not normative.** Written for the author from his
 answers of 2026-12-05 to the fresh-start notes' question 6 and the two
 agreements after it ([fresh-start-notes.md](fresh-start-notes.md)). It

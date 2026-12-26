@@ -169,12 +169,14 @@ A device decides locally which chunks to keep. Typical policies, set per
 space in the account space ([profiles.md](profiles.md#account)):
 
 - **full**: keep every chunk referenced by current state;
-- **on demand**: keep what was opened recently, up to a size budget;
+- **on demand**: keep what was opened recently, up to a size budget, and
+  [take up copies](#taking-up-copies) with the room there is;
 - **history**: also keep chunks referenced only by older versions;
 - **history for N days**: as history, but drop each chunk referenced only
   by older versions and deleted nodes N days after this device first saw
   it become so. The days count from the device's own witness, never from
-  a time an entry gives.
+  a time an entry gives, and by its clock as a
+  [deletion's](spaces.md#deleting-a-space) do.
 
 A device's person may also have it drop those chunks at once. Neither
 needs the check below: nothing current refers to them. What one member
@@ -188,34 +190,171 @@ The figures are exact for what this device holds, and are the space's
 only on a device that keeps its history in full.
 
 Current state references every [blob reference](#references) that a field
-holds, in a node of whatever kind that is not deleted and not beneath one
+holds, in a node of whatever kind that is neither deleted nor
+[taken down](state.md#what-the-owner-takes-down), and not beneath one
 that is. A reference is known by its shape: a record whose fields 1 to 4
 are a reference's, whatever else it holds. One is looked for at any depth
 inside a field's value, and in every value of a field in conflict. So a
 device does not need to know a kind to keep what it holds, and a full
 holder fetches and keeps the content of kinds it does not know.
 
+**What waits is live too**
+([D340](../decisions.md#d340-what-waits-for-a-review-is-live)). Current
+state references nothing in an entry that does not count, yet some come to
+count later. Live as well, with their authors' own pieces among them, is
+every reference anywhere in:
+
+- an entry [set aside](spaces.md#authors) because its key was removed,
+  until its author's
+  [review](spaces.md#after-a-loss-the-person-reviews-each-space) of that
+  key's work in the space is done;
+- an entry past the cut of an author who is contested, until a recovery
+  settles it. What a frozen author wrote past the cut never counts again,
+  and does not wait;
+- an entry that descends from one of these and is not applied, such as a
+  file somebody put in a folder that waits.
+
+What a review leaves out is live no longer, and goes as an older version
+does. This is what a device does with its own room. Nobody can stop another
+person's device from dropping what waits, and nobody can tell from outside
+that it did: they are asked to keep it, and software never tells a person
+that they will.
+
+### Whose copy it is
+
+A **piece** is a chunk or an index: what is fetched by id.
+
+A person's **own pieces** are those a live value refers to that they wrote,
+and every live piece of a space they chose to
+[keep everything in](#how-many-copies). Who wrote a value is the author of
+the entry that set it, or, for one a succession carried over from an entry
+the device does not hold, the creator of its node
+([state.md](state.md#canonical-state)). **You keep what you write,
+one way or another**: nobody else owes it to you.
+
+A **holder** of a piece is whatever produces it when asked. Nothing here
+asks how it does so: a phone, a disk array and a company's storage system
+are one holder each. A **keeper**, for a person, is a holder that means to
+go on holding the piece: one of their own devices that wrote it, took it up
+as a copy, was told by its person to keep it, or keeps the space in full; or a host that
+[stores for them](hosts.md#storage). A device that fetched a piece only to
+open it is a **viewer**.
+
+### How many copies
+
+The person says how many keepers their own pieces should have. Three
+values in the [account space](profiles.md#account) say it:
+
+| Where | Value |
+|---|---|
+| setting `copies` | uint, at least 1: how many keepers, called **N** here |
+| setting `copies away` | uint: how many of those should be other people's devices, called **M** |
+| a space node's field 8, `copies` | uint, at least 1: keep every live piece of this space, whoever wrote it, with this many keepers |
+
+A value of any other shape is malformed and counts as not written. Of
+values in conflict the largest counts. Where one is not written the
+software chooses, and says what it chose: this specification sets no
+number ([D329](../decisions.md#d329-copies-are-a-target-and-what-you-view-is-yours-to-drop)).
+
+**They are targets, not gates.** Nothing waits for them. What a person
+writes has one copy to begin with, and with one device it stays at one
+until there is somewhere else. Software does not lower a target to fit
+what there is, since it would then say that all is well while there is one
+copy. It says what is short, and what a target costs in room
+([experience.md](../experience.md#how-sound-my-setup-is)).
+
 ### Dropping a chunk
 
-Whatever its policy, a device drops a chunk that current state references
-only once it has seen another holder keep it. So that two devices never each
-drop the last copy counting on the other, it does so in three steps:
+**What is no longer live** goes by the device's policy, with no check.
 
-1. **Lock.** It stops answering for the chunk, replying that it is not held
+**A person's own piece** is dropped, by a device of theirs that wants the
+room, in three steps, so that no two devices each drop the last copy
+counting on the other:
+
+1. **Lock.** It stops answering for the piece, replying that it is not held
    ([sync.md](sync.md#blob-transfer)), so that no one checking for copies
    counts this one.
-2. **Check.** It asks for the chunk from a device or host that its account
-   space says keeps the space in full, and verifies the answer against the
-   id, as in a [spot check](#counting-copies).
-3. **Delete.** It deletes its copy only if that holder produced the chunk.
-   Otherwise it unlocks the chunk and keeps it.
+2. **Check.** It asks other keepers to
+   [prove](sync.md#asking-without-moving) that they hold the piece.
+3. **Delete.** It deletes its copy only if enough of them did. Otherwise it
+   unlocks the piece and keeps it.
 
-It works down from the chunks used least recently, a few at a time, past those
-it must keep, until it is within its budget. A device over its budget that can
-drop nothing more keeps what it holds, and tells the person which files it
-could not make room by removing, because this device holds the only copy, or
-that no full holder can be reached now. So a file written on a phone while it
-is offline stays on the phone until a full holder has it.
+Enough is N others. For a device that is only a viewer, enough is one
+keeper, since there are then as many keepers as before. A keeper that finds
+too little to drop so, and still lacks room, goes below N, and says so to
+its person; one other keeper has still to prove the piece. Where no other
+keeper can be had, the last resort in a shared space is its other members,
+asked as for [what a person viewed](#what-a-person-viewed): they promised
+nothing, and the person is told that only others hold it now. So a member
+too small to keep their own still takes part, at their own risk.
+
+Short of its person saying so, a device MUST NOT delete one of their own
+pieces unless another holder has just proved it after the lock.
+
+It works down from the pieces used least recently, a few at a time, past
+those it must keep, until it is within its budget. A device over its budget
+that can drop nothing more keeps what it holds, and tells the person which
+files it could not make room by removing, because this device holds the only
+copy, or because no other holder can be reached now. So a file written on a
+phone while it is offline stays on the phone until something else has it.
+
+**Why the lock is enough.** Take the last device to lock a piece and then
+delete it. The keepers that proved it had not locked it by then, and none
+has locked and deleted it since, or that one would be the last. So they
+still hold it, in whatever order things happened. It is essential that a
+viewer never counts as a keeper here, since a viewer drops on the word of
+one.
+
+### Taking up copies
+
+A device whose policy is not *full* takes up copies of its person's own
+pieces while it [helps others](hosts.md#devices-that-help) and has room to
+spare. It goes through them in an order of its own, asks the person's other
+devices which they [hold](sync.md#asking-without-moving), counts the hosts
+that store for the person by [their lists](hosts.md#storage), and where
+there are fewer than N keepers fetches the piece and becomes one. It asks
+again just before each batch, since another device may have got there
+first. A copy too many does no harm. To know a file's pieces it needs the
+file's indexes, which it fetches as it does any piece.
+
+That spreads what is new, fills a new device, and repairs after a disk
+dies, with no record of which device keeps what. So a person whose devices
+are each smaller than their data still has all of it, as many times over as
+there is room for.
+
+Taking up and dropping below N must not chase each other. A device takes up
+only into room well beyond what it keeps free for new things, and goes
+below N only when that is used up. It keeps some room apart for what its
+person opens, which copies never take.
+
+### What a person viewed
+
+This section is guidance, not a requirement.
+
+A device holds what its person opened for as long as it has the room. That
+serves them first, since it opens at once next time and with no network,
+and it serves the space, since others can fetch it from there. **It is not
+a duty.** Nobody has to keep what they did not write.
+
+When the room is needed, what was viewed goes before the person's own
+pieces. For each piece a device locks it as above, asks some of the space's
+other members it is in touch with, in random order, to prove it, and
+deletes it once enough have. Keepers and viewers both count. How many it
+asks at most, and how many must prove it, are the software's: 20 and 2 are
+reasonable. If too few prove it, the device tries other pieces first, and
+then settles for one. If nobody proves it and the room is still needed,
+software says so before it deletes: "This may be the last copy of Carl's
+video. Remove it?"
+
+A poor sample is safe, however large the space: a device that does not find
+enough holders keeps the piece, which costs room and not a copy. So a
+fraction of a space's members holds what its members found worth opening,
+and it shrinks as they need the room.
+
+**When someone leaves**, what they wrote lasts for as long as somebody
+holds it, and what nobody opened goes with them. Before its person removes
+someone, software SHOULD say what would be lost: "31 of Carl's photos are
+only on his devices. Keep them?"
 
 ### Counting copies
 
@@ -223,17 +362,21 @@ This section is guidance, not a requirement. It describes what a device
 can learn about other holders through the ordinary protocol; how far to
 look is each device's choice.
 
-The account space records which devices and hosts are meant to hold full
-copies of each space: placements and host grants. That is intent, not
-evidence. A device counting copies, to tell a person how many exist and to
+The account space records which devices are meant to hold full copies of
+each space, a host that stores for the person lists what it holds, and an
+own device says what it holds when asked. That is intent, not evidence. A
+device counting copies, to tell a person how many exist and to
 warn when the answer is one, can:
 
-1. **Trust the record**: count every holder meant to keep the space.
+1. **Trust the word**: count every keeper that is meant to hold a piece, or
+   says it does.
 2. **Spot-check**: request a few chunks chosen at random from those a
    holder should keep, through the ordinary `blob` service, and verify the
-   answers by hash. The checker needs only their ids, from state. A check
-   is an ordinary request, so a holder cannot tell it from a fetch and
-   keep only what is checked. A holder fails only by not producing a
+   answers by hash. The checker needs only their ids, from state or from the
+   holder's own list. A check is an ordinary request, so a holder cannot
+   tell it from a fetch and keep only what is checked. A checker that holds
+   the chunk can have it [proved](sync.md#asking-without-moving) instead,
+   which moves nothing. A holder fails only by not producing a
    chunk it should keep, or producing a wrong one; it counts again once
    it passes. A chunk produced counts for its holder whatever its age; a
    chunk not held counts against it only once the checker has had it, or
@@ -249,12 +392,26 @@ warn when the answer is one, can:
    says not held counts against it. A holder that passed a check lately
    still counts in what the person is shown when a later check goes unanswered, as it does while its device
    is offline and nothing asks it. That count is for the person only:
-   [dropping a chunk](#dropping-a-chunk) always needs a holder to produce
-   it afresh, after the lock.
+   [dropping a chunk](#dropping-a-chunk) always needs a holder to prove
+   it afresh, after the lock. For taking up copies, silence ages: a keeper
+   unheard from for long enough, which is the software's to set, stops
+   counting, and others take up what it kept. If it comes back there is a
+   copy too many.
 3. **Look for anomalies**, such as chunks a holder agreed to keep coming
    back far slower than its round trip or its own data, which suggests it
    fetches them from elsewhere to answer. This pays off only once holders
    cannot be trusted.
+
+Sixty chunks picked at random, about 4 MB, find a loss of one in twenty 95
+times in 100. A smaller loss takes longer to find, so a keeper also reads
+through its own disk over time, and stops answering for what no longer
+matches its id.
+
+**A failed check is not a punishment.** The chunks that are missing stop
+counting, others take them up, and the person is told plainly: "Ben's
+computer no longer has some of your photos. Making another copy." It
+changes only what the person's own devices count: nobody is cut off by it,
+and nobody else is told.
 
 Requesting chunks is never a failure: every device fetches, a check looks
 like a fetch, and a holder rebuilding after a failed disk simply fails

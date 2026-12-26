@@ -134,6 +134,13 @@
       "purpose": "rekey"
     },
     {
+      "context": "cardinal 2 restore",
+      "derive": "2e31bc5eabd0382c60bb59ede99c115dd90ef1573cbafbd3abe3f3c93040839a",
+      "derive_96": "2e31bc5eabd0382c60bb59ede99c115dd90ef1573cbafbd3abe3f3c93040839acc5f523fce919983d65503dfaf90c25ee3494bc2a5ebe08ef3c79c2cbe97206f59031e7c2b75e0513a12bc883dfd7d67aaeceebc8888eb5b448718edc64a061b",
+      "material_hex": "63617264696e616c2074657374206d6174657269616c",
+      "purpose": "restore"
+    },
+    {
       "context": "cardinal 2 hybrid key",
       "derive": "dcd8845d2735d1a11c9a8425ec248555f1ccbc444474aa7810ad4c9a9eea8cda",
       "derive_96": "dcd8845d2735d1a11c9a8425ec248555f1ccbc444474aa7810ad4c9a9eea8cdad755676000ad33c4e4e2dd3f194fb27a5bf6d03b0880bbdec30c00d727ccd7c467bf8749aa67111d695f4124a503261658760048780225b4d8cc0d93a9554836",

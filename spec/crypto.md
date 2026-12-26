@@ -34,7 +34,7 @@ succession ([evolution.md](evolution.md#a-change-of-suite),
 | Post-quantum KEM | ML-KEM-768 | FIPS 203 |
 | AEAD, random nonces | XChaCha20-Poly1305 | draft-irtf-cfrg-xchacha |
 | AEAD, counter or unique-key nonces | ChaCha20-Poly1305 | RFC 8439 |
-| Password-authenticated key exchange | CPace over Ristretto255 | draft-irtf-cfrg-cpace |
+| Password-authenticated key exchange | CPace over Ristretto255 | draft-irtf-cfrg-cpace-21, that version |
 | Mnemonic | BIP-39 English wordlist, 24 words | BIP-39 |
 
 Link keys, the identity encryption key, wraps, key chains, recovery wraps
@@ -79,7 +79,8 @@ pre-hash, so the identity suite signs in the pure forms of FIPS 204 and
 |---|---|---|---|
 | an identity entry, a grant, and every other signed object of an identity | a root, device or admin key | `cardinal 2 object` | the object's id |
 | proof of possession, `add_key` field 5 ([identity.md](identity.md#operations)) | the key added | `cardinal 2 add key` | `binding \|\| fingerprint(key) \|\| varint(power) \|\| link key`, the link key left out for a root |
-| restore `prove` ([hosts.md](hosts.md#restore)) | a root | `cardinal 2 restore` | the session's handshake hash `h` |
+| restore `prove` ([hosts.md](hosts.md#restore)) | a root | `cardinal 2 restore` | the session's restore binding, `derive("restore", ck)` after its first rekey |
+| erase now, field 3 of a [deletion](spaces.md#deleting-a-space) | a root | `cardinal 2 erase` | `identity id \|\| the deletion's node id` |
 
 A context is its UTF-8 bytes. The `2` names this base's identity suite
 ([D194](../decisions.md#d194-a-fresh-start-and-the-base-strings-say-cardinal-2));
@@ -216,10 +217,17 @@ interfere, not a forgery that lasts, except the first:
   logs, under the identity suite.
 - **Restore.** The host is authenticated by X25519 alone until the rekey.
   A quantum impersonator can withhold the account, but neither forge it
-  nor use the `prove` the restoring device gives, a root signature over
-  that session's own handshake hash.
+  nor use the `prove` the restoring device gives: a root signature over a
+  value from the session's ML-KEM rekey, which differs in any session the
+  impersonator opens to the real host
+  ([D350](../decisions.md#d350-four-repairs-from-the-encryption-review)).
+  The same holds of the session with a contact who helps.
 - **Group calls in suite 1 spaces**, signed with Ed25519 as their entries
   are. Frames are live only, and nothing stored is computed from them.
+
+How software signs its own updates is each implementation's matter, not
+part of this specification; the reference service signs its releases with
+Ed25519 and, once its second key is made, with SLH-DSA as well.
 
 ## Derivations
 
@@ -254,6 +262,7 @@ Every `purpose` string used anywhere in the specification is listed here:
 | `pair typer key`, `pair shower key` | key for the ML-KEM half of a link key sent in pairing, by role | [contact.md](contact.md#pairing) |
 | `handshake` | link handshake key schedule | [link.md](link.md) |
 | `rekey` | link post-quantum rekey | [link.md](link.md) |
+| `restore` | what a restoring device's `prove` signs, from a session's `ck` after its first rekey | [hosts.md](hosts.md#restore) |
 | `hybrid key` | hybrid key pair from a seed | this document |
 
 **Every text a signature in [the base](evolution.md#what-the-base-holds)

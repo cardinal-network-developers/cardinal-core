@@ -62,8 +62,8 @@ A genesis that names no base at all is
 | The rules of validity, as a program | [model/rules.md](../model/rules.md) |
 | State: nodes, operations, merge rules, checkpoints, canonical state | [state.md](state.md) |
 | The core profiles' kinds and fields, the reach node, and the application document | [profiles.md](profiles.md), but not its calls |
-| Blobs: how a chunk is encrypted, the index, references, the empty blob. Not where chunks are cut, which decides only deduplication | [blobs.md](blobs.md) |
-| Records kept beside spaces: endpoints, grants, invitations and their text form. Not the recovery sheet's form, which leaves the specification ([D133](../decisions.md#d133-test-vectors-are-strict-json-for-test-programs-only)) | [hosts.md](hosts.md), [contact.md](contact.md) |
+| Blobs: how a chunk is encrypted, the index, references, the empty blob. Not where chunks are cut, which decides only deduplication, nor how copies are kept, dropped and counted, which is each device's doing; only the values that say how many are wanted | [blobs.md](blobs.md) |
+| Records kept beside spaces: endpoints, grants, invitations and their text form. Not the recovery sheet's form, which is a convenience ([D133](../decisions.md#d133-test-vectors-are-strict-json-for-test-programs-only)) | [hosts.md](hosts.md), [contact.md](contact.md) |
 | Test vectors for all of the above | [vectors/](../vectors/README.md): those [D127](../decisions.md#d127-test-vectors-are-part-of-the-base) owes, as drafts, but the application document's, which wait for the calendar ([D123](../decisions.md#d123-the-application-document-waits-for-the-calendar)) |
 
 The freeze list ([proposals/freeze-list.md](../proposals/freeze-list.md))
@@ -275,6 +275,14 @@ up to the record, and not as far as it can. An identity whose base two
 ([above](#declaring-what-you-speak)). It reads only what
 [every base keeps](#what-every-base-keeps).
 
+Only a record that counts can do this: a genesis's, or that of a
+`set_protocol` in an entry that is valid by the base the device knows, which
+it judges the log by this once, and for nothing else. One in an entry
+invalid by that base, such as one signed by a device key, or by a removed
+key outside what the removal had seen, holds nothing, as an
+[algorithm](identity.md#operations) named so holds nothing: otherwise anyone
+who ever stole a key could stop everybody from checking its owner.
+
 A device reads the body of a genesis, and its protocol record, before
 anything that base decides. A genesis that names a base the device does not
 know is held unjudged, whatever its signature records hold: their keys and
@@ -460,8 +468,14 @@ A frame of a type a device does not know is acknowledged and ignored
 
 **Basics** is the name for the applications the authors endorse and build
 into their own software first: mail, the sound of a call, and whatever
-follows ([basics/](../basics/README.md)). None of it is normative, and
-nothing in this specification depends on it. Basics are applications like
+follows ([basics/](../basics/README.md)). They are for what has to work
+between people who use different software, beyond identity and the exchange
+of data, above all where one big silo now stands between people; and for
+the rules by which anybody builds an application of their own and shares it,
+such as [how it appears](../basics/looks.md). A personal application, such as
+a shopping list, is not one: it may have a thousand formats side by side
+([D381](../decisions.md#d381-what-belongs-in-basics)). None of it is
+normative, and nothing in this specification depends on it. Basics are applications like
 any other and keep the same rules: no number is set aside for them, and
 there is nothing in them a device must know. What makes one a standard is
 that implementers take it up, and it is a standard among those who do.

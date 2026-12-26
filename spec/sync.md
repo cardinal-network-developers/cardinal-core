@@ -17,10 +17,9 @@ A set is named by a **label**, 32 bytes, agreed by both sides:
 
 | Set | Label | Who may name it |
 |---|---|---|
-| a space's sealed entries | the space id | member devices to member devices. The set includes the [trail](spaces.md#following): the sealed genesis of the successor the space's `succeed` names. Also a space a [held copy](profiles.md#guardians-and-recovery-normative) names, between its author's devices and the other member's |
+| a space's sealed entries | the space id | member devices to member devices. The set includes the [trail](spaces.md#following): the sealed genesis of the successor the space's `succeed` names. Also a space a [held copy](profiles.md#guardians-and-recovery-normative) names, between its author's devices and the other member's; and one a [host stores](hosts.md#storage) for a person, between their devices and that host, and from that host to whoever shows a token it was [allowed](hosts.md#serving-a-spaces-members) to |
 | an identity log | `BLAKE3("identity log" \|\| identity id)` | everyone listed in [identity.md](identity.md#distribution), and the identity's storage hosts |
-| a stored set at a host | a random label the owner chose when granting storage ([hosts.md](hosts.md#storage)); not in base 1, since its record in the account, kind 8, is not ([profiles.md](profiles.md#not-in-base-1)) | the owner's devices and that host |
-| chunks of a space held by a host | likewise | likewise |
+| the pieces a host stores for a person, of all their spaces | `BLAKE3("stored pieces" \|\| identity id)` | that person's devices and that [host](hosts.md#storage) |
 
 A device MUST NOT name a set to a peer that is not entitled to it. A peer
 that receives a label it does not hold, or may not reconcile with this
@@ -293,7 +292,11 @@ sender may not send, or not at that point; `more` sent before a turn ended,
 or more symbols sent than it asked for; an `objects` message on the
 exchange's stream that nothing asked for, or that holds an object outside the stripe or not named by
 `push me`; pushed objects past field 9's bytes, or out of ascending order; a `push me` that names nothing; an id in `decoded` or `push me`
-on the wrong side of what its receiver held; and an id peeled on the wrong side.
+on the wrong side of what its receiver held; an id peeled on the wrong side; and an id peeled
+from a symbol it does not go into. A device checks the last two each time a
+symbol becomes pure: without the second, two ids put where only the other goes
+put each other back for ever
+([D337](../decisions.md#d337-readings-from-the-fixes-after-the-review)).
 
 The receiver of a malformed message sends nothing more for it, and resets
 the stream with reason 3, malformed ([link.md](link.md#streams)), a
@@ -311,7 +314,9 @@ any it no longer holds, or, as a [light holder](state.md#light-holders),
 holds only by id. Field 2 of `objects` is a list of byte strings, each one object's
 encoding as it came ([encoding.md](encoding.md#unknown-fields)). A message
 holds at most 64 KiB of them, and a larger object goes alone. The receiver checks every object against its id,
-and against the rules of the layer that owns the set, before storing it.
+and against the rules of the layer that owns the set, before storing it. In
+a space, one that fails is dropped and [not asked for
+again](spaces.md#entries-and-sealed-entries).
 For an identity log those rules refuse only the two kinds of entry that
 can never count ([identity.md](identity.md#refused-on-arrival)); any other
 invalid entry is stored, since later entries build on it.
@@ -334,6 +339,15 @@ its stream, and only if it still lacks it; then with `want`, spread over
 the peers that listed it. So a device that holds nothing, opening with an
 empty list, gets a part of the set from each peer, and nothing twice.
 
+**Finished means it is here.** Two exchanges of one set may run at once, with
+two peers or with one, since either side can open one. A device need not ask
+twice for an id, but no exchange has finished until every id its peer listed
+that the device lacks has come and been checked, or that peer turned out not to
+give it. An id already asked for in another exchange counts as still lacking,
+and is asked for in this one if that request fails. Wherever this
+specification has a device act once it has reconciled, as before it leaves out
+a member in [a contest](spaces.md#a-contest), this is what it waits for.
+
 An object whose prerequisites are missing (a space entry whose parents have
 not arrived, an identity entry whose parents have not arrived) is held, and
 the receiver reconciles that set with the sender. Parents are named by entry
@@ -342,9 +356,10 @@ not by `want`. While it holds such an object, a device reconciles again with
 the sender of any [notice](#notices) for that set, even one naming nothing
 it lacks, because that sender may have the parents by now.
 
-A storage host accepts `objects` for a label only from the owner's devices.
-That is how an owner puts objects into storage
-([hosts.md](hosts.md#storage)).
+A storage host accepts `objects` for what it stores only from the owner's
+devices. That is how an owner puts objects into storage
+([hosts.md](hosts.md#storage)). It takes none that would pass its grant's
+storage bytes, and says nothing: its list shows what it took.
 
 ## Blob transfer
 
@@ -365,13 +380,43 @@ it, within limits:
   ([link.md](link.md#keys)): its own devices and trusted contacts. A
   reference handed to a trusted contact outside any shared space ("send
   this file to Ben") therefore works;
-- a host serves chunks to owner devices only.
+- a host serves the chunks it [stores](hosts.md#storage) for a person to
+  that person's devices, and by id to a session opened with one of that
+  person's delivery tokens
+  ([hosts.md](hosts.md#serving-a-spaces-members)).
 
 A device MAY refuse requests that exceed its own rate limits, by
 answering late or not at all: there is no reply for busy, and this
 specification sets no time to wait. A fetcher learns how fast each peer
 answers it, and moves on to another holder when one is well past that,
 starting out patient with a peer it has not measured.
+
+### Asking without moving
+
+Two more requests on the `blob` service, with the same limits and served to
+the same peers, ask about chunks and indexes without moving them:
+
+| Op | Message |
+|---|---|
+| 3 | held: `{0: 3, 1: ids}`, at most 64 ids |
+| 4 | its reply: `{0: 4, 1: list of {1: id, 2: 0 not held, 1 a viewer, 2 a keeper, 3 a keeper of it and everything beneath it}}` |
+| 5 | prove: `{0: 5, 1: nonce (32 random bytes), 2: ids}`, at most 64 ids |
+| 6 | its reply: `{0: 6, 1: list of {1: id, 2: BLAKE3.keyed_hash(nonce, ciphertext), 3: 1 if only a viewer}, or {1: id, 4: 1} meaning not held}` |
+
+Keepers and viewers are those of [blobs.md](blobs.md#whose-copy-it-is), as
+the one who answers is for its own person, or for whom it stores. `held` is
+a claim, cheap enough to ask about everything a person has: asking about a
+file's top index answers for the whole file. A host that only stores
+cannot read an index, and never answers 3. `prove` is evidence, and only
+someone who holds the chunk can check it, as a device that means to
+[drop](blobs.md#dropping-a-chunk) it does. It uses a new nonce each time.
+A request naming more ids is malformed.
+
+**"Not held" is always a safe answer**: it makes others keep more, never
+less. So a device MAY give it whatever it holds. A yes from a viewer tells
+that its person opened the thing. A device whose person gives no
+[read markers](profiles.md#relationship) therefore answers other people
+"not held" for what it is only a viewer of.
 
 ## When to sync
 
@@ -423,6 +468,11 @@ hosts do not pass news on: they hold what owners give them.
   because a recipient that lacks their parents reconciles
   ([Fetching objects](#fetching-objects)). For the same reason, a later
   notice repairs one that was lost.
+- **What cannot be opened yet.** The entry that starts an epoch is long, so
+  what is written under it can arrive first, by a shorter way. A device sent
+  an entry it holds no epoch key for SHOULD reconcile the space with whoever
+  sent it, once for each such entry
+  ([D339](../decisions.md#d339-readings-from-building-d338)).
 
 ### Neighbours
 

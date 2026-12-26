@@ -220,6 +220,15 @@ never noticed. The two reasons that are read from the entries need no
 record: both ask only whether the entry that started the epoch descends
 from another.
 
+The entries themselves say which keys their writers knew
+([D354](decisions.md#d354-a-key-change-says-which-keys-it-knew)), and that is
+better than the device's own account. The simplest way to use it is to
+correct the record: where a listed key is one of a member's, in their log, set
+the record's key for them to it, taking one they have replaced before their
+current one. The comparison then needs no second case. Look at the entry
+that started the epoch and at those that added the present members, not at the
+whole space: this is asked before every write.
+
 ### What is not shown still counts
 
 *For:* nodes of kinds a device does not know, and nodes in places where
@@ -416,6 +425,16 @@ difference, up to 14% slower, since every peer starts small. The numbers
 are the node's choices, not the protocol's.
 
 ## Blobs
+
+### One enormous file
+
+*For:* applications choosing between a file and nodes.
+
+One enormous file is right for what is written once and read after: a film,
+a disk image, an archive. It is wrong for a live database. Storage copes,
+since a change stores only the chunks it touched. Merging does not, since
+two devices that change one file at once leave two versions of all of it.
+Keep records as nodes: a space already syncs and merges record by record.
 
 ### Finding a chunk you already have
 

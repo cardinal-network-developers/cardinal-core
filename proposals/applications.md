@@ -4,7 +4,7 @@
 document, document nodes, families, translations and the change rule are
 now normative in [profiles.md](../spec/profiles.md#applications-normative),
 approvals and the application interface in [apps.md](../spec/apps.md#approvals);
-the calendar and meals documents are drafts in [basics/](../basics/calendar.md).
+the calendar's document is a draft in [basics/](../basics/calendar.md).
 This file stays as their rationale. The author's answers
 are in [Answers](#answers), and the sections before them say what was
 agreed. Once built, it is folded into [apps.md](../spec/apps.md),
@@ -276,7 +276,7 @@ chosen.
   those shared with you later." This is what the wall needs, since Ana may
   share a second calendar next month, and the wall should not need anyone
   to pick again.
-- **A new space**: "Calendar wants to start a calendar: *name*." The
+- **A new space**: "Calendar wants to start “*name*”." The
   service makes it, with the application, the person as owner, and its
   document node in the first entry.
 - **A format** of plain files, over the files space or one folder of it

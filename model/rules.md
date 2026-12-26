@@ -38,11 +38,12 @@ and the inputs are computed by [world.py](world.py).
 ### Inputs
 
 All facts are about the entries of one identity log, except `confirm_ok`,
-which comes from guardians' logs.
+which comes from guardians' logs, never from that log itself: nobody guards
+themselves.
 
 | Fact | Meaning |
 |---|---|
-| `entry(E)`, `genesis(E)` | E is an entry of the log; E is its genesis |
+| `entry(E)`, `genesis(E)` | E is an entry of the log; E is its genesis, which has one root and one `set_recovery`: any other is malformed ([identity.md](../spec/identity.md#operations)) and begins no log, so no rule asks |
 | `anc(A,B)`, `ae(A,B)` | A is an ancestor of B; A is B or an ancestor of B |
 | `conc(A,B)` | A and B are concurrent |
 | `later(A,B)` | B comes after A in log order |
@@ -53,7 +54,7 @@ which comes from guardians' logs.
 | `readd(E)` | E contains `add_key` of a key already named in E's causal past, by an `add_key` or as a recovery's new root; a key of an algorithm the device lacks is never counted so, since it cannot check the proof of the earlier naming |
 | `rem(E,K)` | E contains `remove_key` of K |
 | `selfrep(E,R,N)`, `is_selfrep(E)` | E is a root replacement: signed by R, its ops are exactly `add_key` of root N and `remove_key` of R, and at most one `set_protocol` |
-| `badops(E,P)` | E contains an op that a key of power P may not perform ([table](../spec/identity.md#operations)), one not written as the table says (no power may sign it, and it names no key and decides nothing), or one the table does not define; adds a key at a power above P or a root; contains `readd`; or is a decision. `endorse` and `confirm` need root power ([D186](../decisions.md#d186-guardians-sign-with-their-personas-root)); `set_protocol` needs admin power; `add_space_key` needs admin power, or to name the key that signs E, and is alone in E. Whether a removal goes down in power is decided by the rules (`bad`) |
+| `badops(E,P)` | E contains an op that a key of power P may not perform ([table](../spec/identity.md#operations)), one not written as the table says (no power may sign it, and it names no key and decides nothing), or one the table does not define; adds a key at a power above P or a root; contains `readd`; or is a decision. It is not asked of a genesis, in which such an op does nothing. `endorse` and `confirm` need root power ([D186](../decisions.md#d186-guardians-sign-with-their-personas-root)); `set_protocol` needs admin power; `add_space_key` needs admin power, or to name the key that signs E, and is alone in E. Whether a removal goes down in power is decided by the rules (`bad`) |
 | `policy(E)` | E carries `set_recovery` |
 | `change(D,P)` | D is a `set_recovery` after genesis, naming P as the policy it changes |
 | `guardian(P,G)`, `threshold(P,T)`, `unguarded(P)` | the guardians and threshold of policy P; P names no guardians. The log holds [commitments](../spec/identity.md#hidden-guardians); a verifier learns G when G's confirmation reveals the salt, and a confirmation that does not open a commitment counts for nothing, so the model names guardians directly |
@@ -400,8 +401,9 @@ the verifier's software has.
 | `author(X,A)`, `skey(X,K)`, `cites(X,H)` | X's author identity, signing key, and cited head of the author's log. An entry has one signing key: its id covers it ([encoding.md](../spec/encoding.md#signed-objects)) |
 | `adds(X,M,R)` | X contains `add_member` of identity M with role R (0 reader, 1 writer, 2 admin, 3 owner) |
 | `s_names(X,S)` | X contains `succeed` naming the space S |
-| `s_keep(X,K,E)` | X contains `keep` for key K, listing entry E |
-| `s_structural(X)` | X ends or begins a space: it contains a `succeed`, or it is a genesis whose `start` names a space it succeeds |
+| `s_keep(X,K,E)` | X contains `keep` for key K, listing entry E, and it is not one of the listed entries alone |
+| `s_keep_alone(X,K,E)` | X contains `keep` for key K of the listed entries alone (field 4), listing entry E ([D338](../decisions.md#d338-a-group-outlives-the-phone-that-started-it)) |
+| `s_handon(X)` | X hands the space on: it contains a `succeed` that names a new owner (field 5) |
 | `s_badops(X,R)` | X contains an op that role R may not perform ([table](../spec/spaces.md#members-and-roles)). Outside a genesis, `start`, and an `add_member` whose role is not 0, 1 or 2, are allowed to no role. `succeed` is allowed to the owner only |
 | `s_badgenesis(G)` | the genesis G is not formed as [spaces.md](../spec/spaces.md#members-and-roles) requires: it does not hold exactly one `start`; it does not name its author; it names an owner who is not its author, or names an owner twice; it names a role outside 0 to 3; it names no owner and names an admin; or it holds a `succeed`, or, besides `start` and `add_member`, an op that the highest role it gives its author may not perform |
 | `decider(M)` | who names a successor: the owner the genesis names. A space whose genesis names no owner has none, and never ends ([D106](../decisions.md#d106-succession-is-the-owners-and-carries-what-the-cut-holds)) |
@@ -443,7 +445,7 @@ it wrote citing a head before the cut is judged like anyone's
 
 @input s_entry/1 s_genesis/1 s_anc/2 s_ae/2
 @input author/2 skey/2 cites/2
-@input adds/3 s_names/2 s_keep/3 s_structural/1 s_badops/2 s_badgenesis/1 decider/1
+@input adds/3 s_names/2 s_keep/3 s_keep_alone/3 s_handon/1 s_badops/2 s_badgenesis/1 decider/1
 @input id_effective_at/3 id_removed/2 id_removed_at/3 id_past_cut/2
 @input s_suite/1 replaces/2 known/1 succ_genesis/3 succ_owner/2 s_leads/1
 
@@ -455,12 +457,15 @@ attrib(X) :- author(X,A), skey(X,K), cites(X,H), id_effective_at(A,K,H),
 author_ok(X) :- attrib(X), author(X,A), skey(X,K), not id_removed(A,K).
 author_ok(X) :- attrib(X), witnessed(X).
 % built on by another of the author's keys, while that key was still trusted;
-% a succeed, and a successor's genesis, are never witnessed this way
-witnessed(X) :- author(X,A), skey(X,K), not s_structural(X), s_anc(X,W), author(W,A),
+% a succeed that hands the space on is never witnessed this way
+witnessed(X) :- author(X,A), skey(X,K), not s_handon(X), s_anc(X,W), author(W,A),
                 skey(W,K2), K2 != K, author_ok(W), cites(W,H), not id_removed_at(A,K,H).
 % listed, or an ancestor of an entry listed, by a keep of the author's that
 % another key signed: a keep for its own key keeps nothing
 witnessed(X) :- author(X,A), skey(X,K), s_keep(W,K,E), s_ae(X,E), author(W,A), author_ok(W),
+                skey(W,K2), K2 != K.
+% a keep of the listed entries alone reaches none of their ancestors
+witnessed(X) :- author(X,A), skey(X,K), s_keep_alone(W,K,X), author(W,A), author_ok(W),
                 skey(W,K2), K2 != K.
 % a space whose suite the verifier's software lacks is held, unjudged
 root(G) :- s_genesis(G), author_ok(G), not s_badgenesis(G), s_suite(Q), known(Q).
@@ -530,12 +535,20 @@ successor(S) :- candidate(S), not beaten(S).
   author wrote citing a head before the cut, a stolen device key's work
   with old parents included, is judged like anyone's: it counts until the
   key is removed, and then falls unless witnessed.
-- **What ends or begins a space is kept, never witnessed**
-  (`s_structural`). Building on an entry is something a device does without
-  its person. So a `succeed`, and the genesis of a successor, by a key that
-  has been removed count only if a `keep` lists them, however much was
-  built on them: a succession made by a device that is later lost can
-  always be undone, and one that is to last was kept on purpose.
+- **A hand-on is kept, never witnessed** (`s_handon`). Building on an
+  entry is something a device does without its person, and a space handed
+  on is out of its owner's hands. So a `succeed` that names a new owner, by
+  a key that has been removed, counts only if a `keep` lists it, however
+  much was built on it. Every other `succeed`, and every genesis, is
+  witnessed like any entry
+  ([D334](../decisions.md#d334-a-group-change-survives-the-device-that-made-it)):
+  its maker still owns the successor, and can put it right there.
+- **A `keep` may be of the listed entries alone** (`s_keep_alone`). Any
+  other vouches for all that the entries it lists build on, so keeping the
+  entry that added someone would keep everything the lost device said before
+  it. Software keeps a lost device's geneses and the members it added this
+  way, unasked, and the rest waits for the person
+  ([D338](../decisions.md#d338-a-group-outlives-the-phone-that-started-it)).
 - **Roles are only given** (`role_in`). An identity holds, in an entry's
   causal past, every role a valid entry there gave it. An entry is valid if
   one of those roles may perform all of its ops. There is no removal and no

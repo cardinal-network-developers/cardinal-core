@@ -3570,6 +3570,9 @@ judge.
 
 ### D105. An application is one document, and an approval is for one space
 
+*An approval for each space, asked one by one, is replaced by
+[D366](#d366-a-program-is-asked-for-once-and-a-new-space-asks-nothing).*
+
 **Choice.** An application is one document. Children, families, kinds named
 by `BLAKE3(child's name || varint(n))`, places that name an ancestor's
 kinds, and translations are removed; application document fields 3, 7 and
@@ -4293,6 +4296,9 @@ a later need is met ([evolution.md](spec/evolution.md#anything-new-is-named-by-h
   profiles.md's sentence on the storage label of a successor need a reading
   that does without it. Owed, not written here.
 
+Amended by [D331](#d331-a-contact-can-store-for-another): storage for others
+needs neither, and kinds 8 and 9 are retired.
+
 ### D122. The records of a "no" to naming hosts, and of networks, are in base 1
 
 **Choice.** The records of a person's "no" to naming their hosts in a
@@ -4684,6 +4690,9 @@ fresh-start notes, question 6), and
 [proposals/recovery-device.md](proposals/recovery-device.md) says what
 takes their place. Until that is written, hosts.md keeps the form, pinned
 by nothing.
+
+*Amended 2026-12-22 by [D341](#d341-the-words-work-with-any-contacts-help):* the
+sheet keeps the host's address and key, and their form, as a convenience.
 
 **Replaces.** In D127, "written in the text rendering and hex, not in
 JSON", and "the recovery sheet's form of a host's key" among what is owed.
@@ -5324,7 +5333,7 @@ them; asked to, it lists everyone the device remembers having seen too,
 each marked as not a contact, with where they were seen. `locked-out` and
 `refresh` are standard as well, since
 [D144](#d144-a-member-locked-out-of-an-epoch-says-so-and-a-person-answers)
-requires what they show. In the [application interface](spec/apps.md#the-person-grants-spaces)
+requires what they show. In the [application interface](spec/apps.md#the-person-lets-a-program-in)
 there is no contacts permission: the service's picker searches the
 person's people, and on their asking everyone they have seen, and the
 application learns only whom they chose, as handles of its own.
@@ -5418,6 +5427,10 @@ check membership."
 
 **Cost.** A host serving a space this way must hold it and judge its
 membership; a host that only keeps sealed sets serves the log alone.
+
+Amended by [D332](#d332-a-host-that-only-stores-serves-a-spaces-members): a
+host that only stores also serves pieces by id, and the sets an owner device
+allowed the token.
 
 ### D151. `connect` names the device to reach
 
@@ -6001,6 +6014,11 @@ checkable. The author, 2026-12-12: "A, add the sealed id."
    reconciling the space with a peer; the notice clears once no epoch it
    names is still unopened; two devices' values are two notices
    ([spaces.md](spec/spaces.md#a-member-who-cannot-open-an-epoch)).
+   *(Cleared up 2026-12-24: it brings its own person's log up to date after
+   that, before it judges.)*
+   *(Cleared up 2026-12-24: a successor's sealed genesis, kept in the old
+   space's set, is under no epoch of the old space, though the `succeed` that
+   names it does not count.)*
 2. A rotation "at once, in an entry of its own" is the device's next
    entry, unless one it already wrote started the epoch.
 3. A reader's light device starts from a checkpoint its own devices worked
@@ -6009,7 +6027,8 @@ checkable. The author, 2026-12-12: "A, add the sealed id."
    with holders but none reachable it waits and says why; with no other
    holder it goes on.
 5. Software refuses an `add_member` whose next rotation would not fit in
-   256 KiB; a writer's rule, not validity.
+   256 KiB; a writer's rule, not validity. *([D345](#d345-nobody-is-added-to-a-group-too-large-to-remove-anyone-from)
+   asks the same of a successor.)*
 6. Any holder, a host included, rejects a sealed entry over 256 KiB.
 
 And: ephemeral messages other than calls are each application's to
@@ -6136,7 +6155,7 @@ to all four."
 8. Notices kept for a window are bounded as the software chooses, oldest
    dropped first.
 9. The picker is drawn by the person's own software: the service lists, the
-   window draws ([apps.md](spec/apps.md#the-person-grants-spaces)).
+   window draws ([apps.md](spec/apps.md#the-person-lets-a-program-in)).
 
 **Why.** Found by the coverage map of 2026-12-10. On 2 the author asked how
 192 bytes would not cover typing indicators, and then: "Don't streams act
@@ -7039,6 +7058,10 @@ Contacts see the person's old messages marked until the review reaches
 them. With the identity-log rules already in the model, this closes what
 D119 left owed; the freeze list's E7 can now be read against it.
 
+*Amended 2026-12-22 by [D338](#d338-a-group-outlives-the-phone-that-started-it):* the members a
+removed key added are kept with the genesis, after a lost device's removal
+as after a recovery.
+
 ### D213. An entry waiting for its author's log may be kept in memory
 
 **Choice.** A space entry the device cannot check yet, because the log it
@@ -7332,6 +7355,9 @@ prevent. The author, 2026-12-14: "yes, exclude the successor's genesis".
 
 **Cost.** A group the person's lost device succeeded waits, after a
 recovery, for the person's word on the succession.
+
+*Amended 2026-12-22 by [D338](#d338-a-group-outlives-the-phone-that-started-it):* so are the
+members it added, and after a lost device's removal too.
 
 ### D228. A recovered device asks its contacts for its spaces
 
@@ -7809,6 +7835,10 @@ them fall like after a recovery".
 
 **Cost.** A change the person made on the lost device and never confirmed
 elsewhere is undone; they are told, and make it again.
+
+*Superseded 2026-12-21 by
+[D334](#d334-a-group-change-survives-the-device-that-made-it)*, except for a
+hand-on, which still falls until the person confirms it.
 
 ### D253. Reaching a recovered contact again brings back the old conversation
 
@@ -9358,3 +9388,2298 @@ for 'in network' which all parties are."
 where the hosted person names it; each says yes by hand. A relayed member
 costs the friend's relay allowance (a few sessions per token, a daily
 byte cap, only while plugged in and unmetered).
+
+### D329. Copies are a target, and what you view is yours to drop
+
+**Choice.** A person says how many copies of what they wrote should be
+kept (N, the account setting `copies`), and how many of those on other
+people's devices (M, `copies away`); a number on a space node (field 8)
+keeps everything in that space, whoever wrote it. First N, then M. These
+are targets: writing never waits for them, a device short of room goes
+below N with a warning, and never drops a person's own piece unless another
+holder has just proved it. The specification sets no number; the reference
+service would use 2 and 1. What others wrote and a person viewed is held
+while there is room, and dropped after asking some of the space's members
+and having some prove it; both numbers are the software's, and none of that
+is a duty ([blobs.md](spec/blobs.md#how-many-copies),
+[blobs.md](spec/blobs.md#what-a-person-viewed)).
+
+**Replaces.** Dropping any live chunk only once a device or host that keeps
+the whole space produced it, whoever wrote it.
+
+**Why.** R5 and R23. The author, 2026-12-21: "2 copies is the default but
+the real answer is N copies"; of writing below N with warnings, "This
+allows functionality to continue while remediation takes place"; "The
+general idea was to always host what you write, One way or another. It is
+your responsibility. But the spaces should still function if one member is
+too small to hold their own"; "Fulfill N first if you are lacking at home.
+Then try to fulfill M backups"; "users are under no contract to retain what
+they view ... caching what you found useful is to your own benefit. Until
+it isn't and you need the space for something else." He proposed asking
+some and verifying fewer. In a simulation of a photo all of a space had
+opened, with 2 to verify, asking at most 10 or 20 took 5 to 9 questions a
+try at any size up to 200 members, and left 2 copies among 10 members and 4
+to 25 among 200.
+
+**Cost.** A person can lose what they wrote where they are too small to
+keep it and lean on members who promised nothing. What nobody opened goes
+when its writer does. A yes to "do you hold this?" tells that a viewer
+opened it, so a person who gives no read markers answers no.
+
+### D330. Copies spread by asking, not by record
+
+**Choice.** A device drops one of its person's own pieces by locking it,
+having N other keepers prove it, and deleting it; one with spare room takes
+up what has fewer than N keepers ([blobs.md](spec/blobs.md#dropping-a-chunk),
+[blobs.md](spec/blobs.md#taking-up-copies)). Two requests on the `blob`
+service ask without moving anything: `held`, a claim, and `prove`, a hash
+over a nonce ([sync.md](spec/sync.md#asking-without-moving)). A device that
+fetched something only to open it is a viewer, and never counts as a
+keeper. No record says which device keeps what.
+
+**Replaces.** The claims later.md sketched, account records of what each
+device promised, and its unsolved repair; and fetching a chunk whole to
+check that it may be dropped.
+
+**Why.** The author, 2026-12-21: "We also need organic distribution of data
+across machines with fewer resources than the whole." A drop that looks
+first leaves enough behind in whatever order things happen: of the devices
+that delete, the last to lock was proved to by keepers that had not locked.
+An exhaustive search, for up to four devices and N up to 3, agreed, and
+showed that without the lock every copy can go, and that if viewers count
+the last keeper can go. Freeing 10 GB with N at 2 takes about 30 MB of
+proofs, where fetching would take 20 GB (computed).
+
+**Cost.** A device needs others in reach to make room. One that fetches
+from another to answer passes, as with spot checks. Every device needs a
+file's indexes to know its pieces.
+
+### D331. A contact can store for another
+
+**Choice.** A trusted contact stores for another on devices of theirs, by an
+offer of its own (host offer field 1) with a grant for storage alone, a
+limit and a number of days ([hosts.md](spec/hosts.md#storing-for-a-contact)).
+The host keeps each space's sealed entries under the space's id and all the
+person's pieces in one set. It has no term. What is dropped or ended the
+host still keeps for the grant's retention days. A copy that fails its
+checks stops counting and is made again elsewhere; nobody is cut off by it.
+Account kinds 8, `storage label`, and 9, `token`, are retired.
+
+**Replaces.** Sets under random labels the owner chose, and the account
+records that would have named them (D121).
+
+**Why.** R15. The author, 2026-12-21, that it is "a crucial part of the
+puzzle particularly for back ups", and that a friend's copy "is a promise
+but there are reasons it might not be kept. That is why we audit." Random
+labels hid nothing from a host that stores the same sealed objects for two
+people: "if there is no way to hide it, then we don't pretend and default
+to trust." The reference service kept spaces under their ids already. The
+days protect the copies from a stolen device, which is an owner device
+until it is removed.
+
+**Cost.** The host sees how many spaces a person has, how big each is and
+when it changes, and which spaces two people it stores for share. What a
+person deleted stays with it, sealed, for the days. The journal, which
+nobody else held, is held sealed too.
+
+### D332. A host that only stores serves a space's members
+
+**Choice.** A host that stores for a person gives any piece it stores for
+them by id to a session opened with one of their tokens, and lets such a
+session reconcile, reading only, the sets of entries an owner device
+allowed that token (storage op 6, `allow`). A succession that leaves
+someone out gets a fresh token, and the old one is never allowed the
+successor ([hosts.md](spec/hosts.md#serving-a-spaces-members)).
+
+**Replaces.** Amends [D150](#d150-a-token-is-heard-membership-is-served),
+under which such a host gave a token holder the owner's identity log alone,
+and answers what [D103](#d103-nothing-on-the-wire-for-strangers-or-the-public)
+left to R15, who may fetch.
+
+**Why.** The author, 2026-12-21: people who pay for hosting would "expect
+that it would make their files available to other members of a shared space
+while they are offline. Particularly if it is listed in a reach node", and
+"yes. include allow". A host that reads nothing cannot judge membership, but
+reconciling needs only sealed ids, and a fresh token does for it what D150's
+check does for a host that can read.
+
+**Cost.** After someone is removed, the others cannot reconcile there until
+the fresh token reaches them. Someone who left can see how much is written
+until the token they had is revoked.
+
+### D333. The words bring everything back from a contact who stores
+
+**Choice.** A person's words restore from a contact's device that stores for
+them as from a restore point: the device takes the restore handshake, and
+serves the new device, once it is in the log, as an owner device. The two
+things the sheet prints, address and key, may also be shown by the contact
+on their screen ([hosts.md](spec/hosts.md#restore)).
+
+**Replaces.** Restoring by the words only from a device of the person's own
+([D161](#d161-a-restore-point-is-an-account-setting-and-restore-goes-on-as-a-device)).
+
+**Why.** R19. Someone with one phone has no second device to restore from,
+so their words alone brought back none of what they had.
+
+**Cost.** A device that stores for a contact answers a restore handshake
+from an unknown key, as a host does: whoever knows its address and key
+learns that something is there. Until this is built, software must not say
+that the words alone bring back what a person with one device had.
+
+### D334. A group change survives the device that made it
+
+**Choice.** A `succeed`, and the genesis of the successor it names, are
+witnessed like any other entry. A device that follows a succession another
+of its person's devices made writes an empty entry on the `succeed` and one
+in the successor, by itself, so the change stands whatever becomes of the
+device that made it. One nothing vouched for before a loss is part of the
+person's review, and **Keep all** keeps it. Handing a space to a new owner is
+the exception: its `succeed` says so (field 5, the new owner), it is never
+witnessed, and it is kept only by the person's own word on it, which they
+may also give after the loss. Software lists to undo each change a lost
+device made that stands
+([spaces.md](spec/spaces.md#a-succession-by-a-device-that-is-later-removed),
+[rules.md](model/rules.md)).
+
+**Replaces.** "What ends or begins a space is kept, never witnessed", and
+[D252](#d252-a-lost-devices-unkept-successions-fall), by which every
+succession the person had not confirmed on a second device fell with the
+device that made it. In [D227](#d227-the-genesis-first-leaves-out-a-successors),
+a successor's genesis is still not kept at once, and is kept by the review
+instead. [D84](#d84-after-a-recovery-a-kept-group-change-is-shown-to-undo)'s
+list serves a lost device too.
+
+**Why.** Someone removes Cy from the family group on their phone and loses
+the phone a year later. Under D252 the group fell back to where it was before,
+with Cy in it, and a year of everyone's messages stopped counting. D252
+weighed the owner's one change, and not what the others had written since.
+What the old rule guarded against, a thief's change that other devices vouch
+for unasked, the owner can undo, since the successor is still theirs; only a
+hand-on is out of their hands. The review of 2026-12-21 found it, and the
+model confirms it. The author, 2026-12-21, to "an ordinary group change
+survives the loss of the phone that made it; handing a group to someone else
+still needs confirming on purpose": "Yes."
+
+**Cost.** A thief with an unlocked phone can remove people from a group, and
+the person puts it right by hand. Two empty entries for each succession of a
+person with several devices. Someone with one device still waits: until they
+review, the group is back where it was, with whoever was removed in it, and
+what was written since does not count. Keeping such a change keeps all the lost
+device wrote in the old space before it. A hand-on already made without field
+5 is not offered to a member who has not taken it up yet.
+
+### D335. A group's owner may take a message down
+
+**Choice.** The owner of a space may delete an author-owned node that someone
+else created, a message or a picture, and put it back. It is called taking it
+down, and everyone sees that the owner did it. Nobody else's writing brings it
+back, and the owner cannot change what it says. It is kept apart from the
+creator's own deleting: the two do not undo each other, and it yields to
+nothing written beside it. A successor carries it, as field 13 of the node's
+record, and a fresh start leaves it behind
+([state.md](spec/state.md#what-the-owner-takes-down)).
+
+**Replaces.** That an author-owned node is deleted and restored by its
+creator only.
+
+**Why.** Someone posts an intimate picture of another member in a family
+group. Only they could delete it, removing them left it there, and every
+successor had to carry it to whoever was added later. It yields to nothing,
+because otherwise whoever posted it could undo it with an edit written on old
+parents. The author, 2026-12-21, to "a group's owner may delete someone else's
+message or picture, visibly as the owner's act": "Yes."
+
+**Cost.** The owner has a power over what others say, and the group sees each
+use of it. It hides, and cannot take back what someone has seen or kept. A
+relationship has no owner, so nothing changes there. Admins do not have it. A
+group whose owner is gone has nobody who can. One more field in the canonical
+state, left out where it is not used.
+
+### D336. An initiation proves who sent it
+
+**Choice (tentative).** The initiation of a link handshake ends with an
+encrypted empty payload under the key that both static keys make, in the 16
+bytes `mac2` held. A device answers only after checking it. The counter is
+thereby the initiator's own, and is taken at once. `mac2` is gone from both
+packets: the initiation stays 1,216 bytes, and the response is 1,164
+([link.md](spec/link.md#handshake)). And a rule for everything on the wire:
+what a person has not chosen to show, whom they know or trust, no answer,
+refusal, error or silence tells
+([link.md](spec/link.md#silence)).
+
+**Replaces.** The confirmed counter, and the 16 zero bytes that
+[D103](#d103-nothing-on-the-wire-for-strangers-or-the-public) left in place.
+
+**Why.** Everything in the old initiation could be made from two public keys,
+and everyone who shares a group with two people knows both. So a member could
+claim to be Alice to Bob's device, and learn from whether it answered that Bob
+trusts Alice, and that his device is on. Contact lists may be shared, but a
+person may also choose not to. The author, 2026-12-21: "Tentatively yes. Noting
+that we are generally allowing sharing contact lists but since sharing lists
+can also be turned off the wire shouldn't leak what a user has decided to
+hide."
+
+**Cost.** Old and new software cannot connect to each other: every device
+updates. The test vectors of the handshake (`vectors/link.json`) are of the
+new one. Whoever can break X25519
+with a quantum computer can still make the proof, and so still ask.
+
+### D337. Readings from the fixes after the review
+
+**Choice.** Seven rules the node needed where the text was silent, written by
+Claude with the fixes of 2026-12-21, for the author to confirm:
+
+- An id is peeled only from a symbol it goes into; one found elsewhere makes
+  the exchange malformed ([sync.md](spec/sync.md#malformed-exchanges)).
+- A session ends when its peer has more than 4,096 streams of its own open;
+  a device keeps to 1,024 ([link.md](spec/link.md#streams)).
+- Deleting one version of a file in conflict, the main one or a copy, drops
+  that version only
+  ([profiles.md](spec/profiles.md#mapping-to-a-disk-guidance)).
+- The device that removes another makes the discovery secret and the presence
+  secret anew ([hosts.md](spec/hosts.md#local-discovery)).
+- Where two logs list one X25519 key with different ML-KEM keys, the
+  responder tries them in turn until one is proved
+  ([link.md](spec/link.md#handshake)).
+- A serving device may limit how many tokens it remembers for a contact
+  ([hosts.md](spec/hosts.md)).
+- A name no file can have is shown changed, and written content is never
+  deleted for not knowing where it belongs
+  ([profiles.md](spec/profiles.md#mapping-to-a-disk-guidance)).
+
+**Why.** Without the first, a peer could keep a device working for ever with
+two ids. Without the second, a peer that ends no stream makes a device keep
+each of them. The text said that deleting a conflict copy settles the
+conflict, and nothing of deleting the main file, which in the node deleted
+every version: a person who deletes one of two files they see means that one.
+A removed device could go on recognizing the person's other devices nearby. And
+a contact who listed another's key in their own log could keep that other out.
+
+**Cost.** Deleting a copy no longer settles a conflict of three or more: the
+others stay until the person chooses among them.
+
+### D338. A group outlives the phone that started it
+
+**Choice.** When a device is removed as lost, or a person comes back through
+their guardians, one of the person's devices keeps at once, without asking,
+what the old device wrote that other people rest on: the genesis of each space
+it started, and each entry that added a member. What the person said, and the
+files they shared, wait for their review as before. A `keep` gains a field that
+says it covers the listed entries alone (field 4): any other `keep` also
+vouches for all that came before
+([spaces.md](spec/spaces.md#after-a-loss-the-person-reviews-each-space),
+[rules.md](model/rules.md#reading-the-rules)).
+
+Four limits go with it:
+
+- It is done once for a key in a space, of what the device holds then. An
+  entry of that key that arrives later waits for the review, since whoever has
+  the phone can write entries that look old.
+- An entry that adds someone and also writes something else is not kept so.
+- A space first held later is started again so only where the person's account
+  lists it.
+- The person is shown each member kept so, and what they may do there.
+
+**Replaces.** In [D212](#d212-after-a-loss-the-person-reviews-each-space),
+item 3, the genesis alone, and only after a recovery by guardians. A group
+kept so had none of the members its owner had added since, and what they had
+written did not count.
+
+**Why.** Grandma starts the family group on her only phone, adds Ben and Cy,
+and loses the phone. She marks it as lost from her new one, and the group
+stopped for everyone: with nothing vouching for its genesis it had no members,
+and nothing anybody had written counted, until she found the review. Had the
+new phone written one message there first, the group would have been safe, so
+it hung on the order of two taps. The review of 2026-12-21 found it.
+Phones are lost far more often than they are taken by someone who then adds
+people to a family group. And a person with two devices already had this rule:
+the second vouches for whoever the first added, thief or not, as soon as it
+writes. The author, 2026-12-22: "Yes, write it up as D338 on its own branch."
+
+**Cost.** Someone a thief added before the phone was marked lost, as an admin
+perhaps, stays until the owner takes them out, and where the lost phone was not
+the owner's, only the owner can. A group a thief started in the person's name
+before then goes on too. In a space a device first holds after the removal,
+what the thief added until that moment is kept with the rest. An addition the
+lost phone made that no device had received yet waits for the review. The name
+or picture of a group, set on the lost phone and seen by none of the person's
+other devices, falls back until the review. A `keep` of the listed entries
+alone is new on the wire: no device of today reads it. The local interface has
+`members_added` for a removal's answer, and needs a list that stays until the
+person dismisses it; the node gives it its field when this is built.
+
+### D339. Readings from building D338
+
+**Choice.** Building [D338](#d338-a-group-outlives-the-phone-that-started-it)
+in the node settled four things it did not say.
+
+- **Until the `keep` arrives, those who were in the space still answer each
+  other on it** ([spaces.md](spec/spaces.md#after-a-loss-the-person-reviews-each-space)).
+- **An entry that cannot be opened yet is asked about at once**, of whoever
+  sent it ([sync.md](spec/sync.md#passing-news-on)).
+- **Whoever the genesis named is shown too**, among the members kept.
+- **The interface gives the list**: `kept_members`, on `remove-device` and
+  `recover`, dismissed with `recover-kept-seen`
+  ([interface.md](interface.md)).
+
+**Why.** Ana's phone starts a group with Bo and Cy, and is lost. Her laptop
+writes the `keep`. Bo's and Cy's devices heard of the removal first, and from
+then on the group had no members for them, so they took nothing more of it from
+anyone, that `keep` least of all: one test in the node lost Cy so, whenever the
+removal came first. The rule let in only a device added after a recovery. And
+once Cy was back, Bo's next message began a new epoch, too long to push, while
+Ana's answer to it was short and came first. Cy's device could not open it, took
+nothing to be missing, and showed neither until its next sync, minutes later.
+
+**Cost.** Someone a thief added, as an admin's addition, is answered on the
+space until the `keep` arrives, as they were before. A member who has been left
+out of an epoch asks once for each entry written under it.
+
+### D340. What waits for a review is live
+
+**Choice.** What an entry refers to counts as live while the entry may still
+come to count: until its author's review after a loss, or until a contest is
+settled ([blobs.md](spec/blobs.md#retention)). So a device keeps it, and lets
+it go, by the same rules as everything current. Another person's device is
+asked to do so, and nothing here rests on its doing it.
+
+**Why.** Grandma sends the family three photos and loses her phone before her
+tablet wrote anything after them. They wait for her review, which has no time
+limit, and until then nothing current refers to them. So each device was free
+to delete them the same hour, and a host that stores for her would have been
+told to. When she then says "Keep all", she gets the messages without the
+photos. The review of 2026-12-21 found it. The author, 2026-12-22: "Nothing we
+can do can prevent someone else from deleting. We can certainly ask though.
+But it should be infrequent enough so as to limit real harm and the data delta
+involved fairly small. Go ahead."
+
+A contest is the same case: nothing written past the cut counts until a
+recovery settles it, and the recovery may keep the key that wrote it. This
+half was added by Claude when it was built, and confirmed by the author,
+2026-12-22.
+
+**Cost.** A person who never does the review keeps those photos taking up
+room, on their devices and on others'. A thief's photos stay until the review
+too, and for as long afterwards as old versions are kept.
+
+### D341. The words work with any contact's help
+
+**Choice.** A person who lost every device comes back with their 24 words and
+the help of any contact, not only from a host of their own or a contact who
+stores for them ([hosts.md](spec/hosts.md#with-a-contacts-help)).
+
+- The contact says yes on their own device, for that one person, and shows a
+  code. It is an invitation, marked as this one (field 10), and lasts while
+  the screen is open.
+- The new device proves the words over it, and gets the person's identity log
+  and the addresses of the person's hosts that the contact knows. It looks for
+  the account there first.
+- Where nobody has the account, the person says that every other device is
+  gone. The new device removes those, starts a new account, and reaches the
+  contact again by the same invitation. Their conversation opens, old messages
+  included, since the log's recovery wraps give the encryption keys.
+- Contacts who reach each other again offer each other the groups both are in.
+- An account that turns up later is reviewed, and what the new one lacks is
+  copied from it ([profiles.md](spec/profiles.md#an-account-that-turns-up-later)).
+- The recovery sheet may still print a host. No restore depends on it.
+
+**Replaces.** In [D133](#d133-test-vectors-are-strict-json-for-test-programs-only),
+that the sheet's host leaves the specification. In
+[D333](#d333-the-words-bring-everything-back-from-a-contact-who-stores), that a
+contact who stores shows an address and a key: they show this code, and their
+storing device comes first in the reply.
+
+**Why.** R19. Grandma has her words, and nobody stores for her, as on her
+first day. Ben sits beside her with her identity log and their whole
+conversation on his phone, and she had to begin again as somebody new. The
+review of 2026-12-21 found it. The author had agreed on 2026-12-05 that a
+restore takes the words and any device that holds the log, a contact's
+included ([recovery-device.md](proposals/recovery-device.md)). An invitation
+already does the rest: it is a door only its holder can find, opened by a
+person on purpose and used once, so no device answers strangers for this. A
+new account that takes in the old one when it comes is what
+[D246](#d246-after-a-recovery-a-new-journal-at-once-the-old-one-added-when-it-comes)
+does for the journal, so that nobody waits. The author, 2026-12-22, of this
+version, with the sheet's host kept as an option and the recovery device left
+for later: "Yes, write up the simple version on its own branch."
+
+**Cost.** Someone who has a person's words and talks one of their contacts
+into helping gets what a host would have given them, and can remove the
+person's real devices, as the words always allowed. The words then decide
+between two claims, or guardians do
+([identity.md](spec/identity.md#contested-identities)). The contact's software
+says to be sure first. The person's private files and list of contacts do not
+come back unless somebody stored them. The invitation and the reply of
+`prove` each gain a field, and an app of today reads neither. The local
+interface needs two requests, to show the code and to use it, which get their
+numbers when this is built.
+
+### D342. Readings from building D341
+
+**Choice.** What the node needed where D341 was silent, written by Claude and
+confirmed by the author, both on 2026-12-22 ("Confirm all seven"):
+
+- The rule that carries an old conversation on, once a recovery by guardians
+  removed the key that began it, holds too where the person came back by their
+  words ([contact.md](spec/contact.md#reaching-a-contact-again)).
+- The code names the very device that shows it, never a host. Where that
+  device cannot be reached from outside, the two need the same network, or to
+  be near enough for Bluetooth ([hosts.md](spec/hosts.md#with-a-contacts-help)).
+- The hosts a contact tells of are tried even where the person has said that
+  every other device is gone.
+- A group the person started with a lost phone, offered back by a contact, is
+  one they say yes to. Their device then lists it and keeps how it began
+  ([contact.md](spec/contact.md#reaching-a-contact-again)).
+- Which of two accounts is the old one, that it is listed in the new one until
+  the person has gone through it, what is not copied, that a deletion in the
+  new one stands, and that the device they reviewed on does the copying
+  ([profiles.md](spec/profiles.md#an-account-that-turns-up-later)).
+- Old files turn up as the old account does, and go in one folder, `Old files`.
+- The interface's two requests are 237 `help-back` and 238 `restore-with-help`
+  ([interface.md](interface.md)).
+
+**Why.** Without the first, Grandma's conversation with Ben would come back
+unreadable from the first line. An old tablet paired again held its old
+account from the start and took it up as the one in use, and she would have
+seen her list of people change back: the node did this until its test showed
+it. The old files had no rule at all, though they turn up with the account,
+and a file of hers must never go missing without a word.
+
+**Cost.** Ben and Grandma must be on one network, side by side, or Ben's
+device reachable from outside: a code sent by phone to a friend whose devices
+all sit behind routers does not connect. She says yes to her own group. Files
+kept from the old account sit in their own folder until she moves them.
+
+### D343. A contact's help works from far away
+
+**Choice.** The code a contact shows to help someone come back
+([D341](#d341-the-words-work-with-any-contacts-help)) may name a host that
+passes the session on to the device showing it
+([hosts.md](spec/hosts.md#a-helper-who-is-far-away)).
+
+- The invitation gains field 11: the host's endpoints, its static key, and a
+  delivery token made for this code alone and revoked with it.
+- The host is one of the helper's own, or a friend's that hosts them. It must
+  be reachable from outside and in session with the device showing the code.
+- The new device tries nearby first, then asks the host by the token. The
+  device showing the code agrees, and the two talk through the relay, end to
+  end. Neither is told the other's address.
+- The code still belongs to the one device whose person said yes, and nothing
+  works once its screen is closed.
+- With no such host the code works only nearby, as now, and software says so.
+
+**Replaces.** In [D342](#d342-readings-from-building-d341), that the code names
+no host at all: it still names the device, and now a way to it.
+
+**Why.** The likeliest helper for Grandma is a grandson in another town, and
+his phone and hers both sit behind routers. The author, 2026-12-22: "Confirm
+all seven, and write up the distant friend fix." Nearly everything but the
+field exists already ([D344](#d344-readings-from-building-d343)): tokens, `connect`, `answer` and the relay do the same for two
+members of a group who are not contacts
+([D327](#d327-members-who-are-not-contacts-are-relayed-not-introduced)).
+
+Two other ways were weighed. The helper's own host could answer in place of
+the phone, as it does for an ordinary invitation: that needs nothing new on
+the wire, but does nothing for a helper with only a phone, whom a friend
+hosts, and it spreads the code to all their devices. Or the two could be
+introduced and connect directly: that tells the helper's address to whoever
+holds the code, before they have proved anything.
+
+**Cost.** The code grows by about 120 to 230 characters. The host learns that
+someone came to the helper, from which address, when and how much passed, but
+not who or why. Whoever is sent the code learns the host's address, which may
+be a friend's home. Someone who has a person's words can now talk a distant
+contact into helping, where before they had to be near or the contact's device
+reachable: the warning that comes first, "only if you are sure it is her, in
+person or by voice", carries more weight. A helper whom nobody hosts can still
+help only nearby. An app of today finds field 11 on the invitation and does
+not use it. The interface's `help-back` needs to say whether the code works
+from far away, in a field given when this is built.
+
+### D344. Readings from building D343
+
+**Choice.** What the node needed where
+[D343](#d343-a-contacts-help-works-from-far-away) was silent or wrong. Written
+by Claude and confirmed by the author, 2026-12-22 ("yes to the other items
+that cropped up from building"):
+
+- `relay` gains field 3: a token holder may name the device by the static key
+  that `connect`'s reply gave, instead of by its device key
+  ([hosts.md](spec/hosts.md#relay)). D343 said that nothing but the
+  invitation's field was new. That was wrong.
+- An invitation may leave out field 3, the helper's own address, where field
+  11 names a host ([contact.md](spec/contact.md#invitations)).
+- Field 11 has 1 to 4 endpoints, by address.
+- The near ways get a few seconds' start, then the host is asked as well, and
+  the first to answer is used ([hosts.md](spec/hosts.md#a-helper-who-is-far-away)).
+- The code's token is revoked an hour after the code's use, even if the
+  session goes on.
+- A host with only a local network's addresses is not named.
+- An envelope left under the token is let go of by the device that made it;
+  the person's other devices leave it to the host's retention.
+- `help-back` answers in field 5, `through`, whose host passes them on
+  ([interface.md](interface.md)).
+
+**Why.** The new phone holds no log, so it does not know the device key that
+`relay` asks for: it has only the static key in the code. A helper on mobile
+data has no address worth writing down, and was refused a code for lack of
+one. Waiting for every near way to fail first would keep Grandma waiting for
+nothing when Ben is known to be far away. A session can stay open for days,
+and a token nobody has a use for should not. A home's own address in the code
+says something about that home and helps nobody far away.
+
+**Cost.** One more field of `relay`, which a host of an earlier build refuses
+as malformed: the host, the helper and the new phone must all be up to date
+for help from far away. An earlier app cannot read a code without field 3.
+
+### D345. Nobody is added to a group too large to remove anyone from
+
+**Choice.** Software refuses to add someone to a space when a successor
+naming everyone in it, and them, would no longer fit in one entry of 256 KiB
+([spaces.md](spec/spaces.md#distribution)). Until now it asked this only of
+the next rotation ([D175](#d175-six-space-readings)), which is still asked.
+
+- The size is worked out for the space as it is, since long names and past
+  members who wrote in it count too, with room to spare for two admins who
+  add someone at the same moment.
+- It is a writer's rule. No entry becomes invalid by it, and a space already
+  over the size goes on, taking nobody new.
+- Nor is a space started with more people than that. *(Added by Claude when
+  it was built, 2026-12-22.)*
+
+**Replaces.** In [D175](#d175-six-space-readings), item 5, that the next
+rotation alone sets the limit; and in
+[D177](#d177-large-friend-spaces-come-by-succession-not-a-break),
+"about 200", which is now about 175.
+
+**Why.** Found by the review of 2026-12-21. Removing someone takes a
+successor, whose genesis says more of each member than a rotation does, about
+1.4 KB against 1.2 KB. Between the two limits the owner of a group could let
+people in and could put no single one of them out, nor lower a role, hand the
+group on, or move it to a stronger suite. The author, 2026-12-22: "Yes, write
+it up as D345 on its own branch."
+
+Spreading a successor's genesis over several entries was weighed. It is a
+change to the wire, and a successor of which half has arrived would need
+rules of its own, all for some thirty members more.
+
+**Cost.** A group holds about 175 people and not about 207, which is where
+the reference service stopped before. Measured when it was built: with names
+of 17 letters it takes 173, whose successor's genesis is 241,901 bytes, and
+it keeps the rest of the 256 KiB to spare. Larger groups wait, as they did,
+for the later base that [R24](requirements.md#what-cardinal-must-do) asks for.
+
+### D346. What fails a check is dropped, and only its id remembered
+
+**Choice.** A device drops a sealed entry that fails a member's checks, and
+remembers its sealed id so as not to fetch it again
+([spaces.md](spec/spaces.md#entries-and-sealed-entries)). The list is bounded
+for each space and may forget the oldest. What cannot be checked yet, and what
+is set aside because its key was removed, has not failed, and is kept or
+waited for as before.
+
+**Replaces.** "What only a member can reject, a member keeps in the same way",
+which [D207](#d207-a-space-entry-is-checked-before-it-is-stored) had
+contradicted since it was made.
+
+**Why.** Found by the review of 2026-12-21: one passage said to keep such an
+entry and a later one to drop it, so two honest programs would differ. Kept, a
+member's junk fills every other member's device for good. Dropped and
+forgotten, it is fetched from the host again at every sync. The author,
+2026-12-22, to throwing it away and remembering only its id: "Yes."
+
+**Cost.** A list of 32-byte ids. A device and a host that differ by such an
+entry never agree that they hold the same, so each sync compares a little more
+than it needs to. A member who writes more junk than the list holds makes
+others fetch some of it again.
+
+### D347. Three gaps after a lost phone
+
+**Choice.** Three things that came up while building D334 to D342.
+
+- **Late work is asked about.** What a removed key wrote, and what arrives
+  after the person reviewed the space, awaits review again
+  ([spaces.md](spec/spaces.md#after-a-loss-the-person-reviews-each-space)).
+- **A group that has moved on stays where it is.** Where the owner has changed
+  the group again meanwhile, **Keep all** keeps the messages and leaves out the
+  change that waited
+  ([spaces.md](spec/spaces.md#a-succession-by-a-device-that-is-later-removed)).
+- **A friend's loss renews the presence secret.** When a contact who was given
+  it has a device removed, a device makes the secret anew and gives it to its
+  trusted contacts ([hosts.md](spec/hosts.md#local-discovery)).
+
+Two parts of this are Claude's, needed to make it work, and not yet confirmed
+by the author:
+
+- `keep` gains field 5, the entries the person marked as not theirs. Without
+  it nothing tells an entry she left out from one she never saw, and her
+  friends' devices would go on saying "Ana says she didn't write this" of a
+  message she was never shown.
+- The new presence secret waits until every trusted contact can be told
+  without being met nearby.
+
+**Replaces.** In [D212](#d212-after-a-loss-the-person-reviews-each-space), that
+whatever a reviewed `keep` leaves out is not theirs; and in
+[D334](#d334-a-group-change-survives-the-device-that-made-it), that **Keep
+all** always keeps a waiting change.
+
+**Why.** Grandma presses **Keep all**, and an hour later Ben's tablet brings
+one more message her lost phone wrote: it was left out for good and nobody told
+her. Her lost phone had removed Cy, and not knowing that, she removes Cy again
+from her laptop: with both kept, the one with the smaller id stands, and the
+whole group could be moved back to the older. And her phone still held the
+secrets her friends gave her, so whoever has it could tell when a friend is
+near. The author, 2026-12-22, to all three: "yes."
+
+The wait in the third is for people with no host. Ana and Bo meet only at home
+and know each other's phones there by these secrets. If Cy, a friend of both,
+lost a phone while they were apart, both would change theirs, and neither
+would know the other again.
+
+**Cost.** She may see the review twice. A review written by software from
+before this has no field 5, so what it left out is asked about once more. A
+different change the lost phone made has to be made again. Each time a contact
+removes a device, sold or stolen, a small message goes to every trusted
+contact. Someone with a friend who has no host keeps the old secret until the
+two are in touch at the right moment, and the lost phone can recognize them
+until then.
+
+### D348. An invitation works from far away
+
+**Choice.** An ordinary invitation may name a friend's host that passes the
+session on, as the code that helps someone come back does
+([contact.md](spec/contact.md#an-invitation-used-from-far-away)).
+
+- It uses the invitation's field 11, `through`, and the same rendezvous and
+  relay. A host needs nothing new.
+- It is for a person none of whose own devices can be reached from outside.
+- Any of the inviter's devices that is on may answer, since the account holds
+  the invitation.
+- The person says yes to naming their friend's host each time.
+- An invitation for a recovery through guardians names none.
+
+**Replaces.** In [D343](#d343-a-contacts-help-works-from-far-away), that field
+11 stands only beside field 10.
+
+**Why.** Two people behind routers could become contacts only side by side.
+Ana texts Bo an invitation, and unless she keeps a device of her own that can
+be reached, it does nothing. D343 solved this for a lost phone. The
+author, 2026-12-22, to whether invitations should go through a friend's host
+too: "yes to the other items that cropped up from building."
+
+**Cost.** The invitation grows by about 120 to 230 characters. Whoever gets it
+learns the friend's address, and the friend's host learns that someone came,
+from where and when, though not who. It works only while a device of Ana's is
+awake, so Bo may wait. An app from before this refuses such an invitation as
+malformed. The interface's `invite` needs to ask for the yes and say whether
+the invitation works from far away, in fields given when this is built.
+
+### D349. The device that asked hands the group on
+
+**Choice.** Where an owner asked a member to take a space on, only the device
+they asked from writes the `succeed`
+([spaces.md](spec/spaces.md#following)).
+
+**Why.** Any device of the owner's could do it, so a thief's ask from a stolen
+phone would be carried out by the laptop at home, and stand without anyone
+having confirmed it. Read so by Claude when
+[D334](#d334-a-group-change-survives-the-device-that-made-it) was built, and
+confirmed by the author, 2026-12-22.
+
+**Cost.** Where that device is off, the hand-over waits for it. Where it is
+lost, the owner asks again from another.
+
+### D350. Four repairs from the encryption review
+
+**Choice.** Four things the review of the encryption found are changed.
+
+- **The proof of the words is tied to the rekey.** A device coming back with
+  the recovery words signs a value from the session's first ML-KEM rekey,
+  `derive("restore", ck)`, not the handshake hash. It is so with the person's
+  own host and with a contact who helps. A proof that comes before that
+  rekey is refused
+  ([hosts.md](spec/hosts.md#restore)).
+- **A call's frames name their group.** In a space of space suite 1, the
+  signature of a sound frame, a picture, a viewport and a camera word covers
+  the space's id ([calls.md](spec/calls.md#frames),
+  [basics/video.md](basics/video.md)).
+- **The reference service's releases are signed twice**, with Ed25519 as
+  before and with a second key of the root algorithm, SLH-DSA with Ed25519. A
+  build that carries the second public key takes only a release that both
+  signed. One without it goes on as before.
+- **The test vectors say what must be refused**
+  ([vectors/README.md](vectors/README.md#what-must-be-refused)), one or more
+  for each requirement the review listed.
+
+Claude's, in writing it:
+
+- The four strings go from `v1` to `v2`, so that no old signature could be
+  read as a new one.
+- The second signature is a file of its own, `manifest.sig2`, which today's
+  installs never look at; the key is made by a command of its own
+  (`scripts/release.sh --make-key-2`), so that it is backed up before
+  anything needs it.
+- [contact.md](spec/contact.md#pairing) says that a CPace share that is the
+  identity ends the attempt. CPace requires it and the text did not say so.
+- An all-zero X25519 result has no vector. The review listed it as a
+  requirement, but [crypto.md](spec/crypto.md#sealing) only allows a device
+  to refuse it.
+- There are a few refusals beyond those listed: a proof made for another
+  identity, a wrap added to a sealed entry, a root signature under another
+  context.
+
+**Replaces.** `prove` signing `h`; the strings `cardinal call frame v1`,
+`cardinal call viewport v1`, `cardinal call camera v1` and `cardinal call
+picture v1`, whose signed bytes had no space id.
+
+**Why.** Each rested on Ed25519 or X25519 alone where it need not, or let a
+signature count somewhere it was not made for. Someone who could break
+X25519 could stand between Grandma's new phone and her host with the same
+handshake hash on both sides, pass her proof along, and be let in as her
+device to read what is stored there. They cannot make the two rekeys come out
+alike, since each is an ML-KEM exchange with the device at that end. A person
+in two groups with Ana could start a call in the second under the first
+call's id, and play there what Ana said in the first. A forged release would
+reach every installation. And a second implementation that refused nothing
+would have passed every vector. The author, 2026-12-22, to all four: "Yes to
+all of 6."
+
+**Cost.** Software from before this cannot restore with a host or helper from
+after it, nor the reverse, and the two do not hear each other in a group call
+of a suite 1 space. The author has a second release key to make and
+keep; once it is in use, losing either key stops updates. The first release
+that carries it is guarded by the old signature alone. A release's signatures
+grow by 16 KB.
+
+### D351. Readings from building D346 to D348
+
+**Choice.** What building these in the node settled. All are Claude's, and the
+author confirmed them on 2026-12-22.
+
+- **What says yes to a friend's host, and what is told.** `invite` takes
+  `from_afar`, and answers `through`, `could_pass_on` and `nearby`
+  ([interface.md](interface.md)).
+- **Nobody on is an error of its own**, 7, so that a window can tell waiting
+  from failing. The window does the asking again, not the service: closing it
+  stops the waiting.
+- **A host both people know.** Where the invitee's device is in session with
+  the host already, as a friend's, it asks on that session and does not open
+  another by the token, which would only end the first. The host then knows who
+  is asking, as it knows their device by its key either way
+  ([contact.md](spec/contact.md#an-invitation-used-from-far-away)).
+- **Whose hour it is.** The device whose session the invitation was used in
+  revokes the token as that session closes. The inviter's other devices cannot
+  see that session, so each revokes the token an hour after it first sees the
+  use.
+
+**Why.** [D348](#d348-an-invitation-works-from-far-away) left the interface's
+fields to be given when it was built. The others came up in its tests.
+
+**Cost.** A window that is closed no longer waits. If the inviter's device
+that was in the session goes off at once and never comes back, the token may
+outlast the use by more than an hour: by as long as the others were off.
+
+### D352. A phone's app hands over the file, not where it is
+
+**Choice.** Where the platform isolates programs, as Android does, a program
+gives Cardinal the open file itself, beside its request, and a request that
+names a path is refused
+([apps.md](spec/apps.md#files-where-programs-are-isolated)). It is so for
+`file-put`, `file-get` and the files of `propose`. Elsewhere a path does as
+before.
+
+**Replaces.** The path in those three requests, for a program that is
+isolated.
+
+**Why.** The service opened the path with its own rights. On a plain desktop a
+program can read whatever the service can, so that gave it nothing. On a phone
+Cardinal's files are kept from every other app, and an app approved for one
+calendar could have named Cardinal's own keys as the file to put there, or as
+the place to write one. An open file can only be one the app could open. This
+was found by reading, in the review of 2026-12-21, and not tried.
+[clients.md](clients.md) already asks as much of files shared from other apps.
+The author, 2026-12-22: yes.
+
+**Cost.** A program for Android passes a descriptor with its message, which
+takes a few lines of its platform's own calls. No program of anyone's is on
+Android yet.
+
+### D353. A full device that holds the only copy says where it is stuck
+
+**Choice.** There is no "remove it anyway" for a person's own file whose only
+copy is on a device that is full. The window says which files have no other
+copy, that this device keeps them until they have one, and what would give
+them one: another device of the person's with room, or a contact who stores for
+them ([clients.md](clients.md#the-same-words-everywhere)).
+
+**Why.** Someone who asks for room wants room, not to lose the photo. Moving
+it gives them both. The author, 2026-12-22: yes, "for now" being how it was
+put to them.
+
+**Cost.** Someone who does want the file gone deletes the file, which is
+another thing to find.
+
+### D354. A key change says which keys it knew
+
+**Choice.** Every space entry that carries wraps of an epoch key has a new field
+10: the first 8 bytes of the fingerprint of each encryption key its writer knew.
+An entry that starts an epoch lists one for every member who has not left,
+those it leaves out among them; an `add_member` lists one for each person it
+wraps the key for ([spaces.md](spec/spaces.md#the-keys-a-writer-knew)). A device
+that finds there a key its member has since replaced starts a new epoch
+in or before its next write, whenever it heard of the replacement itself
+([spaces.md](spec/spaces.md#a-key-its-writer-had-not-heard-was-replaced)). One
+that finds the current key there needs no new epoch for that member. Entries
+from before this have no field 10 and stay valid; for them each device goes by
+its own record, as before.
+
+**Replaces.** Each device's own record as the only word on whether a member's
+key changed since an epoch began. The record stays for who is frozen or
+contested, and for entries without the field.
+
+**Why.** Found in the trial of sub spaces, 2026-12-22, and true of every space.
+Ben loses a phone. Ana knows, and Cy does not. Cy starts an epoch, for a key that
+the lost phone holds. It reaches Ana after she heard of the loss, so by her
+record nothing had changed since, and she wrote under it: the lost phone read
+her post. The same happened where Cy had added Ben with the old key.
+
+Asking the device that started the epoch, as
+[D138](#d138-a-contest-starts-a-new-epoch-at-once-with-no-chase) does for a
+contest, was weighed first; the author asked about it. That device can be asked
+only by its own person's devices and by trusted contacts, and only while it is
+on. It would say what it knows now and not what it knew then. Each member who
+could not ask would have to start an epoch to be safe.
+
+The list is of the keys the writer *knew*, not of those it wrapped for. A list
+of the second kind shows everybody whom the writer left out, which
+[D144](#d144-a-member-locked-out-of-an-epoch-says-so-and-a-person-answers)
+weighed and refused. The author, 2026-12-22: "yes, write D354 as proposed."
+
+**It also saves epochs.** A device that heard of a new key only after the epoch
+made for it started another, since nothing said that the epoch was right
+already. In a group of ten where one key changed and everyone then wrote, that
+was up to ten epochs. It is now one where the first reaches everyone, and three
+instead of seven at the median where entries and logs arrive in any order
+(the reference node's `what_one_changed_key_costs_in_epochs`).
+
+**Cost.** Nine bytes a member in each entry that starts an epoch, beside a wrap
+of about 1.2 KB. A device whose person's software is older writes no
+list, and what it starts is judged by each device's own record, so the fault
+stays there until it is updated. A writer who lies in the list gains nothing:
+they could have handed the key on.
+
+### D355. A delete of what was deleted does nothing
+
+Accepted by the author, 2026-12-22.
+
+**Choice.** Whether a node was already deleted when somebody deletes it is told
+from what the writer's device held, as everything else about a delete is. Such
+a delete does nothing. And a restore brings back the whole of what it brings
+back: a delete beside it that knew nothing of it yields for all of it
+([state.md](spec/state.md#deletion-yields-to-concurrent-work)).
+
+**Replaces.** A text that did not say in which state a node counts as deleted.
+The program asked the state the merge had come to, so which of two ids was
+smaller decided: half the time a restore written beside a second delete kept
+the folder, marked in conflict, and lost what had been put in it meanwhile.
+
+**Why.** An outcome should not turn on chance. The second delete asked for what
+already was, and the restore asked for a change.
+
+**Cost.** A program remembers, for a node that was ever deleted and restored,
+which deletes took it. A space that was succeeded after such a pair may have
+an initial state that this rule would write otherwise.
+
+### D356. A conversation is always at the root
+
+Accepted by the author, 2026-12-22.
+
+**Choice.** The nodes no folder has a say over, a conversation in a
+relationship or a group and a group's member nodes, are always under the root.
+A `create` that puts one elsewhere puts it there all the same, and a `move` of
+one does nothing ([state.md](spec/state.md#deletion-yields-to-concurrent-work)).
+
+**Replaces.** A place that was kept, and shown to have no meaning.
+
+**Why.** It had one. A fresh start leaves behind what is in a deleted folder,
+so a conversation somebody had moved into a folder that was then deleted went
+with it, and every message. Any member who may write could end a group's talk
+that way. The other cure was one more exception where a fresh start chooses
+what comes; with this one there is nothing to except.
+
+**Cost.** None is known: no software moves these, and they are found by their
+kind. A canonical state that holds one elsewhere is refused.
+
+### D357. Whose a node is, is settled when it is made
+
+Accepted by the author, 2026-12-22.
+
+**Choice.** Field 15, which says that only its creator may change or delete a
+node, is given when the node is made. An entry with a later `set` of it is not
+accepted for state ([profiles.md](spec/profiles.md#shared-rules-normative)).
+
+**Replaces.** A later `set` that was kept as a value and changed nothing until
+the space was succeeded, and then changed whose the node was.
+
+**Why.** Any member could lock the others out of a shared folder that way, or
+open somebody's message to be changed, and nobody would see it until the space
+moved on. It could instead have been let through to do nothing. But no
+software writes one, so one that comes is a fault or an attack, and it is
+better refused as a whole than half taken.
+
+**Cost.** A folder everyone may change cannot be made one's own afterwards,
+nor a message opened to others. Someone who wants that makes a new one.
+
+### D358. Two deletes are one wish
+
+Accepted by the author, 2026-12-22.
+
+**Choice.** A delete makes no other delete yield. Two people who delete one
+message at the same time have deleted it; so have two of whom one deletes a
+folder and the other a file in it. What two people deleted at once comes back
+with one restore. Answering a message, or reading up to it, does not keep it
+from being deleted
+([state.md](spec/state.md#deletion-yields-to-concurrent-work)).
+
+**Replaces.** A delete names its node, and so counted as work on it: both
+yielded, and the thing two people wanted gone stayed, marked in conflict.
+Whether an answer or a read marker counted was not said; the program did not
+count them, and still does not.
+
+**Why.** A delete yields so that nobody loses what they were working on.
+Somebody deleting the same thing is not working on it.
+
+**Cost.** A program remembers which deletes were beside each other. In a space
+that was succeeded after two such deletes, the initial state this rule would
+write differs from the one that was written.
+
+**Further reading**, by Claude, 2026-12-22, not yet confirmed by the author.
+*Which deleted folder a file comes back with is told from where the file is
+now.* Folder P holds folder G, and G holds a file. Ann moves G into folder Q.
+Beside that, Ben, who has not seen the move, deletes P. Cy, who has, deletes Q.
+Both deletes took the file. Everybody sees it in G in Q, both deleted, so whoever restores Q
+expects G back with the file in it, and gets that. The text said only "the
+nearest above it". Read as where each delete had found the file, it was as near to P as to
+Q, and which of two ids is smaller decided whether G came back empty. The nodes
+are where they are when the restore comes in log order, as for what is beneath
+a restored node; in a successor's initial state, where they are after every entry
+([state.md](spec/state.md#deletion-yields-to-concurrent-work)).
+
+### D359. Readings from the second implementation
+
+Written by Claude, and merged with the author's yes to D355 to D358, 2026-12-22.
+
+**Choice.** A second implementation was written from this specification alone.
+Where it had to guess, the text now says. What it had to be told:
+
+- **An entry without its list of ops is malformed**, in an identity log and in
+  a space ([identity.md](spec/identity.md#entries),
+  [spaces.md](spec/spaces.md#entries-and-sealed-entries)).
+- **A flag written true or left out is malformed as 0**: `start` field 9,
+  `keep` fields 3 and 4, `set` field 4, `delete` field 2, and an
+  invitation's field 10. An op with one is an op nobody defined.
+- **A genesis names one root key and one recovery policy**, and the policy
+  neither a policy it changes nor a controller; an op allowed to no key does nothing in it; and
+  a later entry with a protocol record is malformed.
+- **Only a record in a valid entry holds a log**: a record that names a base
+  the device does not know stops it from judging only where the entry is valid
+  by the base it does know ([evolution.md](spec/evolution.md)).
+- **Nobody guards themselves**: a confirmation in the guarded log counts for
+  nothing.
+- **Fields that name a node of their space are listed**, a message's field 3
+  and a read marker's field 1, and a group checks them as a relationship does.
+- **Fields whose names are limited to 256 bytes are listed**, where acceptance
+  is decided ([profiles.md](spec/profiles.md#shared-rules-normative)).
+
+**Further readings**, 2026-12-22, from the second implementation brought up to
+the changed text. In each
+both programs already did what the text now says.
+
+- **An op a row calls malformed is an op nobody defined**: its entry is held,
+  and only a genesis is refused, for its `start`
+  ([spaces.md](spec/spaces.md#control-operations)).
+- **A genesis's root keys and recovery policies are counted as written**, a
+  second one though its proof does not hold or it is misshapen
+  ([identity.md](spec/identity.md#operations)).
+- **A node at which several deletes yielded one after another** has the number
+  of the last in log order, and a restore clears what that one took beneath it.
+  What an earlier one took stays deleted, as a file deleted before its folder
+  does.
+- **Of two restores beside each other the later in log order still does its
+  part**, though the first has cleared the node's own flag.
+- **Which deletes are one is told from the whole set**, whatever a restore knew
+  of, and only by deletes that did something and were not written beside.
+- **A delete conflict that a deleted node did not show comes back** when the
+  node does, for the deletes the restore did not know of
+  (all four: [state.md](spec/state.md#deletion-yields-to-concurrent-work)).
+- **`observed address` goes in a packet after the claim's**, for a packet that
+  holds it before the other side has checked the claim is dropped whole, the
+  claim with it ([link.md](spec/link.md#identity-binding)).
+
+**Further readings**, 2026-12-22, from the second implementation once more.
+Written by Claude, not yet confirmed by the author. In the first and the last
+the reference program was wrong, and is mended.
+
+- **What comes after a claim that holds is never early**, though the first
+  rekey is not done. The program waited for the rekey too, and over TCP it
+  closed a session with a program that does not. Two copies of it never did
+  this to each other, since each waits for the rekey before it sends anything
+  else ([link.md](spec/link.md#identity-binding)).
+- **`close` may be sent before the claims are checked**, so that a side that
+  refuses a claim can say so. The program always took it.
+- **A delete that is only a number is one of the topmost nodes that have it.**
+  Ann deletes a folder with a file in it, and the group is succeeded. Ben moves
+  the file out, restores the folder, moves the file back in, and restores the
+  folder again. With no succession the file is back, for the folder's last
+  delete took it. After one, the program had no delete of the folder to go by,
+  and the file stayed deleted. The number does not say which node the delete
+  named, but where the nodes are nearly always does: the one all the others
+  are beneath. To count the delete as one of every node with the number is as
+  short a rule, and wrong where a folder went with the one around it: that
+  delete was not of it, and without a succession its second restore brings
+  nothing back. In 46,641 histories made at random, one step after another,
+  each worked out with a succession and without, 52 differed as the program
+  was, 40 by every node, and 38 by the topmost
+  ([state.md](spec/state.md#deletion-yields-to-concurrent-work)).
+
+**Why.** Each could be read two ways, and two programs that read them
+differently part for good at the first entry that shows it. In each the
+strict reading was taken: malformed is refused, and never half works.
+
+**Cost.** Software that wrote a 0 for a flag, or an entry without its ops,
+would find it refused. None is known. A second restore after a succession can still
+differ from the same steps without one, in fewer than one of a thousand of
+those random histories: a canonical state does not keep every delete there was.
+
+### D360. A device that pairs is reached at the endpoint it names
+
+Written by Claude, and merged with the author's yes to D355 to D358, 2026-12-22.
+
+**Choice.** The device that typed the code opens the session that follows, over
+the carrier the other's endpoint names and at its port: UDP, unless that device
+listens on none. An address of all zeros there means the address its pairing
+packets came from ([contact.md](spec/contact.md#pairing)).
+
+**Replaces.** A program that named a TCP endpoint of its own and dialled TCP
+whatever it was sent, though [link.md](spec/link.md#carriers) says that
+personal devices listen only on UDP. It was written while the program listened
+on UDP only when told to, and never changed. A device built from the text
+could not be added.
+
+**Why.** An endpoint says how to reach a device, everywhere else.
+
+**Cost.** None between devices of the reference program: it listens for both
+carriers on one port, so one from before this and one from after it pair either
+way round.
+
+### D363. A direct path comes before a relay
+
+Written by Claude, 2026-12-22, and not yet confirmed by the author.
+
+**Choice.** A session on a host's relay moves to a direct path as soon as one
+validates, whichever has the lower round trip; round trips decide only between
+paths of one kind. When the direct path stops working the session goes back to
+the relay, and stays there until a direct path has answered beside it for a
+while, 30 seconds in the reference program
+([link.md](spec/link.md#paths-and-roaming)).
+
+**Replaces.** In link.md, the lowest round trip among all paths.
+[hosts.md](spec/hosts.md#relay) said already that a relay is abandoned as soon
+as a direct path validates.
+
+**Why.** A relay is lent: every byte counts against what a friend's host gives
+in a day. By round trip alone, one slow first answer on the direct path left
+two devices on the relay, for good where the host was as near as they were to
+each other. The wait keeps a direct path that comes and goes from moving the
+session to and fro, with a few seconds lost each time it goes.
+
+**Cost.** Where the way through the host is the faster one, the session takes
+the slower. A device that may duplicate real-time traffic and keeps the relay
+as its second path still sends a call through it as well.
+
+### D364. An `end` that comes before its `ring` still ends the call
+
+Written by Claude, 2026-12-22, not yet confirmed by the author.
+
+**Choice.** A device that has had an `end` for a call from a person before that
+person's `ring` for it does not ring, and counts the call as that `end` says. It
+remembers such an `end` for 45 seconds, as long as a call rings: between two
+people ([calls.md](spec/calls.md#ringing)) and in a group
+([A caller who gives up](spec/calls.md#a-caller-who-gives-up)).
+
+**Replaces.** Nothing said. An `end` for a call the device did not hold was
+ignored, and the `ring` that came after it rang for 45 seconds for a call that
+was over.
+
+**Why.** Each signal goes on a stream of its own, and streams can change
+places. A caller who hangs up at once, or whose call was answered elsewhere,
+sends the two close together. The 45 seconds are said because nothing else tells
+another program how long is enough: a `ring` later than that is for a call its
+caller has given up.
+
+**Cost.** A device remembers the calls that ended before it heard of them for
+45 seconds. The reference service keeps the last 64.
+
+### D366. A program is asked for once, and a new space asks nothing
+
+Written by Claude from the author's ruling, 2026-12-23.
+
+**Choice.** The author's:
+
+- One question for each program on each device, the first time it needs a
+  space, for all its applications at once. The answers are all of them and
+  new ones later, a choice of which, or no.
+- Starting a new space asks nothing once the program has a yes for the
+  application, a choice of which included: the space is empty and the
+  person's own. It is approved for the program as it is made.
+- Sharing a space, taking someone out of it, changing their role, handing
+  it on and proposing a message ask every time, as before.
+- The answer can be changed in Settings, from all to chosen and back, or
+  off.
+- An application the program gives later is asked for once, on its own.
+- Accepting an offered space stays one tap
+  ([D320](#d320-accepting-an-applications-space-is-one-tap-on-every-device)),
+  also where the person chose which, since accepting is choosing.
+
+Ours, to carry it:
+
+- An approval (account kind 18) covers one space, field 4 as before, or an
+  application, field 8, with field 9 where only the chosen ones are meant
+  and field 10 for the title, so that a device without a space of it can
+  name it. One with both fields 4 and 8, or neither, counts for nothing.
+  Two for one application are read as the narrower
+  ([apps.md](spec/apps.md#approvals)).
+- Off is field 6 on the application's approval alone. It stops what the
+  approvals with field 4 cover as well, by how they are read, and nobody
+  writes on those, so that on again is as it was.
+- A space can be taken from one program though the person accepted it from
+  an offer: a revoked approval with field 4 says so.
+- A program let only see, which later asks to change, is asked for once
+  more.
+- After a second no the service stops asking until the person allows the
+  program in Settings; one turned off is not asked for either. The noes
+  stay on that device. The author has not ruled on this.
+
+**Replaces.** In
+[D105](#d105-an-application-is-one-document-and-an-approval-is-for-one-space),
+a question for each space, the person picking one, and one for each new
+space.
+
+**Why.** A program with lists, chores and recipes asked again and again
+before it was of any use. The author took Android's permissions at install
+time as the model, and said of the aim: "The general "rule" I don't really
+want to call it that. Is that we want this to be a pain free and smooth as
+we can make it while still giving people the control they need to protect
+their data. But if we can. we act as if we are whistling past the
+graveyard. Careless and carefree. We aren't we are locking down what we can
+and trusting where we can't. But we are trying to make it look easy."
+
+The program to fear says it keeps recipes only to read the ones there are
+and send them somewhere. So the question says how many there are already,
+and choosing which matters only then. Where there are none, yes and no are
+enough. Nor is a new space a way in: it holds only what the program puts
+there.
+
+**Cost.**
+
+- A yes to all covers what the person does not have yet, including what
+  others share with them later and they accept.
+- A program with a yes can fill the person's list with empty spaces.
+- Where the person chose which, a space started on one of their devices is
+  not the program's on another until they choose it there.
+- A program that alters its document has a new application, and so a new
+  question, each time.
+- An approval with field 4 from before this keeps its space, and the person
+  is asked the one question once. Software from before this does not read
+  an approval with field 8.
+- Settings have more to show: for each program and device, its applications
+  and, for each, all or which.
+
+### D367. A program asks to delete or leave one of its spaces
+
+Written by Claude from the author's ruling, 2026-12-23.
+
+**Choice.** The author's:
+
+- It works like sharing: the program asks, and Cardinal shows the question,
+  so no program can delete the person's things by itself.
+- Where only the person is in it, the question is of deleting it, and the
+  answer is one tap.
+- Where others are in it, the question is of leaving it, and says that the
+  others keep it. An owner first chooses who looks after it, as when they
+  leave a group
+  ([D89](#d89-someone-looks-after-a-group-its-owner-leaves)).
+- A shared space cannot be deleted for everyone, since the others have
+  copies.
+
+Ours, to carry it:
+
+- Request 17, `leave`, for any space the program may see, not only one it may
+  change: a reader leaves too, and a program let only see is trusted with no
+  more by asking ([apps.md](spec/apps.md#the-application-interface)).
+- The service says which of the two questions it is. A program that means to
+  delete and whose space has others in it gets the question of leaving.
+- The question carries what leaving a group asks, in the same fields and by
+  the same rules, and the answer takes what `app-leave` takes
+  ([interface.md](interface.md)). There is no second way to leave.
+- Event 4 of `watch`, `gone`, says that a space is no longer the program's to
+  see, whatever took it away, so that an open list closes on every device.
+  Where the space was succeeded it names the one in its place. Until now a
+  program was told nothing, and had to find it missing from `spaces`. It is
+  sent only to a program that asks for it in `watch`: the first program with
+  lists takes any event of a space for a change of it, reads the space again,
+  is refused, and says that Cardinal has stopped.
+- At a succession `gone` is sent first, and then `changed` for the space in
+  its place. The other way round, a program that listed its spaces between
+  the two saw an open list vanish, and had to wait in case a second event
+  would explain it.
+- A program that was not running then finds in `spaces` which spaces each one
+  came in place of (`was`), over several successions, by the handles it had.
+  Otherwise what it keeps for a list, such as the look the person picked, is
+  lost with the old handle. It is told only of spaces it had before they were
+  succeeded: a program let in later does not learn that a list has a past.
+  Whether it had one is read from its approvals and from when the account
+  followed the successor. Where that does not show it, as where the person
+  has narrowed the program's approval since, nothing is said, and the look is
+  lost as before.
+- `hello` lists the requests the service takes. A program could find out only
+  by sending one and looking for the error. The service's version would have
+  told it too, but every program would then keep a table of versions.
+- The question of deleting says that the devices keep a hidden copy. The
+  words first agreed were "It will be gone from all your devices", and that
+  is not so, as below. The author has not ruled on the new words.
+- It is asked every time, as sharing is, and nothing counts the noes: a
+  person who said no twice and later wants the list gone would otherwise
+  press a button that does nothing. A program that pesters is turned off in
+  Settings.
+
+**What deleting does.** It is `leave`, as for a group. The person's devices
+get it when they next meet, and from then no program shows the space, and no
+window but the list of what takes room, where it has no name. But each of them goes on holding what it held, sealed entries, keys
+and files alike: the last value of a file is still
+[live](spec/blobs.md#retention), so nothing makes room by dropping it for
+that. Whatever stores for the person, a host of theirs or a contact's
+device, is told to let go only of what those devices no longer hold, and so
+keeps its sealed copy too. Someone who was in the space before, and left or
+was left out, has what they had.
+
+**Why.** The author tried a program that keeps lists and could not find how
+to delete one. A program could start, share and hand on, and nothing let it
+end what it had started; leaving was in Cardinal's settings alone.
+
+**Cost.**
+
+- Deleting frees no room. To free it for good, the person's devices would
+  have to agree that the space is done, or one that had been off would give
+  it back to the rest; and they would have to wait some days first, so that a
+  stolen device cannot destroy what the others hold. That is a rule of its
+  own, not made here. The days it waited would be an undo as well.
+- There is no undo in any window. The base would let an owner who left add
+  themselves again, as `group-rejoin` does for a group; nothing asks for it
+  for an application's space yet.
+- A space that ended with nothing in its place, kept to read, cannot be left,
+  since nothing more is written in it, and so stays listed.
+- A program from before this is not told, and finds the space missing the
+  next time it asks, as it does now.
+
+### D368. A copy of a space, or of one thing in it, theirs to keep
+
+Written by Claude from the author's ruling, 2026-12-23.
+
+**Choice.** The author's:
+
+- Sharing has two choices, in plain words: "Share this list: you both see
+  every change from now on", and "Send a copy: theirs to keep. Changes either
+  of you makes later stay your own". Then who.
+- A copy arrives as a message in the conversation, "A copy of Recipes, 24
+  recipes", with "Keep it", which makes it the reader's own. It works like
+  sending a photo: there is nothing to join or leave.
+- It holds what is there at that moment, photos included, and not what was
+  deleted, earlier versions, or who changed what. Fields that name members
+  are left out.
+- One thing can be sent the same way. Kept, it goes with those the reader
+  has, and they are asked which list only where they have several.
+- It works for every application.
+- Left out on purpose: updates that go one way, choosing what goes in, and
+  merging a copy back.
+
+Ours, to carry it:
+
+- The service makes the copy, sends it and keeps it, in one form for every
+  application ([copies.md](basics/copies.md)). The other way was for the
+  program to write a file and propose the message
+  ([D318](#d318-a-program-proposes-a-post-the-person-picks-where)): then
+  each program would have its own form and its own faults, the reader would
+  need the program before they could keep anything, and it would have to be
+  trusted with checking what a stranger's program wrote.
+- It is a [Basic](basics/README.md) and not part of the base. No device needs
+  it to be complete, and one without it shows the message's text.
+- The question a `share` asks carries both choices, so a program with a share
+  button has copies without a change. `send-copy`, request 18, is for one
+  thing, and for a program that may not share. A copy sent in answer to a
+  `share` is not told to the program.
+- Any member may copy what they can read, as they could by hand. A copy to a
+  group is one message, and each reader keeps their own.
+- The photos travel inside the copy as one file, not as references beside it.
+  One reference is then fetched, kept and let go as any attachment, and a
+  copy cannot name content its sender does not hand over.
+- Things that are their author's alone, such as comments and votes, are left
+  out. Kept, a comment of Bo's would stand as the reader's.
+- A thing goes only with others of the same application document. One made
+  by a newer version of a program is kept in a space of its own, since
+  nothing says that a field means the same in both.
+- A list the reader shares with others is one of theirs, and may be the only
+  one. The thing is then added where those others see it, and the window names
+  the list on the button.
+- A copy that breaks any rule is not kept at all, not even the good part.
+- A program that asks while the person has nobody to send to is answered
+  `nobody`, so that its button does not seem broken. That tells a program one
+  thing about the person's contacts, that there are none, and a program could
+  tell it already, since the answer came at once and without a question. It is
+  a field beside `sent`, not an error, so a program from before reads a no.
+  The way that tells nothing is to put up the question all the same, saying
+  that there is nobody yet, and to answer no when it is closed.
+- That one was kept, and where, is noted in the journal, so the other devices
+  show it, and keeping it again does nothing while it is there.
+- `nodes` gives nodes in the order they were made, as `basic-nodes` does. All
+  of a kept copy is made at one moment, and only that order says what came
+  first.
+
+**Why.** The author wants to give his sister a collection of recipes without
+going on sending her every new one, and sharing was the only way to give
+anyone anything.
+
+**Cost.**
+
+- The photos are stored again for the message, and again when it is kept.
+  Nothing is stored once for two spaces, so that each can be left or deleted
+  by itself. The message's are let go when it is deleted, as an attachment's.
+- Until it is kept, a device that does not fetch everything holds none of the
+  photos, and "Keep it" needs one of the sender's devices, or another that
+  has them, in touch.
+- Two of the reader's devices that both keep it before they meet make two, or
+  add the thing twice. Neither can know that the other's was not changed
+  since, so neither is removed.
+- The sender is not told whether it was kept, and cannot take back what was.
+- A reader whose program is another version than the sender's keeps a list
+  their program does not show, until they have one that does.
+- A comment's words are lost to the copy where an application keeps them as
+  their author's alone.
+
+### D369. A deleted space is erased after a wait
+
+Written by Claude from the author's rulings, 2026-12-23.
+
+**Choice.** The author's:
+
+- Deleting a list takes it off every screen at once. For some days it is under
+  "Recently deleted" in Cardinal's settings, where it can be brought back. His
+  implementation keeps it 30 days. After that his devices erase it, and
+  whoever stores for him is told to let their copy go.
+- The days are also protection: whoever steals the phone and deletes
+  everything gives him a month to notice.
+- Each device keeps it for that long from when it discovered the deletion:
+  "There is no other way to "prove" it has been long enough. Scare quotes
+  because even local clocks can be tampered with, but it is at least a best
+  faith effort."
+- One look at the clock counts for up to a week, for deleted lists, old
+  versions and what is stored for others alike. At a day, as first built, a
+  laptop opened once a week took 30 weeks to erase a list; now it takes about
+  five.
+- A device that has erased it never takes it back from one that was off.
+- "Erase now" needs the recovery words, so that a stolen phone cannot do it.
+- The same for a list he leaves while others stay, whose copies stay, and for
+  one he was taken out of, which until now could not be cleared away.
+- It does not reach copies held by people who were in the list, or backups
+  made outside Cardinal. The question is "Delete Shopping list? You can bring
+  it back for 30 days."
+
+Ours, to carry it ([spaces.md](spec/spaces.md#deleting-a-space)):
+
+- The deletion is one node in the account, of a new kind, 23. All of a
+  person's devices read it there, and one deletion is one write.
+- Where only the person is in the space, no `leave` is written, and bringing
+  it back is deleting that node. The other way was to leave at once and join
+  again: two spaces to write in, half done after a crash, half kept after a
+  review, and impossible for someone left alone in a space they do not own.
+  What it costs is that windows and programs must hide a space that nothing
+  in the space itself says is gone, so it is hidden where the service decides
+  what the person is in, and not in each window.
+- Where others are in it the `leave` is written at once, since they should
+  know, and bringing back is adding oneself again, which only an owner or
+  admin can. The question says beforehand which it is.
+- A deletion stands only while the person is not in the space with others. So
+  a list shared on the laptop while the phone deleted it is there again: too
+  little is erased, never too much.
+- The wait is at least 7 days in any software. Shorter, and a person away for
+  a week finds everything gone. The specification gives no other number.
+- After the clock jumps by more than a day, or back, nothing is erased until
+  it has gone on steadily for half an hour, and a clock set right before then
+  leaves nothing behind. A week can be the whole of a wait: another program
+  may keep a deleted space for 7 days, and a person may keep old versions, or
+  what they store for a contact, for a single one. A computer whose clock is
+  wrong until the network has set it would otherwise erase at its first look.
+- The days begin again while a review of the account waits, or while the
+  identity is contested. A thief's deletion that another device had already
+  built on counts, and would otherwise run out while its owner is still
+  dealing with the loss.
+- "Erase now" is a signature by the root key over that one deletion. The other
+  devices check it, so changed software on a stolen phone cannot make it up.
+- The deletion names the offers of the space there were. An offer it does not
+  name is new, whatever the clocks say, and so someone can add the person
+  again.
+- It is for applications' spaces alone. A deletion of anything else stands
+  for nothing.
+- A program may ask it of a list that ended for the person too, which
+  otherwise stayed in the program for good. The question fits: "Delete
+  Shopping list? It ended for you, and this deletes what you kept to read.
+  You can bring it back for 30 days."
+- Someone who left a space that had gone on in a successor, and is added to
+  that again, is asked, as they are where it had not
+  ([spaces.md](spec/spaces.md#holding-a-space)). A device of theirs that
+  followed used to take having been in the first space for a yes to the
+  second, and let them straight in. This holds for groups too. Once they say
+  yes the space is theirs like any other, whatever was deleted before.
+- While a list is deleted it cannot be renamed, shared or sent as a copy, nor
+  can a copy be kept in it, and a question about it that waited is answered
+  no: a late yes would otherwise share a list from under its deletion. It
+  keeps its name ([D370](#d370-the-persons-own-name-for-a-space)), in the
+  list of what was deleted and when it is brought back. One that went on in a
+  successor meanwhile comes back in its place, and programs are told so.
+- A window that asks before it deletes learns from the service what the
+  question must say: whether it is deleted or left, whether it ended, for how
+  many days it can be brought back, and who else would have to add the person
+  again. These are fields of one record, *leaving*, on the question and on
+  the list of who is in the space, so no window reads them out of a sentence
+  or keeps the number 30 for itself ([interface.md](interface.md)).
+
+**Why.** [D367](#d367-a-program-asks-to-delete-or-leave-one-of-its-spaces) let
+a program ask to delete a list, and nothing was deleted: every device kept a
+sealed copy with its keys and photos, and so did whoever stored for the
+person. It freed no room, and the question had to say so.
+
+**Replaces.** In D367, what deleting does, the words of the question, that
+there is no undo, and that a space that ended cannot be left.
+
+**Cost.**
+
+- Days left differ from device to device, and a window shows this device's.
+- A device that is seldom on takes longer: of the time it was off it counts a
+  week at most each time. One that is opened less than once a day, and never
+  for half an hour, erases nothing. Neither shows anything of the list
+  meanwhile.
+- A clock that jumps ahead wrongly, and stays so for half an hour, adds up to
+  a week each time. That shortens a wait of 30 days by up to a week, and can
+  end one of a week or less.
+- A device that is late can bring back a list the others erased. They take it
+  again from there, without what that device did not hold.
+- A host that stores for the person keeps what it was told to let go for the
+  days its grant says, after "erase now" too, since a thief could otherwise
+  destroy the last copy through it. A host never in touch again keeps it.
+- A list left by someone who was neither owner nor admin does not come back
+  with one tap: one of the others has to add them. One they were taken out of
+  comes back to read, not to be in.
+- The name of the list stays in the account's log, sealed, which only the
+  person's devices read, and its id in the deletion. Where the person had
+  offered the list to a contact, the offer, with the name, stays in the space
+  the two share.
+- A person who has lost their recovery words waits the days out.
+- Software from before this does not read the deletion, and goes on showing a
+  list only its person is in.
+
+**Groups and conversations.** The same rule would serve a group that was left:
+it has a `leave`, and bringing it back is `group-rejoin`. It is not made here.
+A group has a folder in the person's files, with things kept on one device
+alone that exist nowhere else, and [seen](spec/profiles.md#people-seen)
+records that point to it; what becomes of those is to be asked first. A
+conversation is not a space one leaves: it goes with the contact, and what
+deleting a contact means is a question of its own.
+
+### D370. The person's own name for a space
+
+Written by Claude from the author's ruling, 2026-12-23.
+
+**Choice.** The author's:
+
+- A program can change the name the person sees for a list.
+- Only the person sees the new name. The others in it keep theirs.
+
+Ours, to carry it:
+
+- Request 19, `rename`, sets the name the account keeps for the space
+  ([profiles.md](spec/profiles.md#account), kind 2, field 2), so it is the
+  same on all the person's devices and in all their programs and windows. The
+  person's own window has `app-rename`, for what no program here shows.
+- Nobody is asked. It is the person's alone, shows at once, and is changed
+  back as easily.
+- It needs the person's yes to change their things, not only to see them. When
+  a program asks to send a copy or to leave, the person goes by the name, and
+  one that may only see could otherwise give a list the name of another first.
+  It does not need the right to write in the space, so a reader renames what is
+  shared with them.
+- 1 to 120 characters on one line, as a copy's name. An empty one is refused:
+  the name it was offered by is not kept beside the person's, so there is
+  nothing for empty to mean.
+- The event `changed` carries the name and is sent when it changes, so no new
+  event is needed. A program from before this reads the space again and finds
+  nothing new, and one that lists its spaces again shows the name.
+- Two devices that name it at once end with the later name, by their clocks. A
+  rename on a device that had not yet followed a successor holds for the
+  successor.
+- A question that waits, to share or to send a copy, shows the name as it is
+  then.
+- Someone who left and is added again is offered the space by the newest
+  offer's name, since an older offer may now have another.
+
+**What others see.** Not quite nothing. Someone added after a rename is offered
+the space by the person's name for it, as before this: an application's space
+has no name of its own that all its members see. A copy goes by that name too.
+"For Bo's surprise party" would so reach Bo, if the person shared it with him.
+The window says so where it renames.
+
+**Why.** The author found that lists cannot be renamed. Copies make names that
+are alike more common.
+
+**Cost.**
+
+- Whoever leaves a space and is added again finds it by the name it is then
+  offered by. Their own went with the account's record of it.
+- A new space may still be started with a longer name, which can then only be
+  changed to a shorter one.
+- Between a clock that is wrong and one that is right, two names given at once
+  may end as the earlier. The next rename stands whatever the clocks say.
+
+### D371. A person's own picture
+
+Written by Claude from the author's ruling, 2026-12-23.
+
+**Choice.** The author's:
+
+- A person chooses their picture once, beside their name in Settings, and all
+  their contacts get it.
+- Only their contacts see it. It goes into the private space shared with each
+  one, apart, so that none learns who the others are.
+- Someone who picked their own picture for the person goes on seeing that one.
+  Otherwise they see the person's.
+- Changing it replaces the old one for everyone. Contacts may still have
+  copies of the old one.
+- One picture for everyone, in this version. In a group it is shown only to
+  members who are contacts already.
+
+Ours, to carry it ([card.md](basics/card.md)):
+
+- **The name goes with it.** A changed name did not reach people who were
+  contacts already: tried on the software before this, a contact still saw
+  the old one after a new message. The card carries both. The name is shown
+  as theirs, never over the person's own name for them, and the same-name
+  warning looks at it as at any other.
+- **The service takes out what a photo hides**, and does not trust the window
+  to. It writes the file again with only the parts that draw it. Whoever gets
+  one refuses a file with anything else in it, so a faulty sender is noticed
+  and a clever one gains nothing.
+- **JPEG and PNG, at most 512 pixels a side, 16 KiB.** Every picture is filled
+  up to 16 KiB, so that a stored piece tells nothing by its size. With 200
+  contacts that is about 3 MB on the person's own devices.
+- **A photo with a note to turn it is refused**, not turned: the service does
+  not decode pictures, and without its note the photo would lie on its side.
+  Windows turn it first.
+- **One contact at a time**, 5 to 25 seconds apart, in random order. With 200
+  contacts it takes about 50 minutes for all of them.
+- **A relationship is given the card when it lacks it.** Nothing lists who
+  got it, so a later contact, one whose space moved, and one a device could
+  not finish with are the same case.
+- **Two devices that choose at once** end with the later choice, by their
+  clocks. A choice is always later than the one it was made over, so a wrong
+  clock cannot make a new picture lose to the one it replaced.
+- **Who gets none:** someone refused, a persona's contacts, the space of a
+  recovery, and anyone invited by a name the person never went by. A picture
+  must not join two identities that are meant to be apart, and the last of
+  these is the one way to be someone else to a contact without a persona.
+- **Making a contact's picture one's own** was there already: a copy in the
+  account, which no longer changes.
+- A contact who changes name or picture every second is followed at most once
+  a minute.
+- Request 245, `my-picture`. No application is given a picture. A program
+  sees the new name where it saw the old one.
+
+**Changed in the base.** One value: the journal's note of a name someone gave
+themselves can say that it came in what they wrote in the space the two
+share ([profiles.md](spec/profiles.md#journal)). Software from before does not
+know the value and passes over the note, so on a device not yet updated the
+name is missing among the ones they gave themselves before.
+
+**Why.** The author looked for the place to set his own picture, and there was
+none. A person had a picture only where a contact had picked one for them.
+
+**Cost.**
+
+- The picture is stored once for each contact, and each change is a write in
+  each of those spaces.
+- An always-on device that stores the sealed spaces of several of the person's
+  contacts sees one of them after another grow by a piece of the same size,
+  and may guess that one person writes in all of them. It learns as much from
+  who connects to it. The pauses hide it from whoever sees only the network,
+  not from that device.
+- Someone refused keeps what they had, and nothing says that it is old.
+- Someone invited by a name the person never set as their own gets no card
+  later either, also where nothing was meant by it. The person's picture and
+  new name do not reach them.
+- A picture of 16 KiB is not for printing.
+- After a recovery by guardians the person's own picture may not be fetched
+  again, and they choose it anew. Their contacts go on seeing it.
+- A contact with software from before this sees neither the picture nor the
+  new name.
+
+### D372. Cardinal opens an application's space itself
+
+Written by Claude from the author's ruling, 2026-12-23.
+
+**Choice.** The author's:
+
+- Cardinal opens lists, recipes and the like itself. Someone who has only
+  Cardinal taps Join and is looking at a recipe, and is asked nothing about
+  programs. The separate program for lists goes away, and the lists people have
+  go on.
+- An application has two parts, a specification and an implementation. The
+  document is the application, and Cardinal's drawing is one implementation of it.
+  A program approved for the same space works on it at the same time.
+- They stand under *Apps*. What friends chose to offer comes under the same
+  heading later. Publishers wait.
+- "Only the owner can change the look for everyone." So the look a shared list
+  starts with for its members is the owner's to set, and each person still picks
+  another for their own screens.
+
+Ours, to carry it:
+
+- The person's window speaks the application interface, over a connection of its
+  own interface (`app-window`), as a program that has every space and
+  needs no approval ([apps.md](spec/apps.md#the-persons-own-window)). The other way
+  was to give the person's interface the same requests again. Two of each
+  would drift, and a window might then write what no program may.
+- The window works by the document each space holds, not by a list of those it
+  knows. So it opens one made tomorrow by someone else.
+- Its handles are the starts of the ids. A program's hide who a member is; a
+  person's window knows, and has to show the same face as in a conversation.
+- How a space appears is a [look](basics/looks.md), a node beside the document node
+  of a kind named by hash, made with the space. It is a
+  [Basic](basics/README.md). The base does not change, and a device that knows
+  nothing of looks keeps them.
+- Whoever reads a space holds to that, not whoever writes in it: another
+  person's software may be altered. A look is author-owned, which every device
+  enforces already, so nobody can change the owner's; that alone lets anyone add
+  one beside it, so the reader counts only one the space's owner made
+  ([looks.md](basics/looks.md#where-it-lives)).
+- A space handed on keeps its look: whoever makes the successor writes it again
+  as their own there. One whose owner left keeps their last. Where the space
+  names no owner, it is that of whoever started it.
+- A look travels in the base encoding, with a number for each of its words, and
+  not as the JSON it is written in.
+- The service checks a look where one is given to it and where it gives one out,
+  by the same code the windows draw by. A window that has its own is told of a
+  broken one like any other.
+- `look` answers a program too. It is nothing a program could not have worked out
+  from the space, but for the look, and one that can draw may.
+- A copy of a whole space takes its look along, as a field old software passes
+  over ([copies.md](basics/copies.md)).
+- The three applications there were keep their look inside their document's own
+  kind, since a document that changed would be another application and nobody's
+  lists would be in it. The service reads and writes it there, and so does the
+  program for lists, so both may have one list open.
+- Software may bring applications and looks along. The specification names none.
+
+**Not decided**, and nothing here rests on an answer: making a new application
+with a model's help; the shelf of what friends offer. A member with a look they
+made has it on their own screens. Offering it to the owner is not built.
+
+**Why.** The author's words: "the Android experience but built around you and
+your network, not the play store, and with all the apps interoperable because they
+all run on top of Cardinal." Until now nothing shared could be seen without the
+program it was made in, so sharing a cookbook meant asking a sister to install
+one.
+
+**Cost.**
+
+- Every window has to draw looks, and carries the typefaces they use. One that
+  does not yet says that the space needs a program, as before.
+- A window sees every application's space, that of a program which would
+  rather it did not included. It always could: the service is the person's.
+- A ready arrangement knows only the fields' types and names. A calendar's space
+  opens as a plain list of its events.
+- In the three applications from before, a look is a thing like any other, which
+  a member who may write can change. Their change does not count, and neither
+  does the look they wrote over until its owner sets one again: an earlier one of
+  the owner's does, or the window's own. A program for lists from before this
+  still takes the newest, whoever made it.
+- A space handed on by software from before this loses its look for everyone,
+  until its new owner gives it one.
+- A person who has a program for lists on a device sees them in two places
+  until it is removed.
+
+### D373. Patterns ticked off row by row, and pages brought in with an AI's help
+
+Written by Claude from the author's ruling, 2026-12-23.
+
+**Choice.** The author's:
+
+- An application for knitting and crochet patterns, in which each row is checked
+  off as it is done, at the same place on a tablet and a phone.
+- A clean way for an AI to help with bringing patterns in: something exported that
+  is given to an AI, and its answer imported, with the pictures. The same serves
+  a recipe card.
+- A pattern has sections, each with its rows, each checked off when done. A body
+  that has no number of rows goes round: after its last row comes its first again,
+  until the person checks the section done.
+
+Ours, to carry it:
+
+- **The AI copies, and Cardinal counts.** An AI gives a repeat once, with how
+  often. Cardinal writes it out, so rows 5 to 10 three times are 18 rows, each with
+  which time it is. Where stitch patterns stand side by side, the AI copies
+  each one and the order they stand in, and Cardinal works out what each does in
+  Row 13. In a trial a small model got words right and counts wrong.
+- A repeat of known length is written out and does not go round. Its rows can then
+  be seen ahead, a repeat inside a repeat is no riddle, and what comes after stands
+  in its place.
+- What has no known length is there once, and going round is one tap, the same one
+  as for any row. How often it will be is told from the gauge the page gives, and
+  shown as *about*.
+- The form of the answer is plain lines, and not JSON. A pattern is full of quotes
+  and brackets, an answer is often cut off, and a person may want to read it.
+- The text to copy is made from the application's document. What an import
+  may do with an application is told by the names of its fields, so any
+  application has it, and no document has to change
+  ([import.md](basics/import.md#the-text-to-copy)).
+- Cardinal has no AI and asks none. The person carries the text over and
+  the answer back.
+- The pages are kept with the pattern, cleaned as a photo is, and each row
+  names its page. A chart is not read out: the row says which line, and the page
+  is one tap away.
+- An abbreviation that the page explains nowhere is given its usual meaning,
+  marked "not in the pattern".
+- What does not add up is shown, and never keeps anybody out. A count of stitches
+  says nothing where it does not know a word.
+- Looks got three words that any application may use: a box that ticks
+  wherever it is tapped, what more it does (one back, I am here, on past
+  a round), and a line that opens what is behind it. Going round, and being
+  done with the last part, belong to the window and hold in every look.
+- The base and the wire do not change.
+
+**Why.** Patterns are bought as PDFs, and followed for weeks on a phone and a
+tablet. What they leave to the knitter is written out by hand: which row of each
+stitch pattern comes in this row. That is a table a program can make, and it is
+what the page does not have.
+
+**Cost.**
+
+- What an AI misreads is in the pattern until somebody sees it. The checks find a
+  row left out and a count that does not fit, and not a k2 that should be a k3. So
+  the page is beside every row.
+- Bringing one in takes two copies and two pastes, and an AI of the person's own.
+- The pages go to that AI's maker. Cardinal can say so, and no more.
+- A row that goes round says how often it was done, and not that it is done now. So
+  a program has to look at all of them to know which comes next. In exchange one tap
+  writes one thing, and a round that two devices end while apart is ended once.
+- *Recipes* has no place for the pages it was made from, but as its picture. Its
+  document stays as it is, since another would be another application.
+- Stitches are counted for the English words of knitting alone.
+
+### D374. Of a lost device the person is asked whether somebody else could have used it
+
+Written by Claude from the author's ruling, 2026-12-24.
+
+**Choice.** The author's:
+
+- Whoever removes a device as lost or stolen is first asked: "Could somebody
+  else have used it?" After a no, there is no review. It is reasonable to ask.
+- One button keeps everything, where more than one review waits.
+- What a lost phone wrote is collected from the contacts' devices before it is
+  removed.
+
+Ours, to carry it:
+
+- The answers are "No, nobody else could have used it" and "Yes, or I'm not
+  sure", each with what follows under it. The answer itself is written out, so
+  that nobody picks it lightly. None is chosen beforehand, and closing removes
+  nothing.
+- **A no is the way of a device no longer used.** The service fetches what the
+  device wrote, vouches for it, and removes the device. It is cut off then as any
+  removed device is, also while it is on and unlocked. The base has no third way,
+  and the interface no new field: only "Yes, or I'm not sure" is sent as `lost`.
+- **What it wrote is collected first**, from the person's own devices, for 10
+  seconds at most, and from those of contacts and group members, for 5 at most, all
+  at once. This is done only of a device nobody else could have used, or one no
+  longer used. Of one somebody might have used nothing is collected, and it is
+  removed at once.
+- **What arrives only later is still asked about.** A message that only a friend's
+  device had when the phone was removed is set aside when it comes, and one
+  review waits. Whoever has the phone could still write under old parents, so
+  what comes after the removal is never kept by itself
+  ([D347](#d347-three-gaps-after-a-lost-phone)). The author was
+  told that with a no "nothing is set aside": that is true only of what had
+  arrived, and the words say so.
+- **A no keeps for good.** If somebody had used the phone after all, what they wrote
+  is kept too, and a group they handed on is gone. No review undoes that.
+- **After a no, the person is still told whom they guard**
+  ([D247](#d247-after-a-loss-software-tells-the-person-whom-they-guard)). The
+  service notes that only of a device removed as `lost`, so the window says it
+  itself, from what `guarding` lists. What the phone changed in groups
+  is not listed after a no, to undo or to answer: it stands as the person's own.
+- **Keep everything** is asked once more, since a `keep` cannot be taken back. It
+  sends one `review-keep` for each space, as the single buttons do. What was
+  marked as not the person's stays left out. A hand-on of a group is not among it:
+  that has a yes of its own.
+
+**Why.** A lost phone is often locked, and nobody ever opens it. Until now its
+owner was sent through a review of every conversation, list and file to say each
+time that it was them, for a thief who was never there. Only they can know
+whether somebody could have opened it, and they know it at that moment.
+
+**Cost.**
+
+- One question more for whoever did have a phone stolen.
+- A removal can take up to 10 seconds, and the window says that it goes on.
+- A no that is wrong cannot be repaired by a review. The words "for good" and the
+  help line are all that stands against it. That line asks for a phone that was
+  locked when it went missing: one taken while it was open could have been used,
+  whatever its lock.
+- One press can now say yes to what was never looked at. The reviews stay below
+  the button, and the question before it says that it cannot be taken back.
+- Somebody who said no and learns better later can only delete messages, and
+  change back what was changed, by hand.
+
+### D376. A computer set to stay on does
+
+Written by Claude from the author's ruling, 2026-12-24.
+
+**Choice.** The author's: "Starts before anyone signs in" also has Cardinal
+start with the computer, and go on when its person logs out. Until now it only
+moved the secrets out of the keyring, and on Linux the service still stopped at
+logout. A computer set to stay on says it when its Cardinal would stop, with a
+button that puts it right. An ordinary laptop is told nothing. That the secrets
+then lie in files is said as before.
+
+Ours, to carry it:
+
+- **How.** On Linux the service is one of the person's login. systemd keeps such
+  services running after a logout, and starts them with the computer, where the
+  login *lingers*. A login may ask that for itself, without an administrator, on
+  Ubuntu and most others. The service asks it.
+- **Refused, nothing is changed.** The switch stays off, and the words give the
+  one command an administrator types. Otherwise the secrets would lie in files,
+  and Cardinal would stop at logout all the same.
+- **Off undoes only what on did.** The service notes that it turned lingering on
+  where it was off before. Where it was on already, it stays on, and the person is
+  told so. Uninstalling does the same. An update leaves the switch as the person
+  last set it, on or off, and so does going back to the version before.
+- **Set to stay on** is what its person said of it: that it is a host, or that it
+  starts before anyone signs in. That it helps others, stores for them or keeps
+  mail does not count, for a laptop on its charger is picked for that too.
+- **The button asks first** where it would move the secrets into files. Of a
+  computer whose switch is on already it asks nothing.
+- **Only the installed service** does this. One started by hand, by a window or by
+  the system itself does not start by its login, so there the switch is about the
+  secrets alone, as before.
+
+**Why.** Someone who turned the switch on had said what they wanted, and did not
+get it. The rest was a command in a manual. A computer at home that several
+people log in to was no longer there for each of them once they logged out.
+
+**Cost.**
+
+- Lingering is of the whole login: other programs of that person's that run as
+  services go on after a logout too.
+- If another program comes to need it after Cardinal turned it on, turning
+  Cardinal's switch off takes it from that program, for nothing says who needs it.
+- A computer that only stores for a friend, and was set to neither, is not told
+  that it stops at logout.
+- Windows and Android are as they were.
+
+### D380. A folder of patterns or recipes brought in at once, with an agent's help
+
+Written by Claude from the author's ruling, 2026-12-24.
+
+**Choice.** The author's:
+
+- An agent is pointed at a folder of patterns, and the folder it makes is brought
+  in as a whole. The same for recipes.
+- It has to work with an agent that runs on the person's own computer, so that a
+  pattern somebody bought never leaves the house.
+
+Ours, to carry it ([basics/import.md](basics/import.md#a-folder-at-once)):
+
+- **The work is cut into small steps by a program**, and each step is checked
+  before the next is given. The agent runs one command again and again, and does what
+  it says. No step needs anything from the one before.
+- **The rows of a part have a simpler form**, one row to a line, as patterns write
+  them. A program makes the form of a single import of it, and there is only one
+  way in.
+- **The text of a PDF is held against what was copied.** That finds the mistake
+  an eye does not.
+- **A page that is only a picture is typed up first**, and read a second time by
+  something else. Where the two differ, the line is looked at again, and what stays
+  open is told. That one page be typed up before it is worked from is the author's.
+- **Nothing is asked for ever.** A file that comes back unchanged means: the page
+  says it so. After three rounds the rest goes to the person, marked.
+- **What was made at home stays there.** The command starts no programs but the
+  one that draws PDFs and one that reads print, needs no network, and names no model.
+- **An improved one changes words only**, and only where no tick, place or note is
+  lost. Otherwise it is kept beside the old one, or not at all.
+- The folder is a stranger's: no links, no paths out of it, limits on all of it.
+
+**Why.** One at a time is a pleasure for one pattern and a chore for forty. A
+strong model can do forty in one go; one that runs at home forgets the first half
+by the second, or makes up what it cannot see. Small steps with a check after each
+serve both.
+
+**Cost.**
+
+- Many short steps take longer than one long answer.
+- The check knows English knitting words. For other languages and for crochet it
+  counts no stitches, and still holds the words against the page.
+- A photo is made clearer by a program and read twice before anything is made of it,
+  which takes time. Where both readers make the same mistake, nobody is told.
+- Two readings by one agent are worth less than two readers: an agent that keeps all
+  it did in mind sees its first reading while it types the second.
+- The folder holds each page twice, small for the agent and large to keep.
+
+### D381. What belongs in Basics
+
+Written by Claude from the author's ruling, 2026-12-24.
+
+**Choice.** The author's:
+
+- Basics are for what has to work between people whose software comes from
+  different makers, beyond how identity and data interchange work. They are meant
+  as useful replacements for the big silos that have "effective monopolies on
+  ordinary people's ability to participate in the digital town square": calendars,
+  video calls, mail, and one day light social media, buying and selling, live
+  streams, video, books, news.
+- The rules by which people build lists of their own and share them are in Basics.
+  A single list is not.
+- Not "personal applications that could have a 1000 non-interoperating formats
+  without bothering anyone". Those he finds useful are kept apart.
+- What is not begun is "all far future after the base has settled": each a large
+  project in its own right, for when more people ask for it, and preferably
+  when there are people to maintain it.
+
+Ours, to carry it:
+
+- [looks.md](basics/looks.md) says in full what each word means, where it may stand,
+  the ready arrangements, how things are ordered, and what a tick writes. Until now
+  it sent the reader to a file of the reference implementation, so nobody could
+  have drawn somebody else's list from the specification alone. Nothing changed its
+  meaning: the text was checked against the code that draws: a second check of looks and
+  a second set of rules for ticks, written from the text, agree with it on
+  60,000 looks with something changed in them and 4,000 ticks.
+- Going round, being done together, the field `order`, and what a window makes of a
+  field two people changed at once are there too. They are about what is written,
+  and hold for every program that works on such a space, whether it has a look or not.
+- A few names of fields mean something to a window, and are listed in one place.
+  An application need not use any.
+- A new word of a look gets the next number, and no number gets another meaning.
+  A window refuses a look with a word it does not know, whole, and arranges the
+  space itself.
+- [README.md](basics/README.md#an-application-of-your-own) has the steps from an
+  idea to a friend who has it open, and looks.md an example with its bytes.
+- *Patterns* and *Meals* left Basics, and are described beside their documents, as
+  *Shopping list*, *Chores* and *Recipes* now are. No document changed, so no
+  application has another name, and nobody's list is touched.
+
+**Why.** The author's words: "I am more concerned that the rules that allow
+arbitrary lists to be built and shared by other people are in basics. I am less
+concerned that individual list implementations are." A list carries its document
+and its look with it. What has to be agreed beforehand is only how those are read.
+
+**Cost.**
+
+- looks.md is long, and a window that draws looks has all of it to build.
+- A word added later is one more thing on which windows differ until all have it.
+- [clipboard.md](basics/clipboard.md) is between a person's own devices and nobody
+  else's, and [import.md](basics/import.md) for the most part says what one window
+  does. Both stay.
+
+### D382. Counts, days and choices for light applications
+
+Written by Claude from the author's rulings, 2026-12-24.
+
+**Choice.** The author's:
+
+- A light application "only describe[s] data and a look vs computed results". "If it
+  doesn't stay simple it gets punted to a full application", and a grey area is
+  decided for fewer features.
+- The document's format is settled once it has been tried on applications nobody
+  had it in mind for, so that it does not fit only what was built already.
+- A look can say how many things there are. Reminders wait for the calendar, which
+  "will almost certainly be a full application".
+- A day and a time are picked with a proper selector.
+
+Ours, to carry it:
+
+- [light.md](basics/light.md) says in seven tests what is light, and how it was
+  tried: sixty everyday applications, sorted twice, and the eleven light ones
+  written out as documents and looks by somebody who had only the specification.
+- **In the document**, which cannot change once published
+  ([profiles.md](spec/profiles.md#the-application-document)): a type `day`, the same
+  for every reader; choices for a text field; and a file's name and media type
+  beside its reference. What may be added later, and how older software takes it, is
+  written down, and with that the format is settled.
+- **In looks** ([looks.md](basics/looks.md)): `count`; `down`, for the newest or
+  highest first; a time with its hour; groups by day; and whether a day is past,
+  today or ahead. Two words change while they still can: things with nothing in the
+  field they are sorted by stand last and not first, and `skip` counts as things are
+  shown.
+- **In the window**, for every look alike: a clock beside the calendar; a switch for
+  a boolean that is no tick, which nobody could set until now; a file that is no
+  picture shown by its name and opened; addresses, links and telephone numbers
+  tapped; and things without words can be added.
+- Building it showed two gaps, closed since: a program is told a file's name and
+  gives one ([apps.md](spec/apps.md#the-application-interface)), and a text that is
+  none of the choices stands after them ([looks.md](basics/looks.md#lists)).
+- A copy says what its files are called ([copies.md](basics/copies.md#the-content)).
+  Today's trial builds refuse one that does, so a picture is put in without its name.
+
+**Why.** Of the eleven, a baby's day could not be made at all, since a day and an
+hour had to be typed as text: "24 Dec" and "24 dec" became two days. Notes stood
+oldest first with no way round it. Two of thirteen books were on no shelf, because
+a shelf was whatever somebody typed. At least three of the eleven asked for each
+thing added, but for the change to `skip`, which only one did and which costs no
+word. No look made so far has `skip` and `sort` together.
+
+**Left out**, though asked for: sums, whatever they are of; fractions, which as text
+("1 1/2") serve; a pointer from one thing to another that can be shown and tapped,
+for which a key can be added later; a tap that writes "now", "me" or a number one
+higher; a tick that is gone the next day; two conditions at once; what is "mine".
+
+**Cost.**
+
+- A document with a day cannot be opened by the trial builds that people have now,
+  nor a look with the new words. Theirs go on as they are.
+- A list with "today" in it changes at midnight with nobody touching it. Nothing is
+  written then.
+- A file's name tells the members of a space what its owner called it.
+- A choice can never be added to a published document. One who needs a fourth shelf
+  needs another application.
+- [Going round](basics/looks.md#going-round) breaks two of the seven tests, and stays
+  as the one exception.
+
+### D383. A conflict copy stays until somebody deletes it
+
+Written by Claude from the author's ruling, 2026-12-24.
+
+**Choice.** The author's: "Keep the duplicate till deleted." Where two devices
+changed one file while apart, both versions are shown, as `name` and
+`name (conflict, <device>)`. Saving `name` replaces that version alone. The other
+stays until somebody deletes it, renames it, moves it away or saves over it by
+its own name.
+
+Ours, to carry it ([profiles.md](spec/profiles.md#mapping-to-a-disk-guidance)):
+
+- **No format changes.** A save writes the versions that stay again, beside the
+  new one, as deleting one of several has done since
+  [D337](#d337-readings-from-the-fixes-after-the-review).
+- **What is written again is the same version still.** It keeps the name of the
+  device that wrote it, and is in the history once.
+- **A version that somebody replaced or deleted is gone for all**, though another
+  device, which had not heard of it, carried it on. Without this, two devices
+  that go on saving while apart would leave a copy for each time they met, and
+  what was deleted would come back.
+- **A copy stays a copy.** What is saved over it on a device that knew it only by
+  the file's own name is still the copy when the two meet. So the file somebody
+  works on does not change places with the other under their hands.
+- **A copy can be written to and renamed** like any file. It was read-only.
+
+**Replaces.** "Editing the main file writes a `set` that descends from all
+versions and settles the conflict."
+
+**Why.** Whoever saves a file has seen what is in it, and not what is in the file
+beside it. A password database shows it best. A password is added on the phone and
+another on the laptop, both without a connection. The next password saved took
+away the copy, and with it the only place, but for the history, where the other
+one stood. Nobody was told, and nobody looks in the history for what they do not
+know is missing. A file too many is seen, and is one tap to be rid of.
+
+**Cost.**
+
+- Copies nobody looks at stay. Two devices that change a file apart, meet, and
+  part again leave one copy for each time they met, until somebody deletes them.
+- Each save of a file with copies writes a `set` for each copy: about 150 bytes
+  for a large one, and the text itself for one under 1 KiB.
+- A device with software from before this still settles everything by saving the
+  main file, and the copy is gone for all. It shows a version that was deleted or
+  replaced elsewhere until the next save, and names a copy after the device that
+  last saved the file.
+- A [successor](spec/spaces.md#succession) starts from the values alone. The
+  copies are there, as `name (conflict).ext`, and one that was gone but still
+  stood in the field is back.
+- Copies in a git repository's `refs` stop `git gc`, and cloning from that folder,
+  until they are deleted. Before, the next commit on that branch removed them,
+  and nobody heard that two devices had each made one.
+
+### D384. Each application listed once, and Back to where it was opened
+
+Written by Claude from the author's ruling, 2026-12-25.
+
+**Choice.** The author's, after trying it: the page "is not currently a list of
+applications. It is a list of spaces used by applications." Instead: "Each
+application type listed once. Instances below that, with ability to create new
+instances." And Back from a space that was opened through a contact leads back to
+the contact, not to the list of applications.
+
+Ours, to carry it ([clients.md](clients.md#the-same-words-everywhere)):
+
+- **An application is its document**, told apart by the document's hash. Two of
+  the same name are two entries, each with its own sentence.
+- **Those with spaces come first**, then the others that come with Cardinal. The
+  order does not follow what was used last, so nothing moves under a finger.
+- **One that only a friend's space brought is an entry like any other**, and a new
+  space of it can be begun. It is made with the document of the space that is there,
+  and with the look of that space. Neither the application interface nor what a
+  space holds changes.
+- **A space whose document is not here yet** stands at the end of those, under
+  *Others*, and cannot be begun anew.
+- **Back leads to the page a space was opened from**: a contact's page, a
+  conversation, the list of conversations. Where that contact is gone meanwhile,
+  it leads to the list of applications.
+
+**Replaces.** One list of all spaces by name, with a single New that asked for the
+application first.
+
+**Cost.** The page is longer: a line for each application, also those that hold
+nothing.
+
+### D385. A list sorted for oneself, and an order of one's own
+
+Written by Claude from the author's ruling, 2026-12-25.
+
+**Choice.** The author's: "Sorting grocery lists alphabetically can help when
+unchecking what we need for the week. It is also nice to be able to arbitrarily
+reorder, in a way specific to myself depending on the route I intend to take through
+the store." So each person chooses for themselves how a space's lists stand:
+
+- **List order**, as until now: one order for everyone, and moving a thing moves it
+  for all.
+- **A to Z**: one run by name, with no groups, and with what is ticked in it and not
+  put away.
+- **My order**: things and whole groups stand where this person put them. Nothing of
+  it is written in the space.
+
+Ours, to carry it ([looks.md](basics/looks.md#sorted-for-oneself),
+[profiles.md](spec/profiles.md#journal-settings)):
+
+- **It is kept in the person's journal**, as two settings for a space: which of the
+  three, and the order. So it follows them to all their devices, and nobody else
+  hears of it.
+- **The order names things by id and groups by what they say.** Aisles in the order
+  of a walk through the shop go on serving when somebody adds milk.
+- **It is about the lists of what stands in the space itself.** What is in a thing,
+  such as the steps of a recipe, is part of the thing, and has one order for all.
+- **A look that sorts a list itself keeps doing so**, but for A to Z. Days stand by
+  the day.
+- **Only the person's own window can ask for it or set it.** To a program there is no
+  such request.
+- **One order for a space.** Each is a setting of its own, so that more, by names, can
+  be added beside it, one for each shop, and software from before leaves them alone.
+
+**Why the journal, and not the space.** Every member stores all that a space holds.
+A file of one person's in it would lie with the others, who could not read it but
+would see each time it changed. A reader may not write there at all. And moving what
+only one person sees would send something to everybody.
+
+**Cost.**
+
+- Each rearranging writes the whole order anew: some 18 bytes for each thing, so
+  about 2 KB for a hundred, beside the signature. The journal is started again
+  when it has grown well past what it holds.
+- Two devices that rearrange one list while apart do not put their orders together:
+  the later one counts.
+- A new thing's place is a guess, after the thing it follows in the list order.
+- A person who comes back through guardians has their orders again only with the old
+  journal, which a host has to have stored.
+- Older software neither shows the order nor takes it away when a space is deleted.
+  What is then left is a note of some bytes about a space that is gone.
+
+### D386. A few of each application's spaces, and all of them on its own page
+
+Written by Claude from the author's ruling, 2026-12-25.
+
+**Choice.** The author's: "For things that grow slowly like shopping lists it is ok
+to show a top N in a collapsible view under every application but for fast growing
+views like email you'd want to click into the application itself to view them. Top N
+is still fine if there is a good way to define it. Most recent or oldest unread for
+people who keep a clean inbox. We don't have to implement email to make the view
+clean. I suspect the view in a conversation for shared applications with a contact
+will have similar issues and should have a similar interface."
+
+Ours, to carry it ([clients.md](clients.md#the-same-words-everywhere)):
+
+- **At most five spaces stand under an application.** Up to five are all there, by
+  name as before. Of more, the five most recent are there, newest first, and below
+  them *All 12*. Recent is what this person opened or anybody changed last, as far as
+  this device noticed. The five are chosen as the page appears, and stay while it is
+  looked at.
+- **An application has a page of its own**, with all its spaces by name, a way to
+  begin one, and a field to look for a name once there are more than ten. Its name
+  leads there, and so does *All 12*.
+- **The spaces fold away**, for each application, and stay so on that device. New
+  stays on its line.
+- **What is shared with a person is the same page with less in it**: only the spaces
+  they are in, and no New. A button beside Call, Video and Files leads there, and
+  their details hold no list of spaces.
+- **Nothing of what is inside a space is listed on these pages.**
+- **What other programs keep stands at the foot, folded away**, under *From other
+  programs*: one line for each application and how many spaces it has. An application
+  is another program's if it does not come with Cardinal and none of its spaces brings
+  a look. Cardinal can then show only what a space holds, and only that program knows
+  how to begin one. Those that are never shared
+  ([D236](#d236-the-journal-is-cardinals-own-an-application-keeps-its-private-side-in-a-space-of-its-own)) stand last there. None is
+  left out, since it is the person's data and they must be able to find and delete it.
+
+**For what grows fast, such as mail.** Letters are messages in conversations
+([mail.md](basics/mail.md)), not spaces, so mail is one line. An application like it
+may show a few things below its line, by a rule that is the application's or the
+person's to choose: the newest, or the oldest unread. The rest is inside it. This is
+a principle for whoever builds it, and no field or message carries it yet.
+
+**Why.** A page met in use had a line for every circle of people that an earlier mail
+program had written to, and lines for the private halves of programs, which told its
+owner nothing.
+
+**Cost.**
+
+- The application interface does not tell when a space was last changed. A window
+  knows what was opened on its device, and what changed while it or the service was
+  running. On a device that looks for the first time, the five are the first by name.
+- Two devices of one person may show a different five.
+- A friend's application whose spaces bring no look stands among those of other
+  programs until one of them does.
+
+### D387. An invitation also gives the address inside the house
+
+Written by Claude from the author's ruling, 2026-12-25.
+
+**Choice.** An invitation has a field 12, `also`: up to four further endpoints of the
+device that field 3 names ([contact.md](spec/contact.md#invitations)). Software puts
+there the address its always-on device has inside the house, where field 3 gives the
+one outside. Whoever uses the invitation tries those of field 12 first, and field 3 a
+moment later if none has answered.
+
+**Replaces.** "It is the only endpoint", of field 3.
+
+**Why.** Met on the first evening in use: two people at one table, one phone showing
+the code and the other scanning it, and "Could not reach them at" the outside address
+of the very house they sat in. The code named the always-on device, as it should for
+someone far away, and the router did not lead back in from inside, as many do not. The
+other way round worked, because the second phone had no always-on device to name.
+
+Looking for each other on the local network instead would need no field. But many
+Wi-Fi networks keep that from working, and it does not work through a VPN into the
+house, where the inside address does.
+
+**Cost.**
+
+- The text of an invitation is about 25 characters longer for each address.
+- Whoever holds an invitation learns an address inside the house, which leads nowhere
+  from outside it.
+- Someone far away waits about a second longer.
+- Software from before this passes over the field, as over any it does not know, and
+  still fails in the same house.

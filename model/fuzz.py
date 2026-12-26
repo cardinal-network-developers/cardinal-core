@@ -60,7 +60,7 @@ Properties checked:
      added them;
   W  a valid space entry by a key since removed was built on, or kept, by
      an entry of the same author under another key, whose signature counts;
-     and a succeed among them was kept;
+     and a hand-on among them was kept;
   S  at most one successor stands, the smallest id the owner named in a
      valid entry; a space with no owner never ends;
   C  the cut (D146): an identity has a cut if and only if it is contested
@@ -1165,7 +1165,8 @@ def space_history(rng):
         if c < 0.25:
             return [("add_member", rng.choice(PEOPLE), rng.randint(0, 3))]
         if c < 0.45:
-            return [("succeed", rng.choice(["T1", "T1", "T2", "T2", "Z1", "A0"]))]
+            t = rng.choice(["T1", "T1", "T2", "T2", "Z1", "A0"])
+            return [("succeed", t, rng.choice(PEOPLE)) if rng.random() < 0.4 else ("succeed", t)]
         if c < 0.52:
             return [("leave",)]
         if c < 0.58:
@@ -1269,6 +1270,10 @@ def space_history(rng):
         if rng.random() < 0.12:
             mine = [e for e in slog() if b.w.entries[e].author == who]
             ops = [("keep", rng.choice(keys[who]), tuple(rng.sample(mine, min(2, len(mine)))))]
+            if mine and rng.random() < 0.6:            # of a key's own entries, alone
+                k = b.w.entries[rng.choice(mine)].signer
+                mine = [e for e in mine if b.w.entries[e].signer == k]
+                ops = [("keep", k, tuple(rng.sample(mine, min(2, len(mine)))), "alone")]
         else:
             ops = anyone()
         b.swrite("S", x, who, signer, ops, par, head=head)
@@ -1331,11 +1336,12 @@ def check_space(b, rng, stats):
             if f.author != e.author:
                 continue
             if f.signer != e.signer and x in anc[y] and not any(
-                    op[0] == "succeed" for op in e.ops):
-                saved = True               # a succeed is kept, never witnessed
+                    op[0] == "succeed" and len(op) > 2 for op in e.ops):
+                saved = True               # a hand-on is kept, never witnessed
             for op in f.ops:
                 if op[0] == "keep" and op[1] == e.signer and any(
-                        t == x or (t in anc and x in anc[t]) for t in op[2]):
+                        t == x or (len(op) < 4 and t in anc and x in anc[t])
+                        for t in op[2]):
                     saved = True
         need(saved, "W", f"{x} is valid by a removed key that nothing of its author's vouches for")
 
@@ -1367,7 +1373,8 @@ def check_space(b, rng, stats):
              f"the owner named {mine}, and {succ} stands")
     for s in succ:
         for d in deciders:
-            need(any(w.entries[x].author == d and ("succeed", s) in w.entries[x].ops
+            need(any(w.entries[x].author == d
+                         and any(op[:2] == ("succeed", s) for op in w.entries[x].ops)
                      for x in valid), "S", f"{s} stands without a valid succeed by {d}")
     stats["succeeded"] += bool(succ)
 
@@ -1459,7 +1466,12 @@ def suite_history(rng):
         return [x for x in b.w.entries if x not in forger]
 
     def hheads(space):
-        return b.heads(space, within=set(honest_ids()))
+        # the latest valid entries: honest software never builds on an entry
+        # that does not count (spaces.md#entries-and-sealed-entries)
+        hv = view(b.w, honest_ids())
+        r = evaluate_space(hv, space, [x for x, e in hv.entries.items() if e.log == space])
+        counts = {x for (x,) in r["valid"]}
+        return b.heads(space, within=counts or set(honest_ids()))
 
     def spaces(pred=lambda g: True):
         return sorted(x for x, e in b.w.entries.items() if e.log == x and pred(e))
@@ -1566,7 +1578,8 @@ def forge(b, rng, nid, forger, made, spaces, entries_of, honest_path):
         f = fid()
         put_space(f, "Mal", "aMal", [("Mal", 3), ("Ben", 1), ("Cy", 1)], y, cut,
                   rng.choice(["1", "2"]))
-        write(y, owner, key, [("succeed", f)], parents)
+        write(y, owner, key, [("succeed", f, "Mal") if rng.random() < 0.7 else ("succeed", f)],
+              parents)
         if rng.random() < 0.6 and genesis_suite(b.w.entries[f]) == "1":
             put_space(fid(), "Mal", "aMal", [("Mal", 3), ("Ben", 1), ("Cy", 1)], f, (f,), "2")
     elif c < 0.55:                                     # a succeed naming the honest successor

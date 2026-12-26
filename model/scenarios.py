@@ -528,9 +528,6 @@ def V2_a_stolen_phone_s_succession_stands_or_falls_with_its_key():
     b.swrite("S", "b2", "Ben", "pBen", [("app",)], parents=["t", "b1"])
     r = b.sp("S")
     assert successor(r) == {"T"} and "b1" in valid(r) and "b2" not in valid(r)
-    # her laptop builds on it, as it would after following. That witnesses
-    # nothing: what ends a space is kept on purpose, or not at all
-    b.swrite("S", "a3", "Ana", "aAna", [("reach",)], parents=["t"])
     # Ana removes the phone. The succeed is void, the space is open again,
     # and nothing honest was lost
     b.write("Ana", "rm", "aAna", [("rem", "pAna")])
@@ -544,21 +541,69 @@ def V2_a_stolen_phone_s_succession_stands_or_falls_with_its_key():
 
 
 @scenario
-def a_successor_s_genesis_is_kept_never_witnessed():
+def a_group_change_survives_the_phone_that_made_it():
+    # D334: the laptop followed, and built on both
     b = Builder()
     people(b, "Ana", "Ben")
     # a plain genesis by the phone is witnessed by the laptop building on it
     b.space("S", "Ana", "pAna")
     b.swrite("S", "w", "Ana", "aAna", [("add_member", "Ben", 1)])
-    # a successor's genesis by the phone is not, however much is built on it
-    b.space("T", "Ana", "pAna", members=[("Ana", 3), ("Ben", 1)], succeeds="S")
-    b.swrite("T", "tw", "Ana", "aAna", [("app",)])
+    # so are a succeed by the phone and the successor's genesis
+    b.space("T", "Ana", "pAna", members=[("Ana", 3), ("Ben", 1)], succeeds="S", cut=("w",))
+    b.swrite("S", "s", "Ana", "pAna", [("succeed", "T")])
     b.swrite("T", "tb", "Ben", "pBen", [("app",)])
+    b.swrite("S", "ack", "Ana", "aAna", [], parents=["s"])
+    b.swrite("T", "tw", "Ana", "aAna", [])
     b.write("Ana", "rm", "aAna", [("rem", "pAna")])
-    assert {"S", "w"} <= valid(b.sp("S")) and not valid(b.sp("T"))
-    # kept, it stands with everything written in it
-    b.swrite("T", "k", "Ana", "aAna", [("keep", "pAna", ("T",))], head="rm")
-    assert {"T", "tw", "tb", "k"} <= valid(b.sp("T"))
+    r = b.sp("S")
+    assert {"S", "w", "s"} <= valid(r) and "ack" not in valid(r) and successor(r) == {"T"}
+    assert {"T", "tb", "tw"} <= valid(b.sp("T"))
+    assert walk(b.w, "S", "Ben") == (("S", "T"), "here")
+    # nothing of hers built on them: they wait for her, and one keep in each
+    # brings the change back
+    c = Builder()
+    people(c, "Ana", "Ben")
+    c.space("S", "Ana", "aAna", members=[("Ana", 3), ("Ben", 1)])
+    c.space("T", "Ana", "pAna", members=[("Ana", 3), ("Ben", 1)], succeeds="S", cut=("S",))
+    c.swrite("S", "s", "Ana", "pAna", [("succeed", "T")])
+    c.swrite("T", "tb", "Ben", "pBen", [("app",)])
+    c.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    assert not successor(c.sp("S")) and not valid(c.sp("T"))
+    c.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("s",))], parents=["s"], head="rm")
+    c.swrite("T", "k2", "Ana", "aAna", [("keep", "pAna", ("T",))], head="rm")
+    assert walk(c.w, "S", "Ben") == (("S", "T"), "here") and "tb" in valid(c.sp("T"))
+
+
+@scenario
+def a_hand_on_is_kept_never_witnessed():
+    b = Builder()
+    people(b, "Ana", "Ben", "Cy")
+    b.space("S", "Ana", "aAna", members=[("Ana", 3), ("Ben", 1), ("Cy", 1)])
+    b.space("T", "Ben", "aBen", members=[("Ben", 3), ("Ana", 2), ("Cy", 1)], succeeds="S",
+            cut=("S",))
+    b.swrite("S", "s", "Ana", "pAna", [("succeed", "T", "Ben")])
+    assert walk(b.w, "S", "Cy") == (("S",), "offer")
+    # the laptop builds on it, which keeps nothing
+    b.swrite("S", "on", "Ana", "aAna", [], parents=["s"])
+    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    assert not successor(b.sp("S"))
+    b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("s",))], parents=["s"], head="rm")
+    assert successor(b.sp("S")) == {"T"}
+
+
+@scenario
+def a_hand_on_that_does_not_say_so_is_not_followed():
+    # a thief leaves out the new owner, so that Ana's laptop would vouch for
+    # the change like an ordinary one: it is not what it says, to everyone
+    for told, owner in ((None, "Mal"), ("Mal", "Ana"), ("Ben", "Mal")):
+        b = Builder()
+        people(b, "Ana", "Ben", "Mal")
+        b.space("S", "Ana", "aAna", members=[("Ana", 3), ("Ben", 1)])
+        b.space("T", owner, "a" + owner, members=[(owner, 3), ("Ben", 1)], succeeds="S",
+                cut=("S",))
+        op = ("succeed", "T", told) if told else ("succeed", "T")
+        b.swrite("S", "s", "Ana", "pAna", [op])
+        assert walk(b.w, "S", "Ben") == (("S",), "mismatch"), (told, owner)
 
 
 @scenario
@@ -620,6 +665,65 @@ def a_removed_device_s_additions_fall_with_it():
     assert not {"add", "ben"} & valid(r) and ("Ben", 1) not in r["member"]
     b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("add",))], head="rm")
     assert {"add", "ben"} <= valid(b.sp("S"))
+
+
+@scenario
+def a_group_outlives_the_phone_that_started_it():
+    # D338: Ana's one phone started the group, said something, and added Ben
+    # and Cy; the phone is lost, and the new one has written nothing there
+    b = Builder()
+    people(b, "Ana", "Ben", "Cy", "Mal")
+    b.space("S", "Ana", "pAna")
+    b.swrite("S", "a1", "Ana", "pAna", [("app",)])
+    b.swrite("S", "addB", "Ana", "pAna", [("add_member", "Ben", 2)])
+    b.swrite("S", "addC", "Ana", "pAna", [("add_member", "Cy", 1)])
+    b.swrite("S", "b1", "Ben", "pBen", [("app",)])
+    b.swrite("S", "c1", "Cy", "pCy", [("app",)])
+    b.swrite("S", "a2", "Ana", "pAna", [("app",)])
+    before = b.heads("Ana")[-1]
+    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    assert not valid(b.sp("S")) and not b.sp("S")["member"]
+    # what others rest on is kept alone: the group goes on for them, and
+    # what Ana said, before the additions or after, waits for her
+    b.swrite("S", "k", "Ana", "aAna", [("keep", "pAna", ("S", "addB", "addC"), "alone")],
+             head="rm")
+    r = b.sp("S")
+    assert {"S", "addB", "addC", "b1", "c1", "k"} <= valid(r) and not {"a1", "a2"} & valid(r)
+    assert r["member"] == {("Ana", 3), ("Ben", 2), ("Cy", 1)}
+    # whoever has the phone adds someone now, with old parents: not listed,
+    # so it does not count, nor what they write
+    b.swrite("S", "late", "Ana", "pAna", [("add_member", "Mal", 2)], parents=["a1"], head=before)
+    b.swrite("S", "m1", "Mal", "pMal", [("app",)], parents=["late"])
+    r = b.sp("S")
+    assert not {"late", "m1"} & valid(r) and ("Mal", 2) not in r["member"]
+    # her review keeps the rest
+    b.swrite("S", "k2", "Ana", "aAna", [("keep", "pAna", ("a2",))], head="rm")
+    r = b.sp("S")
+    assert {"a1", "a2"} <= valid(r) and not {"late", "m1"} & valid(r)
+
+
+@scenario
+def keeping_an_addition_alone_keeps_nothing_before_it():
+    # the same entry, kept alone and kept as any keep does: only the second
+    # vouches for what the phone wrote before it
+    for alone in (True, False):
+        b = Builder()
+        people(b, "Ana", "Ben")
+        b.space("S", "Ana", "aAna")
+        b.swrite("S", "thief", "Ana", "pAna", [("app",)])
+        b.swrite("S", "add", "Ana", "pAna", [("add_member", "Ben", 1)])
+        b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+        b.swrite("S", "k", "Ana", "aAna",
+                 [("keep", "pAna", ("add",)) + (("alone",) if alone else ())], head="rm")
+        assert "add" in valid(b.sp("S")) and ("thief" in valid(b.sp("S"))) != alone
+    # and for its own key, a phone keeps nothing this way either
+    b = Builder()
+    people(b, "Ana", "Ben")
+    b.space("S", "Ana", "aAna")
+    b.swrite("S", "add", "Ana", "pAna", [("add_member", "Ben", 1)])
+    b.swrite("S", "self", "Ana", "pAna", [("keep", "pAna", ("add",), "alone")])
+    b.write("Ana", "rm", "aAna", [("rem", "pAna")])
+    assert "add" not in valid(b.sp("S"))
 
 
 @scenario
@@ -1604,14 +1708,14 @@ def UA_a_forged_signature_splits_only_a_stolen_key():
 
 @scenario
 def a_keep_for_its_own_key_keeps_nothing():
-    # A phone moves the space and keeps its own succeed; the laptop builds
+    # A phone hands the space on and keeps its own succeed; the laptop builds
     # on that keep before the phone is removed. The keep is witnessed, and
     # keeps nothing: the succeed falls, until another key keeps it.
     b = Builder()
     people(b, "Ana")
     b.space("S", "Ana", "aAna")
     b.swrite("S", "w", "Ana", "aAna", [("app",)])
-    b.swrite("S", "end", "Ana", "pAna", [("succeed", "T")])
+    b.swrite("S", "end", "Ana", "pAna", [("succeed", "T", "Ben")])
     b.swrite("S", "self", "Ana", "pAna", [("keep", "pAna", ("end",))], parents=["end"])
     b.swrite("S", "on", "Ana", "aAna", [("app",)], parents=["self"])
     b.write("Ana", "rm", "aAna", [("rem", "pAna")])
